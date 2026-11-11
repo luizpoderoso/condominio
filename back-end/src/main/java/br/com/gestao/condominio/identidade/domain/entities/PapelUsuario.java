@@ -23,6 +23,10 @@ import java.util.UUID;
 @NoArgsConstructor
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class PapelUsuario {
+    public PapelUsuario(Papel papel) {
+        this.papel = papel;
+    }
+
     @Id
     @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
     @Column(name = "id_papel")

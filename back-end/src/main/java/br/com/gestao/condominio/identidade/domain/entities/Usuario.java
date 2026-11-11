@@ -29,6 +29,14 @@ import org.hibernate.type.SqlTypes;
 @NoArgsConstructor
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class Usuario {
+    public Usuario(String nomeCompleto, String email, String cpf, LocalDate dataNascimento, String senha) {
+        this.nomeCompleto = nomeCompleto;
+        this.email = email;
+        this.cpf = cpf;
+        this.dataNascimento = dataNascimento;
+        this.senha = senha;
+    }
+
     @Id
     @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
     @Column(name = "id_usuario")
@@ -53,7 +61,7 @@ public class Usuario {
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(name = "status", nullable = false)
-    private StatusUsuario status;
+    private StatusUsuario status = StatusUsuario.ATIVO;
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "id_usuario", nullable = false)
