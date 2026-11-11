@@ -1,5 +1,6 @@
-package br.com.gestao.condominio.espacos.application;
+package br.com.gestao.condominio.espacos.application.controller;
 
+import br.com.gestao.condominio.ContextPathMockMvcConfiguration;
 import br.com.gestao.condominio.TestcontainersConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -30,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, ContextPathMockMvcConfiguration.class})
 @WithMockUser
 class SolicitarReservaControllerTest {
 

@@ -1,4 +1,4 @@
-package br.com.gestao.condominio.identidade.domain;
+package br.com.gestao.condominio.identidade.domain.entities;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.Column;
