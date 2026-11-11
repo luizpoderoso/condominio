@@ -1,4 +1,4 @@
-package br.com.gestao.condominio.financas.domain.Entities;
+package br.com.gestao.condominio.financas.domain.entities;
 
 import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;
