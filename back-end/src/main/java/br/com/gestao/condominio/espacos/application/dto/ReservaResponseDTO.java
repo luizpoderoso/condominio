@@ -1,6 +1,6 @@
 package br.com.gestao.condominio.espacos.application.dto;
 
-import br.com.gestao.condominio.espacos.domain.Reserva;
+import br.com.gestao.condominio.espacos.domain.entities.Reserva;
 
 import java.time.LocalDate;
 import java.time.LocalTime;

@@ -1,7 +1,7 @@
 package br.com.gestao.condominio.espacos.infrastructure;
 
-import br.com.gestao.condominio.espacos.domain.EspacoDeLazer;
-import br.com.gestao.condominio.espacos.domain.StatusAtividade;
+import br.com.gestao.condominio.espacos.domain.entities.EspacoDeLazer;
+import br.com.gestao.condominio.espacos.domain.enums.StatusAtividade;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 

@@ -1,7 +1,7 @@
 package br.com.gestao.condominio.espacos.infrastructure;
 
-import br.com.gestao.condominio.espacos.domain.Reserva;
-import br.com.gestao.condominio.espacos.domain.StatusReserva;
+import br.com.gestao.condominio.espacos.domain.entities.Reserva;
+import br.com.gestao.condominio.espacos.domain.enums.StatusReserva;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;

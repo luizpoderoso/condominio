@@ -3,7 +3,7 @@ package br.com.gestao.condominio.espacos.application;
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import br.com.gestao.condominio.espacos.application.dto.ReservaResponseDTO;
-import br.com.gestao.condominio.espacos.domain.Reserva;
+import br.com.gestao.condominio.espacos.domain.entities.Reserva;
 import br.com.gestao.condominio.espacos.infrastructure.ReservaRepository;
 import br.com.gestao.condominio.espacos.infrastructure.ReservaSpecifications;
 import br.com.gestao.condominio.espacos.infrastructure.UnidadeHabitacionalRepository;

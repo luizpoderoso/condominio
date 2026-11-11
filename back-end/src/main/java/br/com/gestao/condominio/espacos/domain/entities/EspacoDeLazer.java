@@ -1,5 +1,6 @@
-package br.com.gestao.condominio.espacos.domain;
+package br.com.gestao.condominio.espacos.domain.entities;
 
+import br.com.gestao.condominio.espacos.domain.enums.StatusAtividade;
 import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
