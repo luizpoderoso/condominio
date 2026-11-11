@@ -11,7 +11,7 @@ import java.util.UUID;
 import org.hibernate.annotations.UuidGenerator;
 
 // Importar a classe Usuario do Módulo de Identidade
-import br.com.gestao.condominio.identidade.domain.Usuario;
+import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 
 @Entity
 @Table(name = "vinculo_habitacional", uniqueConstraints = {

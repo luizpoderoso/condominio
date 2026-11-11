@@ -10,7 +10,7 @@ import org.hibernate.annotations.UuidGenerator;
 import org.hibernate.type.SqlTypes;
 
 // Importar a classe Usuario do Módulo de Identidade
-import br.com.gestao.condominio.identidade.domain.Usuario;
+import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 
 import java.util.ArrayList;
 import java.util.List;
