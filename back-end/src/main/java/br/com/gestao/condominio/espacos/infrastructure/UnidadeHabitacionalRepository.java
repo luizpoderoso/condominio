@@ -9,6 +9,6 @@ import java.util.UUID;
 @Repository
 public interface UnidadeHabitacionalRepository extends JpaRepository<UnidadeHabitacional, UUID> {
 
-    // Valida se o usuário tem vínculo com a unidade habitacional que 
+    // Valida se o usuário tem vínculo com a unidade habitacional que está tentando reservar o espaço
     boolean existsByIdAndVinculos_Usuario_Id(UUID idUnidade, UUID idRequisitante);
 }

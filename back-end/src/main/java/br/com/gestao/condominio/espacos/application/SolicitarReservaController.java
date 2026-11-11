@@ -11,6 +11,7 @@ import br.com.gestao.condominio.espacos.infrastructure.UnidadeHabitacionalReposi
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -30,7 +31,7 @@ public class SolicitarReservaController {
     // Carregamento de Espaços
     @GetMapping
     public List<EspacoDeLazerDTO> listarEspacosAtivos() {
-        List<EspacoDeLazer> espacos = espacoRepo.findByStatus(StatusAtividade.ATIVO); //[cite: 70]
+        List<EspacoDeLazer> espacos = espacoRepo.findByStatus(StatusAtividade.ATIVO);
         
         return espacos.stream()
                 .map(e -> new EspacoDeLazerDTO(e.getId(), e.getNome(), e.getCapacidadeMaxima()))
@@ -39,14 +40,15 @@ public class SolicitarReservaController {
 
     // Verificação de Turnos Disponíveis
     @GetMapping("/{idEspaco}/turnos-disponiveis")
+    @Transactional(readOnly = true) // mantém a sessão aberta para carregar espaco.getTurnos()
     public List<TurnoDTO> buscarTurnosDisponiveis(
             @PathVariable UUID idEspaco,
             @RequestParam LocalDate data) {
         
         EspacoDeLazer espaco = espacoRepo.findById(idEspaco)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Espaço não encontrado")); //[cite: 70]
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Espaço não encontrado"));
 
-        List<Reserva> reservasDaData = reservaRepo.findByEspacoIdAndDataReserva(idEspaco, data); //[cite: 70]
+        List<Reserva> reservasDaData = reservaRepo.findByEspacoIdAndDataReservaAndStatus(idEspaco, data, StatusReserva.ATIVA);
         List<UUID> turnosOcupadosIds = reservasDaData.stream()
                 .map(r -> r.getTurno().getId())
                 .toList();
@@ -61,6 +63,7 @@ public class SolicitarReservaController {
     // Efetivação da Reserva
     @PostMapping("/{idEspaco}/reservas")
     @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
     public ReservaResponseDTO solicitarReserva(
             @PathVariable UUID idEspaco,
             @RequestHeader("X-Usuario-Id") UUID idRequisitante, // Simula o usuário logado PROVISORIAMENTE
@@ -81,7 +84,8 @@ public class SolicitarReservaController {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Unidade com pendências financeiras");
         }
 
-        boolean statusOcupacao = reservaRepo.existsByEspacoIdAndDataReservaAndTurnoId(idEspaco, dto.data(), dto.idTurno());
+        boolean statusOcupacao = reservaRepo.existsByEspacoIdAndDataReservaAndTurnoIdAndStatus(
+                idEspaco, dto.data(), dto.idTurno(), StatusReserva.ATIVA);
         if (statusOcupacao) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "O turno selecionado já está ocupado");
         }
