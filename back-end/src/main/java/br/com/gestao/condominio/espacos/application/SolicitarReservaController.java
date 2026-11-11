@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/espacos")
+@RequestMapping("/espacos")
 @RequiredArgsConstructor
 public class SolicitarReservaController {
 

@@ -24,7 +24,7 @@ import java.util.UUID;
 
 /** UC05 — Gerenciar Reservas (listagem e cancelamento). */
 @RestController
-@RequestMapping("/api/espacos/reservas")
+@RequestMapping("/espacos/reservas")
 @RequiredArgsConstructor
 public class GerenciarReservasController {
 

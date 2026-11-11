@@ -23,6 +23,11 @@ spring:
         type:
           java_time_use_direct_jdbc: true
 
+server:
+  servlet:
+    # Prefixo global: os controllers declaram só o próprio caminho (ex.: /espacos -> /api/espacos)
+    context-path: /api
+
 app:
   zona-horaria: ${APP_ZONA_HORARIA:America/Sao_Paulo}
   cors:
