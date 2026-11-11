@@ -1,7 +1,73 @@
+@import "tailwindcss";
+
+/* Tokens de cor no padrão shadcn/ui: as classes usam os nomes (bg-primary, text-muted-foreground...). */
 :root {
-    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --background: oklch(0.985 0.004 240);
+    --foreground: oklch(0.22 0.02 255);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.22 0.02 255);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.22 0.02 255);
+    --primary: oklch(0.47 0.13 175);
+    --primary-foreground: oklch(0.99 0 0);
+    --secondary: oklch(0.94 0.02 175);
+    --secondary-foreground: oklch(0.3 0.06 175);
+    --muted: oklch(0.955 0.006 240);
+    --muted-foreground: oklch(0.52 0.02 255);
+    --accent: oklch(0.93 0.04 175);
+    --accent-foreground: oklch(0.32 0.08 175);
+    --destructive: oklch(0.56 0.2 27);
+    --destructive-foreground: oklch(0.99 0 0);
+    --warning: oklch(0.94 0.07 85);
+    --warning-foreground: oklch(0.42 0.1 70);
+    --success: oklch(0.93 0.06 155);
+    --success-foreground: oklch(0.38 0.1 155);
+    --border: oklch(0.91 0.008 240);
+    --input: oklch(0.88 0.01 240);
+    --ring: oklch(0.47 0.13 175);
+    --sidebar: oklch(0.975 0.006 200);
+    --radius: 0.625rem;
 }
 
-* { box-sizing: border-box; }
+@theme inline {
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-warning: var(--warning);
+    --color-warning-foreground: var(--warning-foreground);
+    --color-success: var(--success);
+    --color-success-foreground: var(--success-foreground);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-sidebar: var(--sidebar);
+    --radius-lg: var(--radius);
+    --font-display: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+}
 
-body { margin: 0; min-width: 320px; }
+@layer base {
+    * {
+        border-color: var(--border);
+    }
+
+    body {
+        margin: 0;
+        min-width: 320px;
+        background: var(--background);
+        color: var(--foreground);
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    }
+}

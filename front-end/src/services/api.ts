@@ -1,0 +1,98 @@
+import { lerSessao, notificarSessaoExpirada } from '@/auth/sessaoArmazenada';
+
+/** Base da API, já com o /api do context-path. Padrão: proxy do Vite em desenvolvimento. */
+const API_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
+
+/** Erro de uma chamada à API. `status` 0 indica falha de rede (servidor inacessível). */
+export class ErroServico extends Error {
+    constructor(
+        readonly status: number,
+        mensagem: string,
+    ) {
+        super(mensagem);
+        this.name = 'ErroServico';
+    }
+}
+
+/** Mensagens específicas por código HTTP, usadas quando a API não envia o campo `detail`. */
+export type MensagensPorStatus = Partial<Record<number, string>>;
+
+interface OpcoesRequisicao {
+    method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+    body?: unknown;
+    mensagens?: MensagensPorStatus;
+}
+
+const MENSAGENS_PADRAO: MensagensPorStatus = {
+    0: 'Não foi possível conectar ao servidor. Tente novamente mais tarde.',
+    400: 'Os dados enviados são inválidos.',
+    401: 'Sua sessão expirou. Entre novamente.',
+    403: 'Você não tem permissão para executar esta ação.',
+    404: 'Recurso não encontrado.',
+    409: 'A operação conflita com um registro existente.',
+    500: 'Erro interno no servidor. Tente novamente mais tarde.',
+};
+
+/**
+ * Faz uma requisição à API e devolve o corpo já convertido de JSON.
+ *
+ * Em toda requisição com sessão ativa, envia:
+ * - `Authorization: Bearer <token>` — o token recebido no login (UC01);
+ * - `X-Perfil` — o perfil escolhido na tela de seleção de perfil;
+ * - `X-Usuario-Id` — PROVISÓRIO: o back-end ainda identifica o usuário por este header.
+ *   Remover quando os controllers passarem a ler o usuário do token.
+ *
+ * Se a API responder 401 numa requisição autenticada, a sessão é encerrada e o usuário volta ao login.
+ */
+export async function apiRequest<T>(caminho: string, opcoes: OpcoesRequisicao = {}): Promise<T> {
+    const { method = 'GET', body, mensagens = {} } = opcoes;
+    const sessao = lerSessao();
+
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (sessao) {
+        headers.Authorization = `Bearer ${sessao.token}`;
+        headers['X-Usuario-Id'] = sessao.usuario.id;
+        if (sessao.perfilAtivo) headers['X-Perfil'] = sessao.perfilAtivo;
+    }
+
+    let resposta: Response;
+    try {
+        resposta = await fetch(`${API_URL}${caminho}`, {
+            method,
+            headers,
+            body: body !== undefined ? JSON.stringify(body) : undefined,
+        });
+    } catch {
+        throw new ErroServico(0, MENSAGENS_PADRAO[0]!);
+    }
+
+    if (!resposta.ok) {
+        if (resposta.status === 401 && sessao) notificarSessaoExpirada();
+        const detail = await lerDetalhe(resposta);
+        const mensagem = detail ?? mensagens[resposta.status] ?? MENSAGENS_PADRAO[resposta.status];
+        throw new ErroServico(resposta.status, mensagem ?? `Erro inesperado (HTTP ${resposta.status}).`);
+    }
+
+    // 204 No Content (ex.: logout) não tem corpo
+    if (resposta.status === 204) return undefined as T;
+    return (await resposta.json()) as T;
+}
+
+/** Lê o campo `detail` do ProblemDetail devolvido pelo GlobalExceptionHandler, se houver. */
+async function lerDetalhe(resposta: Response): Promise<string | undefined> {
+    try {
+        const corpo: unknown = await resposta.json();
+        if (corpo && typeof corpo === 'object' && 'detail' in corpo && typeof corpo.detail === 'string') {
+            return corpo.detail;
+        }
+    } catch {
+        // corpo vazio ou não-JSON
+    }
+    return undefined;
+}
+
+/** Texto amigável para qualquer erro capturado numa tela. */
+export function mensagemDeErro(erro: unknown): string {
+    return erro instanceof ErroServico ? erro.message : 'Algo deu errado. Tente novamente.';
+}

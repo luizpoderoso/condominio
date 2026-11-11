@@ -1,3 +1,44 @@
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { AuthProvider } from "@/auth/AuthProvider";
+import { AppLayout } from "@/components/layout/AppLayout";
+import InicioPage from "@/pages/InicioPage";
+import GerenciarReservasPage from "@/pages/espacos/GerenciarReservasPage";
+import SolicitarReservaPage from "@/pages/espacos/SolicitarReservaPage";
+import LoginPage from "@/pages/identidade/LoginPage";
+import SelecionarPerfilPage from "@/pages/identidade/SelecionarPerfilPage";
+import { FUNCIONALIDADES } from "@/routes/funcionalidades";
+import { PermitidoPara, RequerPerfilAtivo, RequerSessao } from "@/routes/RotasProtegidas";
+
+/** Rotas da aplicação. Telas de funcionalidade ficam dentro do layout e checam o perfil (RF12). */
+export function Rotas() {
+  const { reservas, solicitarReserva } = FUNCIONALIDADES;
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+
+      <Route element={<RequerSessao />}>
+        <Route path="/perfil" element={<SelecionarPerfilPage />} />
+
+        <Route element={<RequerPerfilAtivo />}>
+          <Route element={<AppLayout />}>
+            <Route path="/" element={<InicioPage />} />
+            <Route path={reservas.caminho} element={<PermitidoPara perfis={reservas.perfis}><GerenciarReservasPage /></PermitidoPara>} />
+            <Route path={solicitarReserva.caminho} element={<PermitidoPara perfis={solicitarReserva.perfis}><SolicitarReservaPage /></PermitidoPara>} />
+          </Route>
+        </Route>
+      </Route>
+
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
+
 export default function App() {
-    return <h1>Sistema de Gestão de Condomínio</h1>;
+  return (
+    <AuthProvider>
+      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <Rotas />
+      </BrowserRouter>
+    </AuthProvider>
+  );
 }
