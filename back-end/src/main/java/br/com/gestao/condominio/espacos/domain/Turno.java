@@ -9,6 +9,8 @@ import lombok.Setter;
 import java.time.LocalTime;
 import java.util.UUID;
 
+import org.hibernate.annotations.UuidGenerator;
+
 @Entity
 @Table(name = "turno")
 @Getter
@@ -18,7 +20,7 @@ import java.util.UUID;
 public class Turno {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
+    @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
     @EqualsAndHashCode.Include
     @Column(name = "id_turno")
     private UUID id;

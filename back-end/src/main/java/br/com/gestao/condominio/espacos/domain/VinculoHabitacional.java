@@ -8,6 +8,8 @@ import lombok.Setter;
 
 import java.util.UUID;
 
+import org.hibernate.annotations.UuidGenerator;
+
 // Importar a classe Usuario do Módulo de Identidade
 import br.com.gestao.condominio.identidade.domain.Usuario;
 
@@ -22,7 +24,7 @@ import br.com.gestao.condominio.identidade.domain.Usuario;
 public class VinculoHabitacional {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
+    @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
     @EqualsAndHashCode.Include
     @Column(name = "id_vinculo")
     private UUID id;
