@@ -8,6 +8,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UuidGenerator;
 import org.hibernate.type.SqlTypes;
@@ -20,6 +24,10 @@ import org.hibernate.type.SqlTypes;
                 @UniqueConstraint(name = "uk_usuario_cpf", columnNames = {"cpf"})
         }
 )
+@Getter
+@Setter
+@NoArgsConstructor
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class Usuario {
     @Id
     @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
@@ -32,6 +40,7 @@ public class Usuario {
     @Column(nullable = false, length = 255)
     private String email;
 
+    @JdbcTypeCode(SqlTypes.CHAR)
     @Column(nullable = false, length = 11)
     private String cpf;
 
@@ -43,7 +52,7 @@ public class Usuario {
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
-    @Column(name = "status_usuario", nullable = false)
+    @Column(name = "status", nullable = false)
     private StatusUsuario status;
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
@@ -51,6 +60,6 @@ public class Usuario {
     private final List<PapelUsuario> papeis = new ArrayList<>();
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
-    @JoinColumn(name = "id_usuario", nullable = false)
+    @JoinColumn(name = "id_usuario", insertable = false, updatable = false)
     private final List<Sessao> sessoes = new ArrayList<>();
 }
