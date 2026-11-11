@@ -1,0 +1,19 @@
+package br.com.gestao.condominio.espacos.infrastructure;
+
+import br.com.gestao.condominio.espacos.domain.EspacoDeLazer;
+import br.com.gestao.condominio.espacos.domain.StatusAtividade;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+@Repository
+public interface EspacoDeLazerRepository extends JpaRepository<EspacoDeLazer, UUID> {
+
+    // Carregamento de Espaços
+    List<EspacoDeLazer> findByStatus(StatusAtividade status);
+
+    Optional<EspacoDeLazer> findByIdAndStatus(UUID id, StatusAtividade status);
+}
