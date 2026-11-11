@@ -1,6 +1,6 @@
-package br.com.gestao.condominio.espacos.infrastructure;
+package br.com.gestao.condominio.espacos.infrastructure.repository;
 
-import br.com.gestao.condominio.espacos.domain.UnidadeHabitacional;
+import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 

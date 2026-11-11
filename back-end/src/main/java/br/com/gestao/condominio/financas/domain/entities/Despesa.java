@@ -1,0 +1,55 @@
+package br.com.gestao.condominio.financas.domain.entities;
+
+import jakarta.persistence.*;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.UuidGenerator;
+import org.hibernate.type.SqlTypes;
+
+import br.com.gestao.condominio.financas.domain.enums.StatusDespesa;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.UUID;
+
+@Entity
+@Table(name = "despesa")
+@Getter
+@Setter
+@NoArgsConstructor
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
+public class Despesa {
+
+    @Id
+    @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
+    @EqualsAndHashCode.Include
+    @Column(name = "id_despesa")
+    private UUID id;
+
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal valor;
+
+    @Column(nullable = false, length = 255)
+    private String detalhes;
+
+    @Column(name = "mes_referencia", nullable = false)
+    private LocalDate mesReferencia;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(nullable = false)
+    private StatusDespesa status;
+
+    public void atualizarDespesa(BigDecimal valor, String detalhes, LocalDate mesReferencia) {
+        this.valor = valor;
+        this.detalhes = detalhes;
+        this.mesReferencia = mesReferencia;
+    }
+
+    public void inativarDespesa() {
+        this.status = StatusDespesa.INATIVA;
+    }
+}
