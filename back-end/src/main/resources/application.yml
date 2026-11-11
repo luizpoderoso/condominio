@@ -19,7 +19,11 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+        # desloca colunas TIME pelo fuso da JVM (08:00 no banco era lido como 05:00 em -03)
+        type:
+          java_time_use_direct_jdbc: true
 
 app:
+  zona-horaria: ${APP_ZONA_HORARIA:America/Sao_Paulo}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
