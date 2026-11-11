@@ -104,11 +104,6 @@ public class SolicitarReservaController {
 
         Reserva reservaSalva = reservaRepo.save(novaReserva);
 
-        return new ReservaResponseDTO(
-                reservaSalva.getId(),
-                espaco.getNome(),
-                reservaSalva.getDataReserva(),
-                reservaSalva.getStatus().name()
-        );
+        return ReservaResponseDTO.de(reservaSalva);
     }
 }
