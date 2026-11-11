@@ -9,7 +9,7 @@ import org.springframework.data.jpa.domain.Specification;
 import java.time.LocalDate;
 import java.util.UUID;
 
-/** Filtros combináveis da listagem de reservas (RF24). */
+/** Filtros combináveis da listagem de reservas. */
 public final class ReservaSpecifications {
 
     private ReservaSpecifications() {

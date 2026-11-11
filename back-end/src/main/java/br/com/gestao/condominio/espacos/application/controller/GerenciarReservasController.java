@@ -1,12 +1,13 @@
-package br.com.gestao.condominio.espacos.application;
+package br.com.gestao.condominio.espacos.application.controller;
 
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
+import br.com.gestao.condominio.espacos.application.PerfilRequisitante;
 import br.com.gestao.condominio.espacos.application.dto.ReservaResponseDTO;
 import br.com.gestao.condominio.espacos.domain.entities.Reserva;
-import br.com.gestao.condominio.espacos.infrastructure.ReservaRepository;
-import br.com.gestao.condominio.espacos.infrastructure.ReservaSpecifications;
-import br.com.gestao.condominio.espacos.infrastructure.UnidadeHabitacionalRepository;
+import br.com.gestao.condominio.espacos.infrastructure.repository.ReservaRepository;
+import br.com.gestao.condominio.espacos.infrastructure.specifications.ReservaSpecifications;
+import br.com.gestao.condominio.espacos.infrastructure.repository.UnidadeHabitacionalRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;

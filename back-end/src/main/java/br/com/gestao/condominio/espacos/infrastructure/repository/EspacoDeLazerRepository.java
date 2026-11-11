@@ -1,4 +1,4 @@
-package br.com.gestao.condominio.espacos.infrastructure;
+package br.com.gestao.condominio.espacos.infrastructure.repository;
 
 import br.com.gestao.condominio.espacos.domain.entities.EspacoDeLazer;
 import br.com.gestao.condominio.espacos.domain.enums.StatusAtividade;

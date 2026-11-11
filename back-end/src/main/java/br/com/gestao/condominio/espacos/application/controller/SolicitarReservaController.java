@@ -1,4 +1,4 @@
-package br.com.gestao.condominio.espacos.application;
+package br.com.gestao.condominio.espacos.application.controller;
 
 import br.com.gestao.condominio.espacos.application.dto.EspacoDeLazerDTO;
 import br.com.gestao.condominio.espacos.application.dto.ReservaResponseDTO;
@@ -6,9 +6,9 @@ import br.com.gestao.condominio.espacos.application.dto.SolicitarReservaRequestD
 import br.com.gestao.condominio.espacos.application.dto.TurnoDTO;
 import br.com.gestao.condominio.espacos.domain.entities.*;
 import br.com.gestao.condominio.espacos.domain.enums.*;
-import br.com.gestao.condominio.espacos.infrastructure.EspacoDeLazerRepository;
-import br.com.gestao.condominio.espacos.infrastructure.ReservaRepository;
-import br.com.gestao.condominio.espacos.infrastructure.UnidadeHabitacionalRepository;
+import br.com.gestao.condominio.espacos.infrastructure.repository.EspacoDeLazerRepository;
+import br.com.gestao.condominio.espacos.infrastructure.repository.ReservaRepository;
+import br.com.gestao.condominio.espacos.infrastructure.repository.UnidadeHabitacionalRepository;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

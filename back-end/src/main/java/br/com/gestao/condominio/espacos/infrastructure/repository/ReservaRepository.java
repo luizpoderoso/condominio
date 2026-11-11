@@ -1,4 +1,4 @@
-package br.com.gestao.condominio.espacos.infrastructure;
+package br.com.gestao.condominio.espacos.infrastructure.repository;
 
 import br.com.gestao.condominio.espacos.domain.entities.Reserva;
 import br.com.gestao.condominio.espacos.domain.enums.StatusReserva;
@@ -23,12 +23,12 @@ public interface ReservaRepository extends JpaRepository<Reserva, UUID>, JpaSpec
     // Checa se o turno específico já está ocupado por uma reserva com o status informado
     boolean existsByEspacoIdAndDataReservaAndTurnoIdAndStatus(UUID espacoId, LocalDate dataReserva, UUID turnoId, StatusReserva status);
 
-    // Listagem de reservas (RF24): carrega espaço, turno e unidade numa única consulta
+    // Listagem de reservas: carrega espaço, turno e unidade numa única consulta
     @Override
     @EntityGraph(attributePaths = {"espaco", "turno", "unidade"})
     List<Reserva> findAll(Specification<Reserva> spec, Sort sort);
 
-    // Cancelamento: carrega o turno junto, necessário para validar o prazo (RF23)
+    // Cancelamento: carrega o turno junto, necessário para validar o prazo
     @Override
     @EntityGraph(attributePaths = {"espaco", "turno", "unidade"})
     Optional<Reserva> findById(UUID id);
