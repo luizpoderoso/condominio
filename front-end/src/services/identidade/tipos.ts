@@ -1,5 +1,3 @@
-/** Tipos do módulo de Identidade e Acesso (UC01 — Iniciar Sessão). */
-
 /** Papéis do sistema (enum `papel` no banco). */
 export type Perfil = 'MORADOR' | 'PORTEIRO' | 'SINDICO' | 'ADMINISTRADOR';
 
@@ -10,26 +8,28 @@ export const ROTULO_PERFIL: Record<Perfil, string> = {
     ADMINISTRADOR: 'Administrador',
 };
 
-/** Corpo do POST /auth/login. */
+/** Corpo do POST /api/auth/login */
 export interface LoginRequest {
     email: string;
     senha: string;
 }
 
-export interface UsuarioAutenticado {
-    id: string;
-    nomeCompleto: string;
-    email: string;
-}
-
-/** Resposta do POST /auth/login (SessaoAutorizadaDTO no diagrama do UC01). */
+/** Resposta EXATA do Spring Boot (SessaoAutorizadaDTO) */
 export interface SessaoAutorizada {
     token: string;
-    usuario: UsuarioAutenticado;
     papeis: Perfil[];
 }
 
-/** Sessão guardada no navegador: a resposta do login + o perfil escolhido pelo usuário. */
+/** Dados que vamos extrair decodificando o JWT */
+export interface UsuarioAutenticado {
+    id: string; // Vem do "sub" do token
+    nomeCompleto: string;
+    email: string;
+    cpf: string;
+}
+
+/** Sessão guardada no navegador (JWT decodificado + perfil escolhido) */
 export interface Sessao extends SessaoAutorizada {
+    usuario: UsuarioAutenticado;
     perfilAtivo: Perfil | null;
 }

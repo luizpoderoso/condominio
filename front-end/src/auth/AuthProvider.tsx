@@ -1,12 +1,10 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { encerrarSessao, iniciarSessao } from "@/services/identidade/authService";
-import type { LoginRequest, Perfil, Sessao } from "@/services/identidade/tipos";
+import type { LoginRequest, Perfil, Sessao, UsuarioAutenticado } from "@/services/identidade/tipos";
 import { aoExpirarSessao, lerSessao, salvarSessao } from "./sessaoArmazenada";
 
 type Contexto = {
-  /** Sessão atual, ou `null` se ninguém entrou. */
   sessao: Sessao | null;
-  /** Perfil escolhido para esta sessão (atalho para `sessao.perfilAtivo`). */
   perfilAtivo: Perfil | null;
   entrar: (credenciais: LoginRequest) => Promise<Sessao>;
   selecionarPerfil: (perfil: Perfil) => void;
@@ -14,6 +12,16 @@ type Contexto = {
 };
 
 const Context = createContext<Contexto | null>(null);
+
+// Utilitário para ler a base64 do JWT sem precisar instalar bibliotecas extras
+function decodificarJwt(token: string) {
+  const base64Url = token.split('.')[1];
+  const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+  const jsonPayload = decodeURIComponent(
+    atob(base64).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join('')
+  );
+  return JSON.parse(jsonPayload);
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [sessao, setSessao] = useState<Sessao | null>(lerSessao);
@@ -23,13 +31,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSessao(nova);
   }
 
-  // Se a API responder 401 em qualquer tela, a sessão é descartada e as rotas protegidas mandam para o login
   useEffect(() => aoExpirarSessao(() => setSessao(null)), []);
 
   async function entrar(credenciais: LoginRequest) {
+    // 1. Chama o back-end (que devolve token e papeis)
     const autorizada = await iniciarSessao(credenciais);
-    // Com um único papel, não há o que escolher: o perfil já fica selecionado
-    const nova: Sessao = { ...autorizada, perfilAtivo: autorizada.papeis.length === 1 ? autorizada.papeis[0] : null };
+    
+    // 2. Abre o token para extrair os dados do usuário que colocamos nos claims
+    const payload = decodificarJwt(autorizada.token);
+    
+    const usuario: UsuarioAutenticado = {
+      id: payload.sub,
+      nomeCompleto: payload.nomeCompleto,
+      email: payload.email,
+      cpf: payload.cpf
+    };
+
+    // 3. Monta a sessão local
+    const nova: Sessao = { 
+      ...autorizada, 
+      usuario, 
+      perfilAtivo: autorizada.papeis.length === 1 ? autorizada.papeis[0] : null 
+    };
+    
     atualizar(nova);
     return nova;
   }
@@ -43,7 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await encerrarSessao();
     } catch {
-      // Mesmo que a API falhe, a sessão local é encerrada
+      // Falha silenciosa
     } finally {
       atualizar(null);
     }

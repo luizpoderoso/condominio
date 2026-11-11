@@ -59,4 +59,10 @@ public class GlobalExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN,
                 "Você não tem permissão para executar esta ação.");
     }
+
+    /** Captura erros disparados manualmente pelos Controllers (ex: 401 no Login) */
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    public ProblemDetail responseStatus(org.springframework.web.server.ResponseStatusException e) {
+        return ProblemDetail.forStatusAndDetail(e.getStatusCode(), e.getReason());
+    }
 }
