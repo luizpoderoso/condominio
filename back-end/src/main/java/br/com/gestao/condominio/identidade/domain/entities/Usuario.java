@@ -1,5 +1,6 @@
 package br.com.gestao.condominio.identidade.domain.entities;
 
+import br.com.gestao.condominio.espacos.domain.entities.VinculoHabitacional;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
 import jakarta.persistence.*;
 
@@ -71,6 +72,9 @@ public class Usuario {
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "id_usuario", insertable = false, updatable = false)
     private final List<Sessao> sessoes = new ArrayList<>();
+
+    @OneToMany(mappedBy = "usuario")
+    private List<VinculoHabitacional> vinculos =  new ArrayList<>();
 
     public void revogarSessoesAtivas() {
         this.sessoes.stream()
