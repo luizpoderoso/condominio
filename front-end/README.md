@@ -68,54 +68,48 @@ Use o módulo de Espaços (UC04 e UC05) como exemplo.
    ```
 6. **Testes** — use `iniciarSessaoDeTeste`, `simularApi` e `renderizarApp` de `src/test/utils.tsx` (veja `pages/espacos/paginas.test.tsx`).
 
-## Autenticação (UC01) — contrato esperado do back-end
+## Autenticação (UC01)
 
-O front já implementa o fluxo do UC01: login → escolha do perfil (se houver mais de um papel) → painel. O back-end ainda **não** tem essas rotas; abaixo está o contrato que o front espera. Se o back-end for implementado de outro jeito, só `services/identidade/authService.ts` e `services/identidade/tipos.ts` precisam mudar.
+O usuário informa e-mail, senha **e o perfil** com que quer entrar. O back-end confere se o usuário tem esse papel e devolve um JWT que já carrega o papel escolhido. Para trocar de perfil, o usuário sai e entra de novo.
 
 ### `POST /api/auth/login`
 
 Requisição:
 ```json
-{ "email": "maria@condominio.com", "senha": "********" }
+{ "email": "maria@condominio.com", "senha": "********", "papel": "MORADOR" }
 ```
 
-Resposta `200` (SessaoAutorizadaDTO):
+Resposta `200` (`SessaoAutorizadaDTO`):
 ```json
-{
-  "token": "<JWT>",
-  "usuario": { "id": "uuid", "nomeCompleto": "Maria Souza", "email": "maria@condominio.com" },
-  "papeis": ["MORADOR", "SINDICO"]
-}
+{ "token": "<JWT>", "refreshToken": "<uuid>", "papel": "MORADOR" }
 ```
 
-| Situação (fluxos alternativos do UC01) | Status esperado |
+O front lê os dados do usuário (`sub` = id, `nomeCompleto`, `email`, `cpf`) dos *claims* do JWT.
+
+| Situação | Status |
 |---|---|
-| E-mail ou senha inválidos | `401` |
-| Usuário inativo | `403` |
+| E-mail ou senha inválidos, ou usuário inativo | `401` |
+| O usuário não tem o papel escolhido | `403` |
 
 ### `POST /api/auth/logout`
 
-Com o token no header `Authorization`. Revoga a sessão (`Sessao.revogar()`) e responde `204`.
+Com o token no header `Authorization`. Revoga as sessões ativas do usuário.
 
-### Headers enviados em toda requisição autenticada
+### Como o back-end identifica quem está chamando
 
-| Header | Valor | Observação |
-|---|---|---|
-| `Authorization` | `Bearer <token>` | Token recebido no login |
-| `X-Perfil` | `MORADOR`, `PORTEIRO`, `SINDICO` ou `ADMINISTRADOR` | Perfil escolhido após o login. O back-end deve conferir se ele está entre os papéis do token |
-| `X-Usuario-Id` | id do usuário | **Provisório:** os controllers de Espaços ainda leem o usuário daqui. Remover de `services/api.ts` quando passarem a ler do token |
+O front envia **só** `Authorization: Bearer <token>`. No back-end:
+
+- o `SecurityFilter` valida o token e cria a autenticação com a *authority* `ROLE_<PAPEL>`;
+- os controllers obtêm o usuário com `UsuarioContext.obterUsuarioLogado()` (id e papel);
+- restrições por perfil usam `@PreAuthorize("hasRole('MORADOR')")` → `403` com a mensagem de permissão (RF12).
+
+Ver `back-end/.../espacos/application/controller` como exemplo.
 
 ### Expiração da sessão (RNF04)
 
-Quando uma requisição autenticada recebe `401`, o front descarta a sessão e volta para o login. O back-end só precisa responder `401` quando o token expirar ou for revogado.
-
-### Pendências no back-end para o fluxo completo
-
-- Rotas `/auth/login` e `/auth/logout`, e a validação do JWT no `SecurityConfig` (que deve liberar `/auth/**`).
-- `GET /api/espacos/unidades-vinculadas`: unidades do morador logado, usadas na tela de Solicitar Reserva (rota sugerida; ainda não existe).
-- CORS (`SecurityConfig`): em produção, liberar os headers `Authorization`, `X-Perfil` e, enquanto existir, `X-Usuario-Id`. Em desenvolvimento o proxy do Vite evita esse problema.
+Sem token, ou com token inválido ou expirado, a API responde `401`. O front então descarta a sessão e volta para o login.
 
 ## Observações
 
 - O token fica no `localStorage`, o que é simples, mas fica exposto se a página sofrer XSS. Uma alternativa mais segura é um cookie `HttpOnly` definido pelo back-end.
-- O token de atualização (refresh token) citado na seção 17.2.2 da documentação ainda não é usado: quando o token expira, o usuário entra de novo.
+- O `refreshToken` devolvido no login ainda não é usado pelo front: quando o token expira, o usuário entra de novo.

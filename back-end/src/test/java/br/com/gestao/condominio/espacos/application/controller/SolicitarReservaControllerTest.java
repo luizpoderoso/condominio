@@ -1,5 +1,6 @@
 package br.com.gestao.condominio.espacos.application.controller;
 
+import br.com.gestao.condominio.AutenticacaoDeTeste;
 import br.com.gestao.condominio.ContextPathMockMvcConfiguration;
 import br.com.gestao.condominio.TestcontainersConfiguration;
 import org.junit.jupiter.api.BeforeEach;
@@ -11,7 +12,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -31,8 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import({TestcontainersConfiguration.class, ContextPathMockMvcConfiguration.class})
-@WithMockUser
+@Import({TestcontainersConfiguration.class, ContextPathMockMvcConfiguration.class, AutenticacaoDeTeste.class})
 class SolicitarReservaControllerTest {
 
     private static final LocalDate AMANHA = LocalDate.now().plusDays(1);
@@ -42,6 +41,9 @@ class SolicitarReservaControllerTest {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @Autowired
+    private AutenticacaoDeTeste autenticacao;
 
     // Massa de dados
     private final UUID moradorId = UUID.randomUUID();
@@ -78,7 +80,7 @@ class SolicitarReservaControllerTest {
 
         @Test
         void retornaApenasEspacosAtivos() throws Exception {
-            mockMvc.perform(get("/api/espacos"))
+            mockMvc.perform(get("/api/espacos").with(autenticacao.como(moradorId, "MORADOR")))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$", hasSize(1)))
                     .andExpect(jsonPath("$[0].id").value(salaoId.toString()))
@@ -131,13 +133,51 @@ class SolicitarReservaControllerTest {
 
         @Test
         void idQueNaoEUuidRetorna400() throws Exception {
-            mockMvc.perform(get("/api/espacos/abc/turnos-disponiveis").param("data", AMANHA.toString()))
+            mockMvc.perform(get("/api/espacos/abc/turnos-disponiveis").param("data", AMANHA.toString()).with(autenticacao.como(moradorId, "MORADOR")))
                     .andExpect(status().isBadRequest());
         }
 
         private ResultActions buscarTurnos(UUID idEspaco) throws Exception {
             return mockMvc.perform(get("/api/espacos/{id}/turnos-disponiveis", idEspaco)
-                    .param("data", AMANHA.toString()));
+                    .param("data", AMANHA.toString())
+                    .with(autenticacao.como(moradorId, "MORADOR")));
+        }
+    }
+
+    @Nested
+    class ListarUnidadesVinculadas {
+
+        @Test
+        void retornaAsUnidadesAtivasDoMoradorLogado() throws Exception {
+            inserirUnidadeInativaVinculadaAoMorador();
+
+            mockMvc.perform(get("/api/espacos/unidades-vinculadas").with(autenticacao.como(moradorId, "MORADOR")))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$[*].id", containsInAnyOrder(unidadeAdimplenteId.toString(), unidadeInadimplenteId.toString())))
+                    .andExpect(jsonPath("$[0].nome").value("101"))
+                    .andExpect(jsonPath("$[0].bloco").value("A"));
+        }
+
+        @Test
+        void usuarioSemVinculoRecebeListaVazia() throws Exception {
+            mockMvc.perform(get("/api/espacos/unidades-vinculadas").with(autenticacao.como(usuarioSemVinculoId, "MORADOR")))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$", hasSize(0)));
+        }
+
+        @Test
+        void perfilQueNaoEMoradorRetorna403() throws Exception {
+            mockMvc.perform(get("/api/espacos/unidades-vinculadas").with(autenticacao.como(moradorId, "SINDICO")))
+                    .andExpect(status().isForbidden());
+        }
+
+        private void inserirUnidadeInativaVinculadaAoMorador() {
+            UUID idInativa = UUID.randomUUID();
+            jdbc.update("""
+                    INSERT INTO unidade_habitacional (id_unidade, nome, bloco, status_atividade, status_inadimplencia)
+                    VALUES (?, '999', 'Z', 'INATIVO'::status_atividade, 'ADIMPLENTE'::status_inadimplencia)
+                    """, idInativa);
+            inserirVinculo(moradorId, idInativa);
         }
     }
 
@@ -228,16 +268,26 @@ class SolicitarReservaControllerTest {
         }
 
         @Test
-        void semHeaderDoUsuarioRetorna400() throws Exception {
+        void semTokenRetorna401() throws Exception {
             mockMvc.perform(post("/api/espacos/{id}/reservas", salaoId)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(corpo(AMANHA, turnoManhaId, unidadeAdimplenteId)))
-                    .andExpect(status().isBadRequest());
+                    .andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        void perfilQueNaoEMoradorRetorna403() throws Exception {
+            mockMvc.perform(post("/api/espacos/{id}/reservas", salaoId)
+                            .with(autenticacao.como(moradorId, "PORTEIRO"))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(corpo(AMANHA, turnoManhaId, unidadeAdimplenteId)))
+                    .andExpect(status().isForbidden());
+            assertThat(totalReservas()).isZero();
         }
 
         private ResultActions solicitar(UUID idEspaco, UUID idUsuario, String corpo) throws Exception {
             return mockMvc.perform(post("/api/espacos/{id}/reservas", idEspaco)
-                    .header("X-Usuario-Id", idUsuario.toString())
+                    .with(autenticacao.como(idUsuario, "MORADOR"))
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(corpo));
         }

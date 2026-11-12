@@ -1,5 +1,6 @@
 package br.com.gestao.condominio.espacos.application.controller;
 
+import br.com.gestao.condominio.AutenticacaoDeTeste;
 import br.com.gestao.condominio.ContextPathMockMvcConfiguration;
 import br.com.gestao.condominio.TestcontainersConfiguration;
 import org.junit.jupiter.api.BeforeEach;
@@ -13,7 +14,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -36,8 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import({TestcontainersConfiguration.class, ContextPathMockMvcConfiguration.class, GerenciarReservasControllerTest.RelogioFixo.class})
-@WithMockUser
+@Import({TestcontainersConfiguration.class, ContextPathMockMvcConfiguration.class, AutenticacaoDeTeste.class, GerenciarReservasControllerTest.RelogioFixo.class})
 class GerenciarReservasControllerTest {
 
     private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
@@ -58,6 +57,9 @@ class GerenciarReservasControllerTest {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @Autowired
+    private AutenticacaoDeTeste autenticacao;
 
     // Usuários
     private final UUID moradorId = UUID.randomUUID();
@@ -149,8 +151,7 @@ class GerenciarReservasControllerTest {
         @Test
         void filtraPorPeriodoIncluindoOsLimites() throws Exception {
             mockMvc.perform(get("/api/espacos/reservas")
-                            .header("X-Usuario-Id", porteiroId.toString())
-                            .header("X-Perfil", "ADMINISTRADOR")
+                            .with(autenticacao.como(porteiroId, "ADMINISTRADOR"))
                             .param("dataInicio", "2026-11-12")
                             .param("dataFim", "2026-11-15"))
                     .andExpect(status().isOk())
@@ -168,28 +169,26 @@ class GerenciarReservasControllerTest {
         @Test
         void periodoInvalidoRetorna400() throws Exception {
             mockMvc.perform(get("/api/espacos/reservas")
-                            .header("X-Usuario-Id", porteiroId.toString())
-                            .header("X-Perfil", "PORTEIRO")
+                            .with(autenticacao.como(porteiroId, "PORTEIRO"))
                             .param("dataInicio", "2026-11-20")
                             .param("dataFim", "2026-11-10"))
                     .andExpect(status().isBadRequest());
         }
 
         @Test
-        void semPerfilRetorna400() throws Exception {
-            mockMvc.perform(get("/api/espacos/reservas").header("X-Usuario-Id", moradorId.toString()))
-                    .andExpect(status().isBadRequest());
+        void semTokenRetorna401() throws Exception {
+            mockMvc.perform(get("/api/espacos/reservas")).andExpect(status().isUnauthorized());
         }
 
         @Test
-        void perfilInexistenteRetorna400() throws Exception {
-            listar(moradorId, "VISITANTE").andExpect(status().isBadRequest());
+        void tokenInvalidoRetorna401() throws Exception {
+            mockMvc.perform(get("/api/espacos/reservas").with(autenticacao.comToken("token-falso")))
+                    .andExpect(status().isUnauthorized());
         }
 
         private ResultActions listar(UUID idUsuario, String perfil, String... parametro) throws Exception {
             var requisicao = get("/api/espacos/reservas")
-                    .header("X-Usuario-Id", idUsuario.toString())
-                    .header("X-Perfil", perfil);
+                    .with(autenticacao.como(idUsuario, perfil));
             if (parametro.length == 2) requisicao.param(parametro[0], parametro[1]);
             return mockMvc.perform(requisicao);
         }
@@ -208,7 +207,7 @@ class GerenciarReservasControllerTest {
             assertThat(statusNoBanco(reservaDoMoradorId)).isEqualTo("CANCELADA");
 
             // O turno volta a ficar disponível para novas reservas
-            mockMvc.perform(get("/api/espacos/{id}/turnos-disponiveis", salaoId).param("data", "2026-11-12"))
+            mockMvc.perform(get("/api/espacos/{id}/turnos-disponiveis", salaoId).param("data", "2026-11-12").with(autenticacao.como(moradorId, "MORADOR")))
                     .andExpect(jsonPath("$[*].id", hasItem(turnoManhaId.toString())));
         }
 
@@ -286,15 +285,14 @@ class GerenciarReservasControllerTest {
         }
 
         @Test
-        void semHeadersDoUsuarioRetorna400() throws Exception {
+        void semTokenRetorna401() throws Exception {
             mockMvc.perform(patch("/api/espacos/reservas/{id}/cancelar", reservaDoMoradorId))
-                    .andExpect(status().isBadRequest());
+                    .andExpect(status().isUnauthorized());
         }
 
         private ResultActions cancelar(UUID idReserva, UUID idUsuario, String perfil) throws Exception {
             return mockMvc.perform(patch("/api/espacos/reservas/{id}/cancelar", idReserva)
-                    .header("X-Usuario-Id", idUsuario.toString())
-                    .header("X-Perfil", perfil));
+                    .with(autenticacao.como(idUsuario, perfil)));
         }
 
         private String statusNoBanco(UUID idReserva) {

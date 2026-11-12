@@ -2,9 +2,11 @@ package br.com.gestao.condominio.espacos.application.controller;
 
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
-import br.com.gestao.condominio.espacos.application.PerfilRequisitante;
+import br.com.gestao.condominio.core.security.UsuarioAutenticado;
+import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.espacos.application.dto.ReservaResponseDTO;
 import br.com.gestao.condominio.espacos.domain.entities.Reserva;
+import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.espacos.infrastructure.repository.ReservaRepository;
 import br.com.gestao.condominio.espacos.infrastructure.specifications.ReservaSpecifications;
 import br.com.gestao.condominio.espacos.infrastructure.repository.UnidadeHabitacionalRepository;
@@ -35,13 +37,12 @@ public class GerenciarReservasController {
     private final ReservaRepository reservaRepo;
     private final UnidadeHabitacionalRepository unidadeRepo;
     private final Clock clock;
+    private final UsuarioContext usuarioContext;
 
     // Listagem de Reservas (RF24): Morador vê apenas as reservas das suas unidades
     @GetMapping
     @Transactional(readOnly = true)
     public List<ReservaResponseDTO> listarReservas(
-            @RequestHeader("X-Usuario-Id") UUID idRequisitante, // Simula o usuário logado PROVISORIAMENTE
-            @RequestHeader("X-Perfil") PerfilRequisitante perfil, // Simula o perfil da sessão PROVISORIAMENTE
             @RequestParam(required = false) UUID idUnidade,
             @RequestParam(required = false) LocalDate dataInicio,
             @RequestParam(required = false) LocalDate dataFim) {
@@ -50,8 +51,10 @@ public class GerenciarReservasController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A data inicial deve ser anterior ou igual à data final");
         }
 
+        UsuarioAutenticado usuario = usuarioContext.obterUsuarioLogado();
+
         List<Specification<Reserva>> filtros = new ArrayList<>();
-        if (perfil.restritoAsProprias()) filtros.add(ReservaSpecifications.deUnidadesDoUsuario(idRequisitante));
+        if (usuario.papel() == Papel.MORADOR) filtros.add(ReservaSpecifications.deUnidadesDoUsuario(usuario.id()));
         if (idUnidade != null) filtros.add(ReservaSpecifications.daUnidade(idUnidade));
         if (dataInicio != null) filtros.add(ReservaSpecifications.aPartirDe(dataInicio));
         if (dataFim != null) filtros.add(ReservaSpecifications.ate(dataFim));
@@ -65,15 +68,16 @@ public class GerenciarReservasController {
     @PatchMapping("/{idReserva}/cancelar")
     @Transactional
     public ReservaResponseDTO cancelarReserva(
-            @PathVariable UUID idReserva,
-            @RequestHeader("X-Usuario-Id") UUID idRequisitante, // Simula o usuário logado PROVISORIAMENTE
-            @RequestHeader("X-Perfil") PerfilRequisitante perfil) { // Simula o perfil da sessão PROVISORIAMENTE
+            @PathVariable UUID idReserva) {
+
+        UsuarioAutenticado usuario = usuarioContext.obterUsuarioLogado();
 
         Reserva reserva = reservaRepo.findById(idReserva)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Reserva não encontrada."));
 
-        if (perfil.restritoAsProprias()) {
-            boolean possuiVinculo = unidadeRepo.existsByIdAndVinculos_Usuario_Id(reserva.getUnidade().getId(), idRequisitante);
+        // Morador só cancela reservas das próprias unidades; Porteiro, Síndico e Administrador cancelam qualquer uma
+        if (usuario.papel() == Papel.MORADOR) {
+            boolean possuiVinculo = unidadeRepo.existsByIdAndVinculos_Usuario_Id(reserva.getUnidade().getId(), usuario.id());
             if (!possuiVinculo) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "O Morador não pode cancelar uma reserva de terceiros.");
             }
