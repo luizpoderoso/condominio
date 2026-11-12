@@ -1,10 +1,12 @@
 package br.com.gestao.condominio.core.security;
 
+import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import io.jsonwebtoken.Claims;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Component
@@ -18,20 +20,22 @@ public class UsuarioContext {
 
         Object principal = authentication.getPrincipal();
         UUID id;
+        Papel papel;
 
         if (principal instanceof Claims claims) {
             id = UUID.fromString(claims.getSubject());
-        } else if (principal instanceof String principalString) {
-            id = UUID.fromString(principalString);
+            String papelStr = claims.get("papel", String.class);
 
+            if (papelStr == null) {
+                throw new RuntimeException("Claim 'papel' ausente no token");
+            }
+
+            papel = Papel.valueOf(papelStr);
         } else {
+            assert principal != null;
             throw new RuntimeException("Tipo de principal não suportado pelo sistema: " + principal.getClass().getName());
         }
 
-        List<String> papeis = authentication.getAuthorities().stream()
-                .map(authority -> authority.getAuthority().replace("ROLE_", ""))
-                .toList();
-
-        return new UsuarioAutenticado(id, papeis);
+        return new UsuarioAutenticado(id, papel);
     }
 }

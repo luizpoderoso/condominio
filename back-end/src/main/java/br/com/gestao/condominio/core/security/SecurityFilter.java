@@ -35,17 +35,19 @@ public class SecurityFilter extends OncePerRequestFilter {
             try {
                 var claims = jwtTokenProvider.obterTodosOsDadosDoToken(token);
 
-                @SuppressWarnings("unchecked")
-                List<String> papeis = claims.get("papeis", List.class);
-                var authorities = papeis.stream()
-                        .map(papel -> new SimpleGrantedAuthority("ROLE_" + papel))
-                        .toList();
+                String papel = claims.get("papel", String.class);
+
+                // Cria a lista de authorities com esse único papel
+                var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + papel));
 
                 var authentication = new UsernamePasswordAuthenticationToken(claims, null, authorities);
 
                 SecurityContextHolder.getContext().setAuthentication(authentication);
 
             } catch (Exception e) {
+                System.err.println("Falha ao processar o Token JWT no Filtro: " + e.getMessage());
+                e.printStackTrace();
+
                 SecurityContextHolder.clearContext();
             }
         }
