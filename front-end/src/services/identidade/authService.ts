@@ -5,17 +5,14 @@
 import { apiRequest } from '@/services/api';
 import type { LoginRequest, SessaoAutorizada } from './tipos';
 
-/** POST /api/auth/login — valida e-mail e senha e devolve o token e os papéis do usuário. */
+/** POST /api/auth/login — valida e-mail, senha e papel, devolvendo token, refreshToken e o papel. */
 export function iniciarSessao(credenciais: LoginRequest): Promise<SessaoAutorizada> {
     return apiRequest('/auth/login', {
         method: 'POST',
         body: credenciais,
         mensagens: {
-            // No Spring Boot definimos que tanto senha errada quanto usuário inativo retornam 401
-            401: 'E-mail/senha inválidos ou usuário inativo.',
-            
-            // Mantido caso você decida separar os códigos de erro no back-end futuramente
-            403: 'Este usuário está inativo. Procure a administração.',
+            401: 'Credenciais inválidas ou usuário inativo.',
+            403: 'Credenciais inválidas para o perfil selecionado.',
         },
     });
 }

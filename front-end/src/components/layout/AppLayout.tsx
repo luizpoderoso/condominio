@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
-import { Building2, LayoutDashboard, LogOut, Repeat } from "lucide-react";
+import { Building2, LayoutDashboard, LogOut } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { funcionalidadesDoPerfil, type Funcionalidade } from "@/routes/funcionalidades";
@@ -65,12 +65,7 @@ export function AppLayout() {
           <span className="ml-auto hidden text-sm text-muted-foreground sm:inline">
             {sessao.usuario.nomeCompleto} · {ROTULO_PERFIL[perfilAtivo]}
           </span>
-          {sessao.papeis.length > 1 && (
-            <Button variant="outline" size="sm" asChild className="ml-auto sm:ml-0">
-              <Link to="/perfil"><Repeat />Trocar perfil</Link>
-            </Button>
-          )}
-          <Button variant="ghost" size="sm" onClick={sair} className={sessao.papeis.length > 1 ? "" : "ml-auto sm:ml-0"}>
+          <Button variant="ghost" size="sm" onClick={sair} className="ml-auto sm:ml-0">
             <LogOut />Sair
           </Button>
           {/* No celular a barra lateral some: o menu aparece aqui */}
