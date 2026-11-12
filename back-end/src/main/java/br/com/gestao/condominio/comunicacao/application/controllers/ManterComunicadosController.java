@@ -1,5 +1,6 @@
 package br.com.gestao.condominio.comunicacao.application.controllers;
 
+import br.com.gestao.condominio.comunicacao.application.dtos.ComunicadoRequestDTO;
 import br.com.gestao.condominio.comunicacao.application.specs.ComunicadoSpecs;
 import br.com.gestao.condominio.comunicacao.application.dtos.ComunicadoFiltroDTO;
 import br.com.gestao.condominio.comunicacao.application.dtos.ComunicadoResponseDTO;
@@ -7,7 +8,9 @@ import br.com.gestao.condominio.comunicacao.domain.entities.Comunicado;
 import br.com.gestao.condominio.comunicacao.domain.enums.StatusComunicado;
 import br.com.gestao.condominio.comunicacao.infrastructure.repositories.ComunicadoRepository;
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
+import br.com.gestao.condominio.core.interfaces.IIdentidadeIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioContext;
+import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -15,7 +18,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.security.core.Authentication;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
@@ -29,6 +34,7 @@ import java.util.UUID;
 public class ManterComunicadosController {
 
     private final UsuarioContext usuarioContext;
+    private final IIdentidadeIntegrationService identidadeService;
     private final ComunicadoRepository comunicadoRepository;
     private final Clock clock;
 
@@ -61,6 +67,18 @@ public class ManterComunicadosController {
         Comunicado comunicado = comunicadoRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Comunicado não encontrado"));
         return ComunicadoResponseDTO.de(comunicado);
+    }
+
+    @PostMapping
+    @Transactional
+    @PreAuthorize("hasAnyRole('SINDICO','ADMINISTRADOR')")
+    public ResponseEntity<ComunicadoResponseDTO> criar(@Valid @RequestBody ComunicadoRequestDTO req) {
+
+        Usuario emissor = identidadeService.buscarUsuarioPorId(usuarioContext.obterUsuarioLogado().id());
+        Comunicado comunicado = Comunicado.publicar(emissor, req.titulo().trim(), req.conteudo().trim(), clock.instant());
+
+        comunicadoRepository.save(comunicado);
+        return ResponseEntity.status(HttpStatus.CREATED).body(ComunicadoResponseDTO.de(comunicado));
     }
 
     private boolean podeVerInativos() {

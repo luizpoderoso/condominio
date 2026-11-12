@@ -40,4 +40,14 @@ public class Comunicado {
 
     @Column(name = "data_publicacao", nullable = false, updatable = false)
     private Instant dataPublicacao;
+
+    public static Comunicado publicar(Usuario emissor, String titulo, String conteudo, Instant agora) {
+        Comunicado comunicado = new Comunicado();
+        comunicado.emissor = emissor;
+        comunicado.titulo = titulo;
+        comunicado.conteudo = conteudo;
+        comunicado.status = StatusComunicado.ATIVO;
+        comunicado.dataPublicacao = agora;
+        return comunicado;
+    }
 }
