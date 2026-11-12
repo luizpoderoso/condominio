@@ -10,7 +10,7 @@ public record ComunicadoFiltroDTO(
         LocalDate de,
         LocalDate ate
 ) {
-    @AssertTrue(message = "A data inicial não pode ser depois da final")
+    @AssertTrue(message = "A data inicial deve ser anterior à data final")
     public boolean isPeriodoValido() {
         return de == null || ate == null || !de.isAfter(ate);
     }
