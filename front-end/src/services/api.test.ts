@@ -19,8 +19,6 @@ describe('apiRequest', () => {
         expect(url).toBe('/api/espacos');
         expect(init?.headers).toMatchObject({
             Authorization: 'Bearer token-de-teste',
-            'X-Perfil': 'MORADOR',
-            'X-Usuario-Id': 'usuario-1',
         });
     });
 

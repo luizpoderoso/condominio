@@ -38,9 +38,6 @@ const MENSAGENS_PADRAO: MensagensPorStatus = {
  *
  * Em toda requisição com sessão ativa, envia:
  * - `Authorization: Bearer <token>` — o token recebido no login (UC01);
- * - `X-Perfil` — o perfil escolhido na tela de seleção de perfil;
- * - `X-Usuario-Id` — PROVISÓRIO: o back-end ainda identifica o usuário por este header.
- *   Remover quando os controllers passarem a ler o usuário do token.
  *
  * Se a API responder 401 numa requisição autenticada, a sessão é encerrada e o usuário volta ao login.
  */
@@ -52,8 +49,6 @@ export async function apiRequest<T>(caminho: string, opcoes: OpcoesRequisicao = 
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (sessao) {
         headers.Authorization = `Bearer ${sessao.token}`;
-        headers['X-Usuario-Id'] = sessao.usuario.id;
-        if (sessao.perfilAtivo) headers['X-Perfil'] = sessao.perfilAtivo;
     }
 
     let resposta: Response;
