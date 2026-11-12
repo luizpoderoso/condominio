@@ -10,6 +10,7 @@ import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
 import br.com.gestao.condominio.core.security.JwtTokenProvider;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.SessaoRepository;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.UsuarioRepository;
+import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,7 +18,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/auth")
@@ -41,6 +44,7 @@ public class IniciarSessaoController {
 
     // Fluxo de Login
     @PostMapping("/login")
+    @Transactional
     public ResponseEntity<SessaoAutorizadaDTO> iniciarSessao(@Valid @RequestBody IniciarSessaoRequestDTO requestDto) {
         Usuario usuario = usuarioRepository.findByEmail(requestDto.email())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciais inválidas."));
@@ -50,18 +54,20 @@ public class IniciarSessaoController {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciais inválidas.");
         }
 
-        String token = jwtTokenProvider.gerarToken(usuario);
+        sessaoRepository.revogarSessoesAtivasDoUsuario(usuario.getId(), Instant.now());
 
-        Sessao novaSessao = new Sessao(usuario.getId(), token);
+        String accessToken = jwtTokenProvider.gerarToken(usuario);
+        String refreshToken = UUID.randomUUID().toString();
 
-        sessaoRepository.save(novaSessao);
+        Sessao novaSessao = new Sessao(usuario.getId(), refreshToken);
+
+       sessaoRepository.save(novaSessao);
 
         List<String> papeis = usuario.getPapeis().stream()
                 .map(papelUsuario -> papelUsuario.getPapel().name())
                 .toList();
 
-        SessaoAutorizadaDTO response = new SessaoAutorizadaDTO(token, papeis);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(new SessaoAutorizadaDTO(accessToken, refreshToken, papeis));
     }
 
     // Fluxo de Seleção de Perfil

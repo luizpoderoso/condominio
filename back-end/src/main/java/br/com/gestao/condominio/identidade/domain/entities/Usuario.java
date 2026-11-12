@@ -3,6 +3,7 @@ package br.com.gestao.condominio.identidade.domain.entities;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
 import jakarta.persistence.*;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -70,4 +71,16 @@ public class Usuario {
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "id_usuario", insertable = false, updatable = false)
     private final List<Sessao> sessoes = new ArrayList<>();
+
+    public void revogarSessoesAtivas() {
+        this.sessoes.stream()
+                .filter(sessao -> sessao.getDataRevogacao() == null && sessao.getDataExpiracao().isAfter(Instant.now()))
+                .forEach(Sessao::revogar);
+    }
+
+    public void limparSessoesExpiradas() {
+        this.sessoes.removeIf(sessao ->
+                sessao.getDataRevogacao() != null || sessao.getDataExpiracao().isBefore(Instant.now())
+        );
+    }
 }

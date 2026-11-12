@@ -49,4 +49,8 @@ public class Sessao {
 
     @Column(name = "data_revogacao")
     private Instant dataRevogacao;
+
+    public void revogar() {
+        this.dataRevogacao = Instant.now();
+    }
 }
