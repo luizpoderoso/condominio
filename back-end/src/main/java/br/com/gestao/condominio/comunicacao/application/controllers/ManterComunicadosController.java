@@ -81,6 +81,18 @@ public class ManterComunicadosController {
         return ResponseEntity.status(HttpStatus.CREATED).body(ComunicadoResponseDTO.de(comunicado));
     }
 
+    @PostMapping("/{id}/inativacao")
+    @Transactional
+    @PreAuthorize("hasAnyRole('SINDICO','ADMINISTRADOR')")
+    public ComunicadoResponseDTO inativar(@PathVariable UUID id) {
+        Comunicado comunicado = comunicadoRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Comunicado não encontrado"));
+
+        comunicado.inativar();
+        comunicadoRepository.save(comunicado);
+        return ComunicadoResponseDTO.de(comunicado);
+    }
+
     private boolean podeVerInativos() {
         var papel = usuarioContext.obterUsuarioLogado().papel();
         return papel == Papel.ADMINISTRADOR || papel == Papel.SINDICO;

@@ -1,6 +1,7 @@
 package br.com.gestao.condominio.comunicacao.domain.entities;
 
 import br.com.gestao.condominio.comunicacao.domain.enums.StatusComunicado;
+import br.com.gestao.condominio.core.exception.ConflitoException;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -49,5 +50,12 @@ public class Comunicado {
         comunicado.status = StatusComunicado.ATIVO;
         comunicado.dataPublicacao = agora;
         return comunicado;
+    }
+
+    public void inativar() {
+        if (this.status == StatusComunicado.INATIVO)
+            throw new ConflitoException("Comunicado já está inativo");
+
+        this.status = StatusComunicado.INATIVO;
     }
 }
