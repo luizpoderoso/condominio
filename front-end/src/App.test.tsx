@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import App from './App';
 
 describe('App', () => {
-    it('renderiza o título do sistema', () => {
+    it('abre na tela de login quando ninguém entrou', () => {
         render(<App />);
-        expect(screen.getByRole('heading', { name: /gestão de condomínio/i })).toBeTruthy();
+        expect(screen.getByText('Entre com seu e-mail e senha.')).toBeTruthy();
     });
 });

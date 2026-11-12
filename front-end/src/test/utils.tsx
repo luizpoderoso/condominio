@@ -1,0 +1,48 @@
+import { render } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { vi } from 'vitest';
+import { Rotas } from '@/App';
+import { AuthProvider } from '@/auth/AuthProvider';
+import { salvarSessao } from '@/auth/sessaoArmazenada';
+import type { Perfil, Sessao } from '@/services/identidade/tipos';
+
+/** Grava no navegador uma sessão como se o usuário já tivesse feito login. */
+export function iniciarSessaoDeTeste(perfilAtivo: Perfil | null, papeis: Perfil[] = perfilAtivo ? [perfilAtivo] : []): Sessao {
+    const sessao: Sessao = {
+        token: 'token-de-teste',
+        usuario: { id: 'usuario-1', cpf: '00000000000', nomeCompleto: 'Maria Souza', email: 'maria@condominio.com' },
+        papeis,
+        perfilAtivo,
+    };
+    salvarSessao(sessao);
+    return sessao;
+}
+
+/** Renderiza a aplicação inteira (rotas, proteção e layout) a partir de um caminho. */
+export function renderizarApp(caminho = '/') {
+    return render(
+        <AuthProvider>
+            <MemoryRouter initialEntries={[caminho]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+                <Rotas />
+            </MemoryRouter>
+        </AuthProvider>,
+    );
+}
+
+type Resposta = { status: number; corpo?: unknown };
+
+/**
+ * Simula a API: cada chave é "MÉTODO /api/caminho" (sem a query string).
+ * Rotas não simuladas fazem o teste falhar.
+ */
+export function simularApi(rotas: Record<string, Resposta>) {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+        const chave = `${init?.method ?? 'GET'} ${url.split('?')[0]}`;
+        const resposta = rotas[chave];
+        if (!resposta) throw new Error(`Rota não simulada: ${chave}`);
+        const corpo = resposta.corpo === undefined ? null : JSON.stringify(resposta.corpo);
+        return new Response(corpo, { status: resposta.status });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+}

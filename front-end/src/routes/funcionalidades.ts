@@ -1,0 +1,47 @@
+import { CalendarDays, CalendarPlus, type LucideIcon } from 'lucide-react';
+import type { Perfil } from '@/services/identidade/tipos';
+
+/**
+ * Registro das funcionalidades do sistema. Ele alimenta:
+ * - o menu lateral (só aparecem as do perfil ativo);
+ * - os cartões da página inicial;
+ * - a checagem de permissão de cada rota (RF12), em App.tsx.
+ *
+ * Para adicionar uma tela nova: crie a página em pages/<modulo>/, registre-a aqui
+ * e adicione a <Route> correspondente em App.tsx.
+ */
+export interface Funcionalidade {
+    caminho: string;
+    titulo: string;
+    descricao: string;
+    icone: LucideIcon;
+    /** Perfis que podem acessar (Tabela 19 da documentação). */
+    perfis: Perfil[];
+    /** Grupo do menu lateral, normalmente o módulo. */
+    grupo: 'ESPAÇOS';
+}
+
+export const FUNCIONALIDADES = {
+    reservas: {
+        caminho: '/reservas',
+        titulo: 'Reservas',
+        descricao: 'Consulte e cancele reservas de espaços de lazer.',
+        icone: CalendarDays,
+        perfis: ['MORADOR', 'PORTEIRO', 'SINDICO', 'ADMINISTRADOR'],
+        grupo: 'ESPAÇOS',
+    },
+    solicitarReserva: {
+        caminho: '/reservas/nova',
+        titulo: 'Solicitar reserva',
+        descricao: 'Reserve um espaço de lazer para a sua unidade.',
+        icone: CalendarPlus,
+        perfis: ['MORADOR'],
+        grupo: 'ESPAÇOS',
+    },
+} satisfies Record<string, Funcionalidade>;
+
+/** Funcionalidades que o perfil pode acessar, na ordem do registro. */
+export function funcionalidadesDoPerfil(perfil: Perfil | null): Funcionalidade[] {
+    if (!perfil) return [];
+    return Object.values(FUNCIONALIDADES).filter((f: Funcionalidade) => f.perfis.includes(perfil));
+}

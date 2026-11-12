@@ -32,3 +32,6 @@ app:
   zona-horaria: ${APP_ZONA_HORARIA:America/Sao_Paulo}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  jwt:
+    secret: ChaveLocalDeDesenvolvimentoCom32Caracteres
+    expiration-minutes: 60
