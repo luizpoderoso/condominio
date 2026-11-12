@@ -10,7 +10,7 @@ import type { Perfil, Sessao } from '@/services/identidade/tipos';
 export function iniciarSessaoDeTeste(perfilAtivo: Perfil | null, papeis: Perfil[] = perfilAtivo ? [perfilAtivo] : []): Sessao {
     const sessao: Sessao = {
         token: 'token-de-teste',
-        usuario: { id: 'usuario-1', nomeCompleto: 'Maria Souza', email: 'maria@condominio.com' },
+        usuario: { id: 'usuario-1', cpf: '00000000000', nomeCompleto: 'Maria Souza', email: 'maria@condominio.com' },
         papeis,
         perfilAtivo,
     };
