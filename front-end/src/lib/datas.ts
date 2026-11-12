@@ -33,3 +33,19 @@ export function formatarData(data: string): string {
 export function formatarHorario(horario: string): string {
     return horario.slice(0, 5);
 }
+
+/** Instante ISO (ex.: `2026-11-10T15:00:00Z`) → "10/11/2026 12:00", no fuso do navegador. */
+export function formatarDataHora(instante: string): string {
+    return new Date(instante).toLocaleString('pt-BR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+}
+
+/** Instante ISO → "22 de mar. de 2026", no fuso do navegador. */
+export function formatarDataCurta(instante: string): string {
+    return new Date(instante).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
+}

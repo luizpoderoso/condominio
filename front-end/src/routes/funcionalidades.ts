@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarPlus, type LucideIcon } from 'lucide-react';
+import { CalendarDays, CalendarPlus, Megaphone, type LucideIcon } from 'lucide-react';
 import type { Perfil } from '@/services/identidade/tipos';
 
 /**
@@ -18,7 +18,7 @@ export interface Funcionalidade {
     /** Perfis que podem acessar (Tabela 19 da documentação). */
     perfis: Perfil[];
     /** Grupo do menu lateral, normalmente o módulo. */
-    grupo: 'ESPAÇOS';
+    grupo: 'ESPAÇOS' | 'COMUNICAÇÃO';
 }
 
 export const FUNCIONALIDADES = {
@@ -37,6 +37,14 @@ export const FUNCIONALIDADES = {
         icone: CalendarPlus,
         perfis: ['MORADOR'],
         grupo: 'ESPAÇOS',
+    },
+    comunicados: {
+        caminho: '/comunicados',
+        titulo: 'Comunicados',
+        descricao: 'Leia os avisos do condomínio. Síndico e Administrador também publicam e inativam.',
+        icone: Megaphone,
+        perfis: ['MORADOR', 'PORTEIRO', 'SINDICO', 'ADMINISTRADOR'],
+        grupo: 'COMUNICAÇÃO',
     },
 } satisfies Record<string, Funcionalidade>;
 
