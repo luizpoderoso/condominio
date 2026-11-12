@@ -7,11 +7,12 @@ import { salvarSessao } from '@/auth/sessaoArmazenada';
 import type { Perfil, Sessao } from '@/services/identidade/tipos';
 
 /** Grava no navegador uma sessão como se o usuário já tivesse feito login. */
-export function iniciarSessaoDeTeste(perfilAtivo: Perfil | null, papeis: Perfil[] = perfilAtivo ? [perfilAtivo] : []): Sessao {
+export function iniciarSessaoDeTeste(perfilAtivo: Perfil = 'MORADOR'): Sessao {
     const sessao: Sessao = {
         token: 'token-de-teste',
+        refreshToken: 'refresh-token-de-teste',
+        papel: perfilAtivo,
         usuario: { id: 'usuario-1', cpf: '00000000000', nomeCompleto: 'Maria Souza', email: 'maria@condominio.com' },
-        papeis,
         perfilAtivo,
     };
     salvarSessao(sessao);

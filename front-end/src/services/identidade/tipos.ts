@@ -12,12 +12,14 @@ export const ROTULO_PERFIL: Record<Perfil, string> = {
 export interface LoginRequest {
     email: string;
     senha: string;
+    papel: Perfil;
 }
 
 /** Resposta EXATA do Spring Boot (SessaoAutorizadaDTO) */
 export interface SessaoAutorizada {
     token: string;
-    papeis: Perfil[];
+    refreshToken: string;
+    papel: Perfil;
 }
 
 /** Dados que vamos extrair decodificando o JWT */
@@ -28,8 +30,8 @@ export interface UsuarioAutenticado {
     cpf: string;
 }
 
-/** Sessão guardada no navegador (JWT decodificado + perfil escolhido) */
+/** Sessão guardada no navegador (JWT decodificado + perfil logado) */
 export interface Sessao extends SessaoAutorizada {
     usuario: UsuarioAutenticado;
-    perfilAtivo: Perfil | null;
+    perfilAtivo: Perfil;
 }

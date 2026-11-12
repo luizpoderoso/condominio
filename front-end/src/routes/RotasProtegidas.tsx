@@ -13,10 +13,10 @@ export function RequerSessao() {
   return <Outlet />;
 }
 
-/** Exige que um perfil tenha sido escolhido; senão, manda para a seleção de perfil. */
+/** Exige que um perfil tenha sido escolhido; senão, manda de volta ao login. */
 export function RequerPerfilAtivo() {
   const { perfilAtivo } = useAuth();
-  if (!perfilAtivo) return <Navigate to="/perfil" replace />;
+  if (!perfilAtivo) return <Navigate to="/login" replace />;
   return <Outlet />;
 }
 

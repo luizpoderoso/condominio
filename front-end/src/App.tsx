@@ -5,7 +5,6 @@ import InicioPage from "@/pages/InicioPage";
 import GerenciarReservasPage from "@/pages/espacos/GerenciarReservasPage";
 import SolicitarReservaPage from "@/pages/espacos/SolicitarReservaPage";
 import LoginPage from "@/pages/identidade/LoginPage";
-import SelecionarPerfilPage from "@/pages/identidade/SelecionarPerfilPage";
 import { FUNCIONALIDADES } from "@/routes/funcionalidades";
 import { PermitidoPara, RequerPerfilAtivo, RequerSessao } from "@/routes/RotasProtegidas";
 
@@ -17,8 +16,6 @@ export function Rotas() {
       <Route path="/login" element={<LoginPage />} />
 
       <Route element={<RequerSessao />}>
-        <Route path="/perfil" element={<SelecionarPerfilPage />} />
-
         <Route element={<RequerPerfilAtivo />}>
           <Route element={<AppLayout />}>
             <Route path="/" element={<InicioPage />} />

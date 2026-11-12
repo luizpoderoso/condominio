@@ -7,7 +7,6 @@ type Contexto = {
   sessao: Sessao | null;
   perfilAtivo: Perfil | null;
   entrar: (credenciais: LoginRequest) => Promise<Sessao>;
-  selecionarPerfil: (perfil: Perfil) => void;
   sair: () => Promise<void>;
 };
 
@@ -34,7 +33,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => aoExpirarSessao(() => setSessao(null)), []);
 
   async function entrar(credenciais: LoginRequest) {
-    // 1. Chama o back-end (que devolve token e papeis)
+    // 1. Chama o back-end (que devolve token, refreshToken e papel)
     const autorizada = await iniciarSessao(credenciais);
     
     // 2. Abre o token para extrair os dados do usuário que colocamos nos claims
@@ -51,16 +50,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const nova: Sessao = { 
       ...autorizada, 
       usuario, 
-      perfilAtivo: autorizada.papeis.length === 1 ? autorizada.papeis[0] : null 
+      perfilAtivo: autorizada.papel,
     };
     
     atualizar(nova);
     return nova;
-  }
-
-  function selecionarPerfil(perfil: Perfil) {
-    if (!sessao || !sessao.papeis.includes(perfil)) return;
-    atualizar({ ...sessao, perfilAtivo: perfil });
   }
 
   async function sair() {
@@ -74,7 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <Context.Provider value={{ sessao, perfilAtivo: sessao?.perfilAtivo ?? null, entrar, selecionarPerfil, sair }}>
+    <Context.Provider value={{ sessao, perfilAtivo: sessao?.perfilAtivo ?? null, entrar, sair }}>
       {children}
     </Context.Provider>
   );

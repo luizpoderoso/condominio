@@ -5,11 +5,12 @@ import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { mensagemDeErro } from "@/services/api";
+import { ROTULO_PERFIL, type Perfil } from "@/services/identidade/tipos";
 
-/** UC01 — Iniciar Sessão: formulário de e-mail e senha. */
+/** UC01 — Iniciar Sessão: formulário de e-mail, senha e papel. */
 export default function LoginPage() {
   const { sessao, entrar } = useAuth();
   const navigate = useNavigate();
@@ -18,6 +19,7 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
+  const [papel, setPapel] = useState<Perfil | "">("");
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
 
@@ -25,12 +27,15 @@ export default function LoginPage() {
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault();
+    if (!papel) {
+      setErro("Selecione um perfil para continuar.");
+      return;
+    }
     setErro("");
     setEnviando(true);
     try {
-      const nova = await entrar({ email: email.trim(), senha });
-      // Mais de um papel: o usuário escolhe com qual perfil quer entrar
-      navigate(nova.perfilAtivo ? destino : "/perfil", { replace: true, state: { destino } });
+      await entrar({ email: email.trim(), senha, papel });
+      navigate(destino, { replace: true });
     } catch (e) {
       setErro(mensagemDeErro(e));
     } finally {
@@ -44,7 +49,7 @@ export default function LoginPage() {
         <CardHeader className="items-center text-center">
           <div className="mb-2 grid size-12 place-items-center rounded-xl bg-primary text-primary-foreground"><Building2 size={26} /></div>
           <CardTitle className="text-xl">Gestão de Condomínio</CardTitle>
-          <CardDescription>Entre com seu e-mail e senha.</CardDescription>
+          <CardDescription>Entre com seu e-mail, senha e perfil.</CardDescription>
         </CardHeader>
         <CardContent>
           <form className="space-y-4" onSubmit={enviar}>
@@ -55,6 +60,22 @@ export default function LoginPage() {
             <div className="space-y-2">
               <Label htmlFor="senha">Senha</Label>
               <Input id="senha" type="password" autoComplete="current-password" required value={senha} onChange={(e) => setSenha(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="papel">Perfil</Label>
+              <NativeSelect
+                id="papel"
+                required
+                value={papel}
+                onChange={(e) => setPapel(e.target.value as Perfil)}
+              >
+                <option value="" disabled>Selecione seu perfil...</option>
+                {Object.entries(ROTULO_PERFIL).map(([chave, rotulo]) => (
+                  <option key={chave} value={chave}>
+                    {rotulo}
+                  </option>
+                ))}
+              </NativeSelect>
             </div>
             {erro && (
               <Alert variant="destructive">
