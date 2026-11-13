@@ -41,7 +41,7 @@ public class Visitante {
 
   @Enumerated(EnumType.STRING)
   @JdbcTypeCode(SqlTypes.ENUM)
-  @Column(name = "status_visitante", nullable = false)
+  @Column(nullable = false)
   private StatusVisitante status = StatusVisitante.ATIVO;
 
   public static Visitante registrar(String nome, String cpf) {
