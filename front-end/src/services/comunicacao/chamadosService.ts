@@ -1,6 +1,6 @@
 /** Serviço de Chamados: cada função chama uma rota da API do módulo de Comunicação. */
 import { apiRequest, montarConsulta } from '@/services/api';
-import type { Chamado, ChamadoResumo, FiltrosChamados, Pagina, StatusChamado } from './tipos';
+import type { AbrirChamadoRequest, Chamado, ChamadoResumo, FiltrosChamados, Pagina, StatusChamado } from './tipos';
 
 /**
  * GET /chamados
@@ -41,6 +41,19 @@ export function atualizarStatusChamado(id: string, novoStatus: StatusChamado): P
             404: 'Chamado não encontrado.',
             409: 'O chamado foi alterado por outra pessoa. Feche e abra o chamado de novo.',
             422: 'Esta mudança de status não é permitida para o chamado.',
+        },
+    });
+}
+
+/** POST /chamados — somente Morador, para uma das suas unidades. */
+export function abrirChamado(dados: AbrirChamadoRequest): Promise<Chamado> {
+    return apiRequest('/chamados', {
+        method: 'POST',
+        body: dados,
+        mensagens: {
+            400: 'Informe o título (até 100 caracteres) e a descrição do chamado.',
+            403: 'Apenas moradores podem abrir chamados.',
+            404: 'Unidade não encontrada entre as suas unidades.',
         },
     });
 }

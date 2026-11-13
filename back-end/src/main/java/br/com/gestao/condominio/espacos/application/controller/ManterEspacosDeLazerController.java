@@ -1,0 +1,142 @@
+package br.com.gestao.condominio.espacos.application.controller;
+
+import br.com.gestao.condominio.core.exception.ConflitoException;
+import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
+import br.com.gestao.condominio.espacos.application.dto.EspacoDeLazerDetalheDTO;
+import br.com.gestao.condominio.espacos.application.dto.SalvarEspacoRequestDTO;
+import br.com.gestao.condominio.espacos.application.dto.TurnoDisponibilidadeDTO;
+import br.com.gestao.condominio.espacos.domain.entities.EspacoDeLazer;
+import br.com.gestao.condominio.espacos.domain.entities.EspacoDeLazer.DadosTurno;
+import br.com.gestao.condominio.espacos.domain.enums.StatusAtividade;
+import br.com.gestao.condominio.espacos.domain.enums.StatusReserva;
+import br.com.gestao.condominio.espacos.infrastructure.repository.EspacoDeLazerRepository;
+import br.com.gestao.condominio.espacos.infrastructure.repository.ReservaRepository;
+import br.com.gestao.condominio.espacos.infrastructure.specifications.EspacoDeLazerSpecifications;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+/**
+ * UC "Manter Espaços de Lazer": gravação, edição, alteração de status e consulta.
+ * Morador e Porteiro apenas consultam; Síndico e Administrador também gerenciam.
+ */
+@RestController
+@RequestMapping("/espacos/espacos-de-lazer")
+@RequiredArgsConstructor
+public class ManterEspacosDeLazerController {
+
+    private static final Sort ORDEM_LISTAGEM = Sort.by("nome");
+
+    private final EspacoDeLazerRepository espacoRepo;
+    private final ReservaRepository reservaRepo;
+
+    @GetMapping
+    @Transactional(readOnly = true)
+    @PreAuthorize("hasAnyRole('MORADOR','PORTEIRO','SINDICO','ADMINISTRADOR')")
+    public List<EspacoDeLazerDetalheDTO> listar(
+            @RequestParam(required = false) String busca,
+            @RequestParam(required = false) StatusAtividade status) {
+
+        List<Specification<EspacoDeLazer>> filtros = new ArrayList<>();
+        if (busca != null && !busca.isBlank()) filtros.add(EspacoDeLazerSpecifications.nomeContem(busca));
+        if (status != null) filtros.add(EspacoDeLazerSpecifications.comStatus(status));
+
+        return espacoRepo.findAll(Specification.allOf(filtros), ORDEM_LISTAGEM).stream()
+                .map(EspacoDeLazerDetalheDTO::de)
+                .toList();
+    }
+
+    @GetMapping("/{id}")
+    @Transactional(readOnly = true)
+    @PreAuthorize("hasAnyRole('MORADOR','PORTEIRO','SINDICO','ADMINISTRADOR')")
+    public EspacoDeLazerDetalheDTO detalhar(@PathVariable UUID id) {
+        return EspacoDeLazerDetalheDTO.de(buscar(id));
+    }
+
+    // Disponibilidade dos turnos na data: um turno está ocupado se tiver reserva ATIVA nesse dia
+    @GetMapping("/{id}/disponibilidade")
+    @Transactional(readOnly = true)
+    @PreAuthorize("hasAnyRole('MORADOR','PORTEIRO','SINDICO','ADMINISTRADOR')")
+    public List<TurnoDisponibilidadeDTO> consultarDisponibilidade(@PathVariable UUID id, @RequestParam LocalDate data) {
+        EspacoDeLazer espaco = buscar(id);
+
+        Set<UUID> turnosOcupados = reservaRepo.findByEspacoIdAndDataReservaAndStatus(id, data, StatusReserva.ATIVA).stream()
+                .map(r -> r.getTurno().getId())
+                .collect(Collectors.toSet());
+
+        return espaco.getTurnosOrdenados().stream()
+                .map(t -> new TurnoDisponibilidadeDTO(t.getId(), t.getHorarioInicio(), t.getHorarioTermino(),
+                        !turnosOcupados.contains(t.getId())))
+                .toList();
+    }
+
+    @PostMapping
+    @Transactional
+    @PreAuthorize("hasAnyRole('SINDICO','ADMINISTRADOR')")
+    public ResponseEntity<EspacoDeLazerDetalheDTO> cadastrar(@Valid @RequestBody SalvarEspacoRequestDTO req) {
+        String nome = req.nome().trim();
+        if (espacoRepo.existsByNomeIgnoreCase(nome))
+            throw new ConflitoException("Já existe um espaço de lazer com este nome");
+
+        EspacoDeLazer espaco = espacoRepo.save(EspacoDeLazer.cadastrar(nome, req.capacidadeMaxima(), turnos(req)));
+        return ResponseEntity.status(HttpStatus.CREATED).body(EspacoDeLazerDetalheDTO.de(espaco));
+    }
+
+    @PutMapping("/{id}")
+    @Transactional
+    @PreAuthorize("hasAnyRole('SINDICO','ADMINISTRADOR')")
+    public EspacoDeLazerDetalheDTO editar(@PathVariable UUID id, @Valid @RequestBody SalvarEspacoRequestDTO req) {
+        EspacoDeLazer espaco = buscar(id);
+
+        String nome = req.nome().trim();
+        if (espacoRepo.existsByNomeIgnoreCaseAndIdNot(nome, id))
+            throw new ConflitoException("Já existe um espaço de lazer com este nome");
+
+        espaco.atualizar(nome, req.capacidadeMaxima(), turnos(req), reservaRepo::existsByTurnoId);
+        // flush para os turnos novos receberem id antes de montar a resposta
+        return EspacoDeLazerDetalheDTO.de(espacoRepo.saveAndFlush(espaco));
+    }
+
+    @PostMapping("/{id}/ativacao")
+    @Transactional
+    @PreAuthorize("hasAnyRole('SINDICO','ADMINISTRADOR')")
+    public EspacoDeLazerDetalheDTO ativar(@PathVariable UUID id) {
+        EspacoDeLazer espaco = buscar(id);
+        espaco.ativar();
+        return EspacoDeLazerDetalheDTO.de(espaco);
+    }
+
+    @PostMapping("/{id}/inativacao")
+    @Transactional
+    @PreAuthorize("hasAnyRole('SINDICO','ADMINISTRADOR')")
+    public EspacoDeLazerDetalheDTO inativar(@PathVariable UUID id) {
+        EspacoDeLazer espaco = buscar(id);
+        espaco.inativar(reservaRepo.existsByEspacoIdAndStatusAndDataReservaGreaterThanEqual(
+                id, StatusReserva.ATIVA, LocalDate.now()));
+        return EspacoDeLazerDetalheDTO.de(espaco);
+    }
+
+    private EspacoDeLazer buscar(UUID id) {
+        return espacoRepo.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Espaço de lazer não encontrado"));
+    }
+
+    private static List<DadosTurno> turnos(SalvarEspacoRequestDTO req) {
+        return req.turnos().stream()
+                .map(t -> new DadosTurno(t.id(), t.horarioInicio(), t.horarioTermino()))
+                .toList();
+    }
+}

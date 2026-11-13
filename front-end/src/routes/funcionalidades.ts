@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarPlus, ClipboardList, House, Megaphone, type LucideIcon } from 'lucide-react';
+import { CalendarDays, CalendarPlus, ClipboardList, House, Megaphone, Trees, type LucideIcon } from 'lucide-react';
 import type { Perfil } from '@/services/identidade/tipos';
 
 /**
@@ -38,6 +38,14 @@ export const FUNCIONALIDADES = {
         perfis: ['MORADOR'],
         grupo: 'ESPAÇOS',
     },
+    espacos: {
+        caminho: '/espacos-de-lazer',
+        titulo: 'Espaços de lazer',
+        descricao: 'Consulte os espaços, seus turnos e a disponibilidade. Síndico e Administrador também cadastram, editam, inativam e reativam.',
+        icone: Trees,
+        perfis: ['MORADOR', 'PORTEIRO', 'SINDICO', 'ADMINISTRADOR'],
+        grupo: 'ESPAÇOS',
+    },
     unidades: {
         caminho: '/unidades',
         titulo: 'Unidades habitacionais',
@@ -63,6 +71,12 @@ export const FUNCIONALIDADES = {
         grupo: 'COMUNICAÇÃO',
     },
 } satisfies Record<string, Funcionalidade>;
+
+/**
+ * Telas comuns a todos os perfis que ficam fora do registro acima
+ * (não aparecem no menu de funcionalidades nem nos cartões da página inicial).
+ */
+export const CAMINHO_MINHA_CONTA = '/minha-conta';
 
 /** Funcionalidades que o perfil pode acessar, na ordem do registro. */
 export function funcionalidadesDoPerfil(perfil: Perfil | null): Funcionalidade[] {

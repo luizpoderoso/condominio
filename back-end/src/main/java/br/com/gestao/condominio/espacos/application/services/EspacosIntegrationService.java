@@ -8,6 +8,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
+import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
+import br.com.gestao.condominio.core.interfaces.IEspacosIntegrationService;
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import br.com.gestao.condominio.espacos.domain.enums.StatusAtividade;
 import br.com.gestao.condominio.espacos.infrastructure.repository.UnidadeHabitacionalRepository;
@@ -38,5 +40,11 @@ public class EspacosIntegrationService implements IEspacosIntegrationService {
     public boolean isUnidadeDoMorador(UUID idUnidade, UUID idRequisitante)
     {
         return unidadeRepo.existsByIdAndVinculos_Usuario_Id(idUnidade, idRequisitante);
+      
+    @Transactional(readOnly = true)
+    @Override
+    public UnidadeHabitacional buscarUnidadePorId(UUID idUnidade) {
+        return unidadeRepository.findById(idUnidade)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Unidade Habitacional não encontrada"));
     }
 }

@@ -81,3 +81,10 @@ export interface FiltrosChamados {
     page?: number;
     size?: number;
 }
+
+/** AbrirChamadoRequestDTO */
+export interface AbrirChamadoRequest {
+    unidadeId: string;
+    titulo: string;
+    descricao: string;
+}
