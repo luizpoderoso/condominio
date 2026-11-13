@@ -56,6 +56,8 @@ public class Visitante {
       throw new ConflitoException("O visitante já está inativo");
     }
 
+    this.nome = "XXXXXXXXXXXX";
+    this.cpf = "00000000000";
     this.status = StatusVisitante.INATIVO;
   }
 }
