@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { CalendarDays, CircleCheck, Filter, Home, TriangleAlert } from "lucide-react";
+import { CalendarDays, CircleCheck, Filter, Home, Plus, TriangleAlert } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -9,15 +9,22 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } f
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Paginacao } from "@/components/ui/paginacao";
+import { Textarea } from "@/components/ui/textarea";
 import { formatarDataHora } from "@/lib/datas";
 import { mensagemDeErro as mensagem } from "@/services/api";
 import {
-  atualizarStatusChamado, buscarChamado, listarChamados, listarStatusDisponiveis,
+  abrirChamado, atualizarStatusChamado, buscarChamado, listarChamados, listarStatusDisponiveis,
 } from "@/services/comunicacao/chamadosService";
 import { ROTULO_STATUS_CHAMADO } from "@/services/comunicacao/tipos";
+import { listarMinhasUnidades } from "@/services/espacos/reservasService";
+import type { Unidade } from "@/services/espacos/tipos";
 import type { Chamado, ChamadoResumo, Pagina, StatusChamado } from "@/services/comunicacao/tipos";
 
 const TAMANHO_PAGINA = 10;
+
+const MAX_TITULO = 100;
+
+const rotuloUnidade = (u: { nome: string; bloco: string }) => `${u.nome} – Bloco ${u.bloco}`;
 
 const FILTROS_VAZIOS = { titulo: "", de: "", ate: "" };
 
@@ -28,8 +35,8 @@ function StatusBadge({ status }: { status: StatusChamado }) {
 
 /**
  * UC — Gerenciar Chamados (listagem, consulta e atualização de status).
- * O Morador vê só os chamados das suas unidades e apenas consulta. Porteiro, Síndico e
- * Administrador veem todos e alteram o status (RNC16 a RNC22).
+ * O Morador vê só os chamados das suas unidades, consulta e abre chamados novos (RNC14).
+ * Porteiro, Síndico e Administrador veem todos e alteram o status (RNC16 a RNC22).
  */
 export default function GerenciarChamadosPage() {
   const { perfilAtivo } = useAuth();
@@ -50,6 +57,14 @@ export default function GerenciarChamadosPage() {
   const [novoStatus, setNovoStatus] = useState<StatusChamado | "">("");
   const [erroStatus, setErroStatus] = useState("");
   const [atualizando, setAtualizando] = useState(false);
+
+  // Abertura de chamado (só Morador)
+  const [emitindo, setEmitindo] = useState(false);
+  const [unidades, setUnidades] = useState<Unidade[] | null>(null); // null: ainda carregando
+  const [erroUnidades, setErroUnidades] = useState("");
+  const [novo, setNovo] = useState({ unidadeId: "", titulo: "", descricao: "" });
+  const [erroEmissao, setErroEmissao] = useState("");
+  const [enviando, setEnviando] = useState(false);
 
   const carregar = useCallback(async () => {
     try {
@@ -79,6 +94,36 @@ export default function GerenciarChamadosPage() {
     setRascunho(FILTROS_VAZIOS);
     setFiltros(FILTROS_VAZIOS);
     setNumeroPagina(0);
+  }
+
+  function abrirEmissao() {
+    setNovo({ unidadeId: "", titulo: "", descricao: "" });
+    setErroEmissao("");
+    setErroUnidades("");
+    setUnidades(null);
+    setEmitindo(true);
+    listarMinhasUnidades()
+      .then((lista) => {
+        setUnidades(lista);
+        if (lista.length === 1) setNovo((atual) => ({ ...atual, unidadeId: lista[0].id }));
+      })
+      .catch((e) => setErroUnidades(mensagem(e)));
+  }
+
+  async function emitir(evento: FormEvent) {
+    evento.preventDefault();
+    setErroEmissao("");
+    setEnviando(true);
+    try {
+      const aberto = await abrirChamado({ unidadeId: novo.unidadeId, titulo: novo.titulo.trim(), descricao: novo.descricao.trim() });
+      setEmitindo(false);
+      setSucesso(`Chamado “${aberto.titulo}” aberto para ${rotuloUnidade({ nome: aberto.nomeUnidade, bloco: aberto.blocoUnidade })}. A equipe vai acompanhar por aqui.`);
+      setRecarga((n) => n + 1);
+    } catch (e) {
+      setErroEmissao(mensagem(e));
+    } finally {
+      setEnviando(false);
+    }
   }
 
   async function abrirDetalhe(id: string) {
@@ -119,12 +164,15 @@ export default function GerenciarChamadosPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-widest text-primary">Comunicação</p>
-        <h1 className="font-display text-3xl font-semibold">Chamados de manutenção</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {ehEquipe ? "Acompanhe e atualize os chamados abertos pelos moradores." : "Acompanhe os chamados das suas unidades."}
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-primary">Comunicação</p>
+          <h1 className="font-display text-3xl font-semibold">Chamados de manutenção</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {ehEquipe ? "Acompanhe e atualize os chamados abertos pelos moradores." : "Acompanhe os chamados das suas unidades."}
+          </p>
+        </div>
+        {!ehEquipe && <Button onClick={abrirEmissao}><Plus />Novo chamado</Button>}
       </div>
 
       <form onSubmit={filtrar} className="flex flex-wrap items-end gap-4 border-b border-border pb-6">
@@ -235,6 +283,53 @@ export default function GerenciarChamadosPage() {
           )}
 
           <DialogFooter><Button variant="outline" onClick={() => setAberto(false)}>Fechar</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={emitindo} onOpenChange={setEmitindo}>
+        <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
+          <DialogTitle>Novo chamado</DialogTitle>
+          <DialogDescription>Descreva o problema de manutenção para a equipe do condomínio.</DialogDescription>
+
+          {erroUnidades && <p role="alert" className="text-sm text-destructive">Não foi possível carregar suas unidades: {erroUnidades}</p>}
+          {!unidades && !erroUnidades && <p className="text-sm text-muted-foreground">Carregando…</p>}
+          {unidades?.length === 0 && (
+            <p role="alert" className="text-sm text-destructive">
+              Sem unidade vinculada: é necessário ter vínculo com uma unidade habitacional ativa para abrir um chamado. Procure a administração.
+            </p>
+          )}
+
+          {unidades && unidades.length > 0 && (
+            <form onSubmit={emitir} className="space-y-4">
+              {unidades.length > 1 ? (
+                <div className="space-y-2">
+                  <Label htmlFor="unidade-chamado">Unidade habitacional</Label>
+                  <NativeSelect id="unidade-chamado" value={novo.unidadeId} onChange={(e) => setNovo({ ...novo, unidadeId: e.target.value })}>
+                    <option value="">Selecione…</option>
+                    {unidades.map((u) => <option key={u.id} value={u.id}>{rotuloUnidade(u)}</option>)}
+                  </NativeSelect>
+                </div>
+              ) : (
+                <p className="text-sm">Chamado para a unidade <strong>{rotuloUnidade(unidades[0])}</strong>.</p>
+              )}
+              <div className="space-y-2">
+                <Label htmlFor="titulo-chamado">Título do chamado</Label>
+                <Input id="titulo-chamado" maxLength={MAX_TITULO} value={novo.titulo} onChange={(e) => setNovo({ ...novo, titulo: e.target.value })} />
+                <p className="text-right text-xs text-muted-foreground">{novo.titulo.length}/{MAX_TITULO}</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="descricao-chamado">Descrição do chamado</Label>
+                <Textarea id="descricao-chamado" rows={5} value={novo.descricao} onChange={(e) => setNovo({ ...novo, descricao: e.target.value })} />
+              </div>
+              {erroEmissao && <p role="alert" className="text-sm text-destructive">{erroEmissao}</p>}
+              <DialogFooter className="gap-2">
+                <Button type="button" variant="outline" onClick={() => setEmitindo(false)}>Cancelar</Button>
+                <Button type="submit" disabled={!(novo.unidadeId && novo.titulo.trim() && novo.descricao.trim()) || enviando}>
+                  {enviando ? "Enviando…" : "Abrir chamado"}
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
         </DialogContent>
       </Dialog>
     </div>

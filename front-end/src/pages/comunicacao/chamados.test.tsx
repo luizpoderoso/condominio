@@ -37,6 +37,8 @@ beforeEach(() => {
         'GET /api/chamados/c1': { status: 200, corpo: detalhe() },
         'GET /api/chamados/c1/status-disponiveis': { status: 200, corpo: ['EM_ANDAMENTO', 'CANCELADO'] },
         'PATCH /api/chamados/c1/status': { status: 200, corpo: detalhe('EM_ANDAMENTO') },
+        'GET /api/espacos/unidades-vinculadas': { status: 200, corpo: [{ id: 'unidade-101', nome: '101', bloco: 'A' }] },
+        'POST /api/chamados': { status: 201, corpo: detalhe() },
     };
     fetchMock = simularApi(rotas);
 });
@@ -123,5 +125,84 @@ describe('Chamados — equipe', () => {
 
         expect(await within(dialogo).findByText(/estado final e não pode mais ser alterado/)).toBeTruthy();
         expect(within(dialogo).queryByRole('button', { name: 'Alterar status' })).toBeNull();
+    });
+});
+
+describe('Chamados — abertura pelo morador', () => {
+    async function preencherEEnviar() {
+        {
+            const alvo = await screen.findByRole('button', { name: /Novo chamado/ });
+            await agir(() => fireEvent.click(alvo));
+        }
+        {
+            const alvo = await screen.findByLabelText('Título do chamado');
+            await agir(() => fireEvent.change(alvo, { target: { value: '  Vazamento no corredor  ' } }));
+        }
+        await agir(() => fireEvent.change(screen.getByLabelText('Descrição do chamado'), { target: { value: 'Cano estourado no 2º andar.' } }));
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Abrir chamado' })));
+    }
+
+    it('envia o chamado à API, fecha o diálogo e avisa que foi aberto', async () => {
+        iniciarSessaoDeTeste('MORADOR');
+        renderizarApp('/chamados');
+        await preencherEEnviar();
+
+        expect(await screen.findByText(/Chamado “Vazamento no corredor” aberto para 101 – Bloco A/)).toBeTruthy();
+        const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')!;
+        expect(JSON.parse(String(post[1]!.body))).toEqual({
+            unidadeId: 'unidade-101', titulo: 'Vazamento no corredor', descricao: 'Cano estourado no 2º andar.',
+        });
+    });
+
+    it('pede a unidade quando o morador tem mais de uma', async () => {
+        rotas['GET /api/espacos/unidades-vinculadas'] = {
+            status: 200,
+            corpo: [{ id: 'unidade-101', nome: '101', bloco: 'A' }, { id: 'unidade-204', nome: '204', bloco: 'B' }],
+        };
+        iniciarSessaoDeTeste('MORADOR');
+        renderizarApp('/chamados');
+        {
+            const alvo = await screen.findByRole('button', { name: /Novo chamado/ });
+            await agir(() => fireEvent.click(alvo));
+        }
+
+        {
+            const alvo = await screen.findByLabelText('Título do chamado');
+            await agir(() => fireEvent.change(alvo, { target: { value: 'Lâmpada queimada' } }));
+        }
+        await agir(() => fireEvent.change(screen.getByLabelText('Descrição do chamado'), { target: { value: 'Garagem.' } }));
+        expect((screen.getByRole('button', { name: 'Abrir chamado' }) as HTMLButtonElement).disabled).toBe(true);
+
+        await agir(() => fireEvent.change(screen.getByLabelText('Unidade habitacional'), { target: { value: 'unidade-204' } }));
+        expect((screen.getByRole('button', { name: 'Abrir chamado' }) as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    it('mostra a mensagem da API quando o chamado é recusado', async () => {
+        rotas['POST /api/chamados'] = { status: 400, corpo: { detail: 'O título é obrigatório' } };
+        iniciarSessaoDeTeste('MORADOR');
+        renderizarApp('/chamados');
+        await preencherEEnviar();
+
+        expect((await screen.findByRole('alert')).textContent).toBe('O título é obrigatório');
+    });
+
+    it('avisa quando o morador não tem unidade vinculada', async () => {
+        rotas['GET /api/espacos/unidades-vinculadas'] = { status: 200, corpo: [] };
+        iniciarSessaoDeTeste('MORADOR');
+        renderizarApp('/chamados');
+        {
+            const alvo = await screen.findByRole('button', { name: /Novo chamado/ });
+            await agir(() => fireEvent.click(alvo));
+        }
+
+        expect((await screen.findByRole('alert')).textContent).toMatch(/Sem unidade vinculada/);
+    });
+
+    it('não mostra o botão "Novo chamado" para a equipe', async () => {
+        iniciarSessaoDeTeste('PORTEIRO');
+        renderizarApp('/chamados');
+        await screen.findByRole('list', { name: 'Lista de chamados' });
+
+        expect(screen.queryByRole('button', { name: /Novo chamado/ })).toBeNull();
     });
 });
