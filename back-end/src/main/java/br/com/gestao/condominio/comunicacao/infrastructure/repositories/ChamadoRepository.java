@@ -8,6 +8,8 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
+import java.util.Collection;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface ChamadoRepository extends JpaRepository<Chamado, UUID>, JpaSpecificationExecutor<Chamado> {
@@ -15,4 +17,10 @@ public interface ChamadoRepository extends JpaRepository<Chamado, UUID>, JpaSpec
     @Override
     @EntityGraph(attributePaths = "unidade")
     Page<Chamado> findAll(Specification<Chamado> spec, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"unidade", "historico"})
+    Optional<Chamado> findDetalheById(UUID id);
+
+    @EntityGraph(attributePaths = {"unidade", "historico"})
+    Optional<Chamado> findDetalheByIdAndUnidadeIdIn(UUID id, Collection<UUID> unidadeIds);
 }
