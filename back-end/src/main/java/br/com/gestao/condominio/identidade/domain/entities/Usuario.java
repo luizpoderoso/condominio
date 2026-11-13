@@ -87,4 +87,15 @@ public class Usuario {
                 sessao.getDataRevogacao() != null || sessao.getDataExpiracao().isBefore(Instant.now())
         );
     }
+
+    public void setStatus(StatusUsuario statusNovo) {
+        if (statusNovo == StatusUsuario.INATIVO) {
+            nomeCompleto = "Usuário Anonimizado";
+            email = "anonimo@cond.com.br";
+            cpf = "00000000000";
+            dataNascimento = LocalDate.MIN;
+        }
+
+        this.status = statusNovo;
+    }
 }

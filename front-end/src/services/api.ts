@@ -69,9 +69,10 @@ export async function apiRequest<T>(caminho: string, opcoes: OpcoesRequisicao = 
         throw new ErroServico(resposta.status, mensagem ?? `Erro inesperado (HTTP ${resposta.status}).`);
     }
 
-    // 204 No Content (ex.: logout) não tem corpo
+    // 204 No Content (ex.: logout) e endpoints `void` do Spring (200 sem corpo) não têm JSON
     if (resposta.status === 204) return undefined as T;
-    return (await resposta.json()) as T;
+    const texto = await resposta.text();
+    return (texto ? JSON.parse(texto) : undefined) as T;
 }
 
 /** Lê o campo `detail` do ProblemDetail devolvido pelo GlobalExceptionHandler, se houver. */

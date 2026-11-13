@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Building2, LogIn, ShieldAlert } from "lucide-react";
+import { ArrowLeft, ArrowRight, Info, Building2, LogIn, ShieldAlert } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,7 @@ import { ROTULO_PERFIL, type Perfil, type PreAutenticacao } from "@/services/ide
  * 2. escolha do papel → o back-end devolve o token de acesso.
  */
 export default function LoginPage() {
-  const { sessao, autenticar, selecionarPerfil } = useAuth();
+  const { sessao, autenticar, selecionarPerfil, avisoLogin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const destino = (location.state as { destino?: string } | null)?.destino ?? "/";
@@ -92,6 +92,12 @@ export default function LoginPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {avisoLogin && (
+            <Alert className="mb-4">
+              <Info className="size-4" />
+              <AlertDescription>{avisoLogin}</AlertDescription>
+            </Alert>
+          )}
           {!preAutenticacao ? (
             <form className="space-y-4" onSubmit={enviarCredenciais}>
               <div className="space-y-2">
