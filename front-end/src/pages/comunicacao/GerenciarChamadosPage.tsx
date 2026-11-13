@@ -54,6 +54,7 @@ export default function GerenciarChamadosPage() {
   const [detalhe, setDetalhe] = useState<Chamado | null>(null);
   const [erroDetalhe, setErroDetalhe] = useState("");
   const [statusDisponiveis, setStatusDisponiveis] = useState<StatusChamado[] | null>(null); // null: ainda carregando
+  const [erroOpcoes, setErroOpcoes] = useState("");
   const [novoStatus, setNovoStatus] = useState<StatusChamado | "">("");
   const [erroStatus, setErroStatus] = useState("");
   const [atualizando, setAtualizando] = useState(false);
@@ -126,20 +127,33 @@ export default function GerenciarChamadosPage() {
     }
   }
 
+  /** As opções têm erro próprio: falhar aqui não pode parecer que o chamado não carregou. */
+  async function carregarOpcoes(id: string) {
+    setStatusDisponiveis(null);
+    setErroOpcoes("");
+    try {
+      setStatusDisponiveis(await listarStatusDisponiveis(id));
+    } catch (e) {
+      setErroOpcoes(mensagem(e));
+    }
+  }
+
   async function abrirDetalhe(id: string) {
     setAberto(true);
     setDetalhe(null);
     setErroDetalhe("");
     setErroStatus("");
+    setErroOpcoes("");
     setNovoStatus("");
     setStatusDisponiveis(null);
     try {
       setDetalhe(await buscarChamado(id));
-      // Só a equipe altera status: o morador nem chega a pedir as opções
-      if (ehEquipe) setStatusDisponiveis(await listarStatusDisponiveis(id));
     } catch (e) {
       setErroDetalhe(mensagem(e));
+      return;
     }
+    // Só a equipe altera status: o morador nem chega a pedir as opções
+    if (ehEquipe) await carregarOpcoes(id);
   }
 
   async function confirmarNovoStatus() {
@@ -152,7 +166,7 @@ export default function GerenciarChamadosPage() {
       setNovoStatus("");
       setSucesso(`Status do chamado alterado para ${ROTULO_STATUS_CHAMADO[atualizado.status]}.`);
       setRecarga((n) => n + 1);
-      setStatusDisponiveis(await listarStatusDisponiveis(atualizado.id));
+      await carregarOpcoes(atualizado.id);
     } catch (e) {
       setErroStatus(mensagem(e));
     } finally {
@@ -253,6 +267,17 @@ export default function GerenciarChamadosPage() {
                   ))}
                 </ol>
               </div>
+
+              {ehEquipe && erroOpcoes && (
+                <div className="space-y-2 rounded-lg bg-muted p-4">
+                  <p role="alert" className="text-sm text-destructive">
+                    Não foi possível carregar as opções de status. {erroOpcoes}
+                  </p>
+                  <Button variant="outline" size="sm" onClick={() => carregarOpcoes(detalhe.id)}>
+                    Tentar novamente
+                  </Button>
+                </div>
+              )}
 
               {ehEquipe && statusDisponiveis !== null && (
                 statusDisponiveis.length > 0 ? (

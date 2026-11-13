@@ -126,6 +126,24 @@ describe('Chamados — equipe', () => {
         expect(await within(dialogo).findByText(/estado final e não pode mais ser alterado/)).toBeTruthy();
         expect(within(dialogo).queryByRole('button', { name: 'Alterar status' })).toBeNull();
     });
+
+    it('mantém o detalhe e permite tentar de novo quando só as opções de status falham', async () => {
+        rotas['GET /api/chamados/c1/status-disponiveis'] = { status: 500, corpo: { detail: 'Serviço indisponível' } };
+        iniciarSessaoDeTeste('PORTEIRO');
+        renderizarApp('/chamados');
+        const dialogo = await abrirDetalhe();
+
+        // O erro é das opções: o chamado continua visível, com o histórico
+        expect((await within(dialogo).findByRole('alert')).textContent).toMatch(/Não foi possível carregar as opções de status\. Serviço indisponível/);
+        expect(within(dialogo).getByRole('list', { name: 'Histórico do chamado' })).toBeTruthy();
+        expect(within(dialogo).queryByLabelText('Novo status')).toBeNull();
+
+        rotas['GET /api/chamados/c1/status-disponiveis'] = { status: 200, corpo: ['EM_ANDAMENTO', 'CANCELADO'] };
+        await agir(() => fireEvent.click(within(dialogo).getByRole('button', { name: 'Tentar novamente' })));
+
+        expect(await within(dialogo).findByLabelText('Novo status')).toBeTruthy();
+        expect(within(dialogo).queryByRole('alert')).toBeNull();
+    });
 });
 
 describe('Chamados — abertura pelo morador', () => {
