@@ -1,9 +1,10 @@
 package br.com.gestao.condominio.identidade.application.controllers;
 
 import br.com.gestao.condominio.identidade.application.dtos.IniciarSessaoRequestDTO;
-import br.com.gestao.condominio.identidade.application.dtos.SessaoAutorizadaDTO;
-import br.com.gestao.condominio.identidade.domain.entities.Sessao;
+import br.com.gestao.condominio.identidade.application.dtos.PreAutenticacaoDTO;
+import br.com.gestao.condominio.identidade.domain.entities.PapelUsuario;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
+import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
 import br.com.gestao.condominio.core.security.JwtTokenProvider;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.SessaoRepository;
@@ -16,8 +17,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.time.Instant;
-import java.util.UUID;
+import java.util.List;
 
 @RestController
 @RequestMapping("/auth")
@@ -39,10 +39,10 @@ public class IniciarSessaoController {
         this.sessaoRepository = sessaoRepository;
     }
 
-    // Fluxo de Login
+    /** Login — etapa 1: valida e-mail e senha e devolve um token de pré-autenticação*/
     @PostMapping("/login")
     @Transactional
-    public ResponseEntity<SessaoAutorizadaDTO> iniciarSessao(@Valid @RequestBody IniciarSessaoRequestDTO requestDto) {
+    public ResponseEntity<PreAutenticacaoDTO> iniciarSessao(@Valid @RequestBody IniciarSessaoRequestDTO requestDto) {
         Usuario usuario = usuarioRepository.findByEmail(requestDto.email())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciais inválidas"));
 
@@ -51,15 +51,15 @@ public class IniciarSessaoController {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciais inválidas");
         }
 
-        sessaoRepository.revogarSessoesAtivasDoUsuario(usuario.getId(), Instant.now());
+        List<Papel> papeis = usuario.getPapeis().stream()
+                .map(PapelUsuario::getPapel)
+                .sorted()
+                .toList();
 
-        String accessToken = jwtTokenProvider.gerarToken(usuario, requestDto.papel());
-        String refreshToken = UUID.randomUUID().toString();
+        if (papeis.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Usuário sem papel atribuído");
+        }
 
-        Sessao novaSessao = new Sessao(usuario.getId(), refreshToken);
-
-        sessaoRepository.save(novaSessao);
-
-        return ResponseEntity.ok(new SessaoAutorizadaDTO(accessToken, refreshToken, requestDto.papel().toString()));
+        return ResponseEntity.ok(new PreAutenticacaoDTO(jwtTokenProvider.gerarPreAuthToken(usuario), papeis));
     }
 }
