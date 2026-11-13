@@ -1,10 +1,11 @@
 package br.com.gestao.condominio.identidade.domain.entities;
 
+import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import br.com.gestao.condominio.espacos.domain.entities.VinculoHabitacional;
+import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
 import jakarta.persistence.*;
 
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -76,19 +77,11 @@ public class Usuario {
     @OneToMany(mappedBy = "usuario")
     private List<VinculoHabitacional> vinculos =  new ArrayList<>();
 
-    public void revogarSessoesAtivas() {
-        this.sessoes.stream()
-                .filter(sessao -> sessao.getDataRevogacao() == null && sessao.getDataExpiracao().isAfter(Instant.now()))
-                .forEach(Sessao::revogar);
-    }
-
-    public void limparSessoesExpiradas() {
-        this.sessoes.removeIf(sessao ->
-                sessao.getDataRevogacao() != null || sessao.getDataExpiracao().isBefore(Instant.now())
-        );
-    }
-
     public void setStatus(StatusUsuario statusNovo) {
+        boolean ehAdmin = getPapeis().stream().anyMatch(papel -> papel.getPapel() == Papel.ADMINISTRADOR);
+        if (ehAdmin)
+            throw new RegraDeNegocioException("O administrador não pode inativar sua própria conta.");
+
         if (statusNovo == StatusUsuario.INATIVO) {
             nomeCompleto = "Usuário Anonimizado";
             email = "anonimo@cond.com.br";
