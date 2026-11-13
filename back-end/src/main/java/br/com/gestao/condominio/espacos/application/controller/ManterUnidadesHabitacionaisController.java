@@ -6,6 +6,8 @@ import br.com.gestao.condominio.espacos.application.dto.CadastrarUnidadeRequestD
 import br.com.gestao.condominio.espacos.application.dto.UnidadeHabitacionalDetalheDTO;
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import br.com.gestao.condominio.espacos.domain.enums.StatusAtividade;
+import br.com.gestao.condominio.espacos.domain.enums.StatusReserva;
+import br.com.gestao.condominio.espacos.infrastructure.repository.ReservaRepository;
 import br.com.gestao.condominio.espacos.infrastructure.repository.UnidadeHabitacionalRepository;
 import br.com.gestao.condominio.espacos.infrastructure.specifications.UnidadeHabitacionalSpecifications;
 import jakarta.validation.Valid;
@@ -18,6 +20,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -35,6 +38,7 @@ public class ManterUnidadesHabitacionaisController {
     private static final Sort ORDEM_LISTAGEM = Sort.by("bloco", "nome");
 
     private final UnidadeHabitacionalRepository unidadeRepo;
+    private final ReservaRepository reservaRepo;
 
     @GetMapping
     @Transactional(readOnly = true)
@@ -87,7 +91,8 @@ public class ManterUnidadesHabitacionaisController {
     @PreAuthorize("hasAnyRole('SINDICO','ADMINISTRADOR')")
     public UnidadeHabitacionalDetalheDTO inativar(@PathVariable UUID id) {
         UnidadeHabitacional unidade = buscar(id);
-        unidade.inativar();
+        unidade.inativar(reservaRepo.existsByUnidadeIdAndStatusAndDataReservaGreaterThanEqual(
+                id, StatusReserva.ATIVA, LocalDate.now()));
         return UnidadeHabitacionalDetalheDTO.de(unidade);
     }
 

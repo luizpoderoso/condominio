@@ -4,6 +4,7 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import InicioPage from "@/pages/InicioPage";
 import GerenciarChamadosPage from "@/pages/comunicacao/GerenciarChamadosPage";
 import ManterComunicadosPage from "@/pages/comunicacao/ManterComunicadosPage";
+import EspacosDeLazerPage from "@/pages/espacos/EspacosDeLazerPage";
 import GerenciarReservasPage from "@/pages/espacos/GerenciarReservasPage";
 import SolicitarReservaPage from "@/pages/espacos/SolicitarReservaPage";
 import UnidadesHabitacionaisPage from "@/pages/espacos/UnidadesHabitacionaisPage";
@@ -14,7 +15,7 @@ import { PermitidoPara, RequerPerfilAtivo, RequerSessao } from "@/routes/RotasPr
 
 /** Rotas da aplicação. Telas de funcionalidade ficam dentro do layout e checam o perfil (RF12). */
 export function Rotas() {
-  const { reservas, solicitarReserva, unidades, comunicados, chamados } = FUNCIONALIDADES;
+  const { reservas, solicitarReserva, espacos, unidades, comunicados, chamados } = FUNCIONALIDADES;
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
@@ -26,6 +27,7 @@ export function Rotas() {
             <Route path={CAMINHO_MINHA_CONTA} element={<MinhaContaPage />} />
             <Route path={reservas.caminho} element={<PermitidoPara perfis={reservas.perfis}><GerenciarReservasPage /></PermitidoPara>} />
             <Route path={solicitarReserva.caminho} element={<PermitidoPara perfis={solicitarReserva.perfis}><SolicitarReservaPage /></PermitidoPara>} />
+            <Route path={espacos.caminho} element={<PermitidoPara perfis={espacos.perfis}><EspacosDeLazerPage /></PermitidoPara>} />
             <Route path={unidades.caminho} element={<PermitidoPara perfis={unidades.perfis}><UnidadesHabitacionaisPage /></PermitidoPara>} />
             <Route path={comunicados.caminho} element={<PermitidoPara perfis={comunicados.perfis}><ManterComunicadosPage /></PermitidoPara>} />
             <Route path={chamados.caminho} element={<PermitidoPara perfis={chamados.perfis}><GerenciarChamadosPage /></PermitidoPara>} />

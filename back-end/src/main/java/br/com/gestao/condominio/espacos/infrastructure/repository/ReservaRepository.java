@@ -32,4 +32,12 @@ public interface ReservaRepository extends JpaRepository<Reserva, UUID>, JpaSpec
     @Override
     @EntityGraph(attributePaths = {"espaco", "turno", "unidade"})
     Optional<Reserva> findById(UUID id);
+
+    // Turno com qualquer reserva (ativa ou cancelada) não pode ser removido nem alterado em Manter Espaços de Lazer
+    boolean existsByTurnoId(UUID turnoId);
+
+    // Reservas com o status informado a partir da data (inclusive): impedem a inativação do espaço de lazer
+    boolean existsByEspacoIdAndStatusAndDataReservaGreaterThanEqual(UUID espacoId, StatusReserva status, LocalDate data);
+
+    boolean existsByUnidadeIdAndStatusAndDataReservaGreaterThanEqual(UUID unidadeId, StatusReserva status, LocalDate data);
 }
