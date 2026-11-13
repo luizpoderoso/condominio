@@ -35,3 +35,49 @@ export interface FiltrosComunicados {
     page?: number;
     size?: number;
 }
+
+export type StatusChamado = 'ABERTO' | 'EM_ANDAMENTO' | 'FINALIZADO' | 'CANCELADO';
+
+export const ROTULO_STATUS_CHAMADO: Record<StatusChamado, string> = {
+    ABERTO: 'Aberto',
+    EM_ANDAMENTO: 'Em andamento',
+    FINALIZADO: 'Finalizado',
+    CANCELADO: 'Cancelado',
+};
+
+/** HistoricoChamadoResponseDTO */
+export interface HistoricoChamado {
+    statusRegistrado: StatusChamado;
+    dataAlteracao: string;
+}
+
+/** ChamadoResumoResponseDTO — item da listagem. */
+export interface ChamadoResumo {
+    id: string;
+    titulo: string;
+    unidadeId: string;
+    nomeUnidade: string;
+    blocoUnidade: string;
+    dataAbertura: string;
+    status: StatusChamado;
+}
+
+/** ChamadoResponseDTO — detalhe, com a descrição e o histórico de mudanças de status. */
+export interface Chamado extends ChamadoResumo {
+    descricao: string;
+    historico: HistoricoChamado[];
+}
+
+/** AlterarStatusChamadoRequestDTO */
+export interface AlterarStatusChamadoRequest {
+    novoStatus: StatusChamado;
+}
+
+/** Filtros da listagem de chamados (ChamadoFiltroDTO + paginação). `de` e `ate` no formato `AAAA-MM-DD`. */
+export interface FiltrosChamados {
+    titulo?: string;
+    de?: string;
+    ate?: string;
+    page?: number;
+    size?: number;
+}
