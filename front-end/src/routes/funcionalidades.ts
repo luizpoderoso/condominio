@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarPlus, Megaphone, type LucideIcon } from 'lucide-react';
+import { CalendarDays, CalendarPlus, ClipboardList, Megaphone, type LucideIcon } from 'lucide-react';
 import type { Perfil } from '@/services/identidade/tipos';
 
 /**
@@ -43,6 +43,14 @@ export const FUNCIONALIDADES = {
         titulo: 'Comunicados',
         descricao: 'Leia os avisos do condomínio. Síndico e Administrador também publicam e inativam.',
         icone: Megaphone,
+        perfis: ['MORADOR', 'PORTEIRO', 'SINDICO', 'ADMINISTRADOR'],
+        grupo: 'COMUNICAÇÃO',
+    },
+    chamados: {
+        caminho: '/chamados',
+        titulo: 'Chamados',
+        descricao: 'Acompanhe os chamados de manutenção. A equipe também atualiza o status.',
+        icone: ClipboardList,
         perfis: ['MORADOR', 'PORTEIRO', 'SINDICO', 'ADMINISTRADOR'],
         grupo: 'COMUNICAÇÃO',
     },
