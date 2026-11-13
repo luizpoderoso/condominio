@@ -21,3 +21,17 @@ export function iniciarSessao(credenciais: LoginRequest): Promise<SessaoAutoriza
 export function encerrarSessao(): Promise<void> {
     return apiRequest('/auth/logout', { method: 'POST' });
 }
+
+/**
+ * POST /api/auth/inativar — inativa a conta do usuário logado e revoga todas as suas sessões.
+ * Falha se a conta já estiver inativa (409) ou se houver pendências financeiras (regra de negócio).
+ */
+export function inativarPropriaConta(): Promise<void> {
+    return apiRequest('/auth/inativar', {
+        method: 'POST',
+        mensagens: {
+            404: 'Usuário não encontrado.',
+            409: 'Esta conta já está inativa.',
+        },
+    });
+}

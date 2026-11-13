@@ -5,7 +5,8 @@ import InicioPage from "@/pages/InicioPage";
 import GerenciarReservasPage from "@/pages/espacos/GerenciarReservasPage";
 import SolicitarReservaPage from "@/pages/espacos/SolicitarReservaPage";
 import LoginPage from "@/pages/identidade/LoginPage";
-import { FUNCIONALIDADES } from "@/routes/funcionalidades";
+import MinhaContaPage from "@/pages/identidade/MinhaContaPage";
+import { CAMINHO_MINHA_CONTA, FUNCIONALIDADES } from "@/routes/funcionalidades";
 import { PermitidoPara, RequerPerfilAtivo, RequerSessao } from "@/routes/RotasProtegidas";
 
 /** Rotas da aplicação. Telas de funcionalidade ficam dentro do layout e checam o perfil (RF12). */
@@ -19,6 +20,7 @@ export function Rotas() {
         <Route element={<RequerPerfilAtivo />}>
           <Route element={<AppLayout />}>
             <Route path="/" element={<InicioPage />} />
+            <Route path={CAMINHO_MINHA_CONTA} element={<MinhaContaPage />} />
             <Route path={reservas.caminho} element={<PermitidoPara perfis={reservas.perfis}><GerenciarReservasPage /></PermitidoPara>} />
             <Route path={solicitarReserva.caminho} element={<PermitidoPara perfis={solicitarReserva.perfis}><SolicitarReservaPage /></PermitidoPara>} />
           </Route>

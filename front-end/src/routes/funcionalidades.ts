@@ -40,6 +40,12 @@ export const FUNCIONALIDADES = {
     },
 } satisfies Record<string, Funcionalidade>;
 
+/**
+ * Telas comuns a todos os perfis que ficam fora do registro acima
+ * (não aparecem no menu de funcionalidades nem nos cartões da página inicial).
+ */
+export const CAMINHO_MINHA_CONTA = '/minha-conta';
+
 /** Funcionalidades que o perfil pode acessar, na ordem do registro. */
 export function funcionalidadesDoPerfil(perfil: Perfil | null): Funcionalidade[] {
     if (!perfil) return [];

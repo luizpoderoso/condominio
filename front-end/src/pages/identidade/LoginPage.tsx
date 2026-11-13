@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
-import { Building2, LogIn, ShieldAlert } from "lucide-react";
+import { Building2, Info, LogIn, ShieldAlert } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import { ROTULO_PERFIL, type Perfil } from "@/services/identidade/tipos";
 
 /** UC01 — Iniciar Sessão: formulário de e-mail, senha e papel. */
 export default function LoginPage() {
-  const { sessao, entrar } = useAuth();
+  const { sessao, avisoLogin, entrar } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const destino = (location.state as { destino?: string } | null)?.destino ?? "/";
@@ -52,6 +52,12 @@ export default function LoginPage() {
           <CardDescription>Entre com seu e-mail, senha e perfil.</CardDescription>
         </CardHeader>
         <CardContent>
+          {avisoLogin && (
+            <Alert className="mb-4">
+              <Info className="size-4" />
+              <AlertDescription>{avisoLogin}</AlertDescription>
+            </Alert>
+          )}
           <form className="space-y-4" onSubmit={enviar}>
             <div className="space-y-2">
               <Label htmlFor="email">E-mail</Label>
