@@ -1,14 +1,13 @@
 package br.com.gestao.condominio.financas.application.controller;
 
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
+import br.com.gestao.condominio.core.interfaces.IEspacosIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioAutenticado;
 import br.com.gestao.condominio.core.security.UsuarioContext;
-import br.com.gestao.condominio.espacos.application.services.IEspacosIntegrationService;
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import br.com.gestao.condominio.espacos.domain.enums.StatusAtividade;
 import br.com.gestao.condominio.financas.application.dto.CobrancaResponseDTO;
 import br.com.gestao.condominio.financas.application.dto.RegistrarCobrancaRequestDTO;
-import br.com.gestao.condominio.financas.domain.entities.Cobranca;
 import br.com.gestao.condominio.financas.infrastructure.repository.CobrancaRepository;
 import br.com.gestao.condominio.financas.infrastructure.repository.DespesaRepository;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
