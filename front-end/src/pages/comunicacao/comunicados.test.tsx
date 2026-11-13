@@ -48,7 +48,10 @@ describe('Comunicados — leitura', () => {
         iniciarSessaoDeTeste('PORTEIRO');
         renderizarApp('/comunicados');
 
-        await agir(async () => fireEvent.click(await screen.findByRole('button', { name: /Comunicado mais recente/ })));
+        {
+            const alvo = await screen.findByRole('button', { name: /Comunicado mais recente/ });
+            await agir(() => fireEvent.click(alvo));
+        }
 
         const dialogo = await screen.findByRole('dialog');
         expect(within(dialogo).getByText('Conteúdo do aviso Manutenção dos elevadores')).toBeTruthy();
@@ -76,7 +79,10 @@ describe('Comunicados — leitura', () => {
 
 describe('Comunicados — publicação', () => {
     async function preencherEPublicar() {
-        await agir(async () => fireEvent.click(await screen.findByRole('button', { name: /Novo comunicado/ })));
+        {
+            const alvo = await screen.findByRole('button', { name: /Novo comunicado/ });
+            await agir(() => fireEvent.click(alvo));
+        }
         await agir(() => fireEvent.change(screen.getByLabelText('Título'), { target: { value: '  Assembleia  ' } }));
         await agir(() => fireEvent.change(screen.getByLabelText('Conteúdo'), { target: { value: 'Sábado, às 19h.' } }));
         await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Publicar' })));
@@ -95,7 +101,10 @@ describe('Comunicados — publicação', () => {
     it('só habilita Publicar com título e conteúdo preenchidos', async () => {
         iniciarSessaoDeTeste('ADMINISTRADOR');
         renderizarApp('/comunicados');
-        await agir(async () => fireEvent.click(await screen.findByRole('button', { name: /Novo comunicado/ })));
+        {
+            const alvo = await screen.findByRole('button', { name: /Novo comunicado/ });
+            await agir(() => fireEvent.click(alvo));
+        }
 
         expect((screen.getByRole('button', { name: 'Publicar' }) as HTMLButtonElement).disabled).toBe(true);
     });
@@ -112,7 +121,10 @@ describe('Comunicados — publicação', () => {
 
 describe('Comunicados — inativação', () => {
     async function abrirConfirmacao() {
-        await agir(async () => fireEvent.click(await screen.findByRole('tab', { name: 'Gerenciar' })));
+        {
+            const alvo = await screen.findByRole('tab', { name: 'Gerenciar' });
+            await agir(() => fireEvent.click(alvo));
+        }
         const lista = await screen.findByRole('list', { name: 'Lista de comunicados' });
         await agir(() => fireEvent.click(within(lista).getByRole('button', { name: /Inativar/ })));
     }
