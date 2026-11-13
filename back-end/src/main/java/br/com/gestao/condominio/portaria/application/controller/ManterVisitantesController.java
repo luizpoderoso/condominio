@@ -41,7 +41,8 @@ public class ManterVisitantesController {
   @PreAuthorize("hasAnyRole('PORTEIRO','ADMINISTRADOR')")
   public Page<VisitanteResponseDTO> listar(@RequestParam(required = false) String nome, Pageable pageable) {
 
-    Specification<Visitante> spec = VisitanteSpecs.comNome(nome);
+    Specification<Visitante> spec = Specification.where(VisitanteSpecs.comNome(nome))
+        .and(VisitanteSpecs.apenasAtivos());
 
     Pageable paginacao = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
         Sort.by(Sort.Direction.DESC, "nome"));
