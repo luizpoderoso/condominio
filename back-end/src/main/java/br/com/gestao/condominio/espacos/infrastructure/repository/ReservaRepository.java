@@ -38,4 +38,6 @@ public interface ReservaRepository extends JpaRepository<Reserva, UUID>, JpaSpec
 
     // Reservas com o status informado a partir da data (inclusive): impedem a inativação do espaço de lazer
     boolean existsByEspacoIdAndStatusAndDataReservaGreaterThanEqual(UUID espacoId, StatusReserva status, LocalDate data);
+
+    boolean existsByUnidadeIdAndStatusAndDataReservaGreaterThanEqual(UUID unidadeId, StatusReserva status, LocalDate data);
 }

@@ -17,6 +17,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.UUID;
 
@@ -263,6 +264,33 @@ class ManterUnidadesHabitacionaisControllerTest {
             assertThat(vinculos).isEqualTo(3);
         }
 
+        @ParameterizedTest
+        @ValueSource(ints = {0, 1})
+        void inativarComReservaAtivaDeHojeEmDianteRetorna409(int diasAPartirDeHoje) throws Exception {
+            inserirReserva(unidadeB101, LocalDate.now().plusDays(diasAPartirDeHoje), "ATIVA");
+
+            alterar(unidadeB101, "inativacao", "SINDICO")
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.detail").value(containsString("possui reservas ativas a partir de hoje")));
+            assertThat(statusNoBanco(unidadeB101)).isEqualTo("ATIVO");
+        }
+
+        @Test
+        void inativarComReservaFuturaCanceladaRetorna200() throws Exception {
+            inserirReserva(unidadeB101, LocalDate.now().plusDays(1), "CANCELADA");
+
+            alterar(unidadeB101, "inativacao", "SINDICO").andExpect(status().isOk());
+            assertThat(statusNoBanco(unidadeB101)).isEqualTo("INATIVO");
+        }
+
+        @Test
+        void inativarComReservaAtivaNoPassadoRetorna200() throws Exception {
+            inserirReserva(unidadeB101, LocalDate.now().minusDays(1), "ATIVA");
+
+            alterar(unidadeB101, "inativacao", "ADMINISTRADOR").andExpect(status().isOk());
+            assertThat(statusNoBanco(unidadeB101)).isEqualTo("INATIVO");
+        }
+
         @Test
         void inativarUnidadeJaInativaRetorna409() throws Exception {
             alterar(unidadeA102, "inativacao", "SINDICO")
@@ -331,6 +359,20 @@ class ManterUnidadesHabitacionaisControllerTest {
     private void vincular(UUID idUsuario, UUID idUnidade) {
         jdbc.update("INSERT INTO vinculo_habitacional (id_vinculo, id_usuario, id_unidade) VALUES (?, ?, ?)",
                 UUID.randomUUID(), idUsuario, idUnidade);
+    }
+
+    /** Reserva da unidade num espaço e turno criados só para o teste. */
+    private void inserirReserva(UUID idUnidade, LocalDate data, String status) {
+        UUID idEspaco = UUID.randomUUID();
+        UUID idTurno = UUID.randomUUID();
+        jdbc.update("INSERT INTO espaco_de_lazer (id_espaco, nome, capacidade_maxima, status) VALUES (?, ?, 50, 'ATIVO'::status_atividade)",
+                idEspaco, "Espaço " + idEspaco);
+        jdbc.update("INSERT INTO turno (id_turno, id_espaco, horario_inicio, horario_termino) VALUES (?, ?, '08:00'::time, '12:00'::time)",
+                idTurno, idEspaco);
+        jdbc.update("""
+                INSERT INTO reserva (id_reserva, id_espaco, id_turno, id_unidade, data_reserva, status)
+                VALUES (?, ?, ?, ?, ?, ?::status_reserva)
+                """, UUID.randomUUID(), idEspaco, idTurno, idUnidade, data, status);
     }
 
     private String statusNoBanco(UUID id) {
