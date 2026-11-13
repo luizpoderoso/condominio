@@ -23,15 +23,9 @@ export function buscarTurnosDisponiveis(idEspaco: string, data: string): Promise
     });
 }
 
-/**
- * GET /espacos/unidades-vinculadas — PENDENTE NO BACK-END.
- * O diagrama do UC04 prevê que a tela liste as unidades do morador, mas a API ainda
- * não tem essa rota; até ela existir, a chamada falha com 404 e a tela avisa.
- */
+/** GET /espacos/unidades-vinculadas — unidades habitacionais ativas do morador logado. */
 export function listarMinhasUnidades(): Promise<Unidade[]> {
-    return apiRequest('/espacos/unidades-vinculadas', {
-        mensagens: { 404: 'A API ainda não informa as unidades vinculadas ao morador (rota pendente no back-end).' },
-    });
+    return apiRequest('/espacos/unidades-vinculadas');
 }
 
 /** POST /espacos/{idEspaco}/reservas */

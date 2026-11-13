@@ -1,9 +1,11 @@
 package br.com.gestao.condominio.espacos.application.controller;
 
+import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.espacos.application.dto.EspacoDeLazerDTO;
 import br.com.gestao.condominio.espacos.application.dto.ReservaResponseDTO;
 import br.com.gestao.condominio.espacos.application.dto.SolicitarReservaRequestDTO;
 import br.com.gestao.condominio.espacos.application.dto.TurnoDTO;
+import br.com.gestao.condominio.espacos.application.dto.UnidadeHabitacionalDTO;
 import br.com.gestao.condominio.espacos.domain.entities.*;
 import br.com.gestao.condominio.espacos.domain.enums.*;
 import br.com.gestao.condominio.espacos.infrastructure.repository.EspacoDeLazerRepository;
@@ -12,6 +14,7 @@ import br.com.gestao.condominio.espacos.infrastructure.repository.UnidadeHabitac
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -28,6 +31,7 @@ public class SolicitarReservaController {
     private final EspacoDeLazerRepository espacoRepo;
     private final ReservaRepository reservaRepo;
     private final UnidadeHabitacionalRepository unidadeRepo;
+    private final UsuarioContext usuarioContext;
 
     // Carregamento de Espaços
     @GetMapping
@@ -61,14 +65,27 @@ public class SolicitarReservaController {
                 .toList();
     }
 
-    // Efetivação da Reserva
+    // Unidades habitacionais ativas do morador logado, para a escolha da unidade da reserva
+    @GetMapping("/unidades-vinculadas")
+    @PreAuthorize("hasRole('MORADOR')")
+    public List<UnidadeHabitacionalDTO> listarUnidadesVinculadas() {
+        UUID idRequisitante = usuarioContext.obterUsuarioLogado().id();
+        return unidadeRepo.findByVinculos_Usuario_IdAndStatusAtividadeOrderByBlocoAscNomeAsc(idRequisitante, StatusAtividade.ATIVO)
+                .stream()
+                .map(u -> new UnidadeHabitacionalDTO(u.getId(), u.getNome(), u.getBloco()))
+                .toList();
+    }
+
+    // Efetivação da Reserva (somente Morador — RF20)
     @PostMapping("/{idEspaco}/reservas")
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('MORADOR')")
     @Transactional
     public ReservaResponseDTO solicitarReserva(
             @PathVariable UUID idEspaco,
-            @RequestHeader("X-Usuario-Id") UUID idRequisitante, // Simula o usuário logado PROVISORIAMENTE
             @RequestBody @Valid SolicitarReservaRequestDTO dto) {
+
+        UUID idRequisitante = usuarioContext.obterUsuarioLogado().id();
 
         EspacoDeLazer espaco = espacoRepo.findByIdAndStatus(idEspaco, StatusAtividade.ATIVO)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Espaço indisponível ou inativo"));
