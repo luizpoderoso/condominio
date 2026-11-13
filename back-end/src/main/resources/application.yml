@@ -35,3 +35,5 @@ app:
   jwt:
     secret: ChaveLocalDeDesenvolvimentoCom32Caracteres
     expiration-minutes: 60
+    # Validade do token de pré-autenticação (entre a etapa 1 e a escolha do papel)
+    pre-auth-expiration-minutes: 5

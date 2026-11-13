@@ -27,6 +27,7 @@ public class AutenticacaoDeTeste {
     public RequestPostProcessor como(UUID idUsuario, String papel) {
         String token = Jwts.builder()
                 .subject(idUsuario.toString())
+                .claim("tipo", "ACESSO")
                 .claim("papel", papel)
                 .issuedAt(new Date())
                 .expiration(Date.from(Instant.now().plus(10, ChronoUnit.MINUTES)))
