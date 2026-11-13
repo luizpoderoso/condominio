@@ -1,10 +1,8 @@
 package br.com.gestao.condominio.financas.domain.entities;
 
 import jakarta.persistence.*;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import jakarta.validation.constraints.DecimalMin;
+import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UuidGenerator;
 import org.hibernate.type.SqlTypes;
@@ -18,8 +16,7 @@ import java.util.UUID;
 @Entity
 @Table(name = "despesa")
 @Getter
-@Setter
-@NoArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class Despesa {
 
@@ -29,6 +26,7 @@ public class Despesa {
     @Column(name = "id_despesa")
     private UUID id;
 
+    @DecimalMin(value = "0.00", inclusive = false)
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal valor;
 
