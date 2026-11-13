@@ -1,6 +1,7 @@
 package br.com.gestao.condominio.comunicacao.domain.entities;
 
 import br.com.gestao.condominio.comunicacao.domain.enums.StatusChamado;
+import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import jakarta.persistence.*;
 import lombok.*;
@@ -50,5 +51,18 @@ public class Chamado {
 
     public List<HistoricoDeChamado> getHistorico() {
         return Collections.unmodifiableList(historico);
+    }
+
+    public List<StatusChamado> getStatusDisponiveis() {
+        return List.copyOf(status.transicoesPermitidas());
+    }
+
+    public void atualizarStatus(StatusChamado novoStatus, Instant agora) {
+        if (!status.podeIrPara(novoStatus)) {
+            throw new RegraDeNegocioException(
+                    "Transição de status inválida: " + status + " -> " + novoStatus);
+        }
+        this.status = novoStatus;
+        this.historico.add(new HistoricoDeChamado(this, novoStatus, agora));
     }
 }
