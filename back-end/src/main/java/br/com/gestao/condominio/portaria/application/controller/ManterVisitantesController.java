@@ -1,23 +1,32 @@
 package br.com.gestao.condominio.portaria.application.controller;
 
+import java.util.List;
 import java.util.UUID;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.portaria.application.dtos.VisitanteRequestDTO;
 import br.com.gestao.condominio.portaria.application.dtos.VisitanteResponseDTO;
+import br.com.gestao.condominio.portaria.application.specs.VisitanteSpecs;
 import br.com.gestao.condominio.portaria.domain.entities.Visitante;
 import br.com.gestao.condominio.portaria.infrastructure.repositories.VisitanteRepository;
-import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -27,6 +36,18 @@ import lombok.RequiredArgsConstructor;
 public class ManterVisitantesController {
 
   private final VisitanteRepository visitanteRepository;
+
+  @GetMapping
+  @Transactional(readOnly = true)
+  public Page<VisitanteResponseDTO> listar(@RequestParam(required = false) String nome, Pageable pageable) {
+
+    Specification<Visitante> spec = VisitanteSpecs.comNome(nome);
+
+    Pageable paginacao = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
+        Sort.by(Sort.Direction.DESC, "nome"));
+
+    return visitanteRepository.findAll(spec, paginacao).map(VisitanteResponseDTO::de);
+  }
 
   @PostMapping
   @Transactional
