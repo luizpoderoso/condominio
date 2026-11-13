@@ -50,4 +50,12 @@ public class Visitante {
     visitante.setCpf(cpf);
     return visitante;
   }
+
+  public void inativar() {
+    if (this.status == StatusVisitante.INATIVO) {
+      throw new ConflitoException("O visitante já está inativo");
+    }
+
+    this.status = StatusVisitante.INATIVO;
+  }
 }

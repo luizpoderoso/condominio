@@ -1,12 +1,17 @@
 package br.com.gestao.condominio.portaria.application.controller;
 
+import java.util.UUID;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.portaria.application.dtos.VisitanteRequestDTO;
 import br.com.gestao.condominio.portaria.application.dtos.VisitanteResponseDTO;
 import br.com.gestao.condominio.portaria.domain.entities.Visitante;
@@ -35,4 +40,18 @@ public class ManterVisitantesController {
     return ResponseEntity.status(HttpStatus.CREATED).body(VisitanteResponseDTO.de(novoVisitante));
   }
 
+  @PatchMapping("/{id}/inativar")
+  @Transactional
+  @PreAuthorize("hasAnyRole('PORTEIRO','ADMINISTRADOR')")
+  public ResponseEntity<VisitanteResponseDTO> inativar(@PathVariable UUID id) {
+
+    Visitante visitante = visitanteRepository.findById(id)
+        .orElseThrow(() -> new RecursoNaoEncontradoException("Visitante não encontrado"));
+
+    visitante.inativar();
+
+    visitanteRepository.save(visitante);
+
+    return ResponseEntity.status(HttpStatus.OK).body(VisitanteResponseDTO.de(visitante));
+  }
 }
