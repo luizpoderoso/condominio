@@ -1,0 +1,63 @@
+package br.com.gestao.condominio.espacos.domain.entities;
+
+import br.com.gestao.condominio.core.exception.ConflitoException;
+import br.com.gestao.condominio.espacos.domain.enums.StatusAtividade;
+import br.com.gestao.condominio.espacos.domain.enums.StatusInadimplencia;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/** Regras de domínio de Manter Unidades Habitacionais (RF25 e RF26). */
+class UnidadeHabitacionalTest {
+
+    @Test
+    void cadastrarCriaUnidadeAtivaEAdimplente() {
+        UnidadeHabitacional unidade = UnidadeHabitacional.cadastrar("101", "A");
+
+        assertThat(unidade.getNome()).isEqualTo("101");
+        assertThat(unidade.getBloco()).isEqualTo("A");
+        assertThat(unidade.getStatusAtividade()).isEqualTo(StatusAtividade.ATIVO);
+        assertThat(unidade.getStatusInadimplencia()).isEqualTo(StatusInadimplencia.ADIMPLENTE);
+        assertThat(unidade.estaAtiva()).isTrue();
+    }
+
+    @Test
+    void inativarMudaStatusParaInativo() {
+        UnidadeHabitacional unidade = UnidadeHabitacional.cadastrar("101", "A");
+
+        unidade.inativar();
+
+        assertThat(unidade.getStatusAtividade()).isEqualTo(StatusAtividade.INATIVO);
+        assertThat(unidade.estaAtiva()).isFalse();
+    }
+
+    @Test
+    void ativarReativaUnidadeInativa() {
+        UnidadeHabitacional unidade = UnidadeHabitacional.cadastrar("101", "A");
+        unidade.inativar();
+
+        unidade.ativar();
+
+        assertThat(unidade.getStatusAtividade()).isEqualTo(StatusAtividade.ATIVO);
+    }
+
+    @Test
+    void inativarUnidadeJaInativaLancaConflito() {
+        UnidadeHabitacional unidade = UnidadeHabitacional.cadastrar("101", "A");
+        unidade.inativar();
+
+        assertThatThrownBy(unidade::inativar)
+                .isInstanceOf(ConflitoException.class)
+                .hasMessageContaining("já está inativa");
+    }
+
+    @Test
+    void ativarUnidadeJaAtivaLancaConflito() {
+        UnidadeHabitacional unidade = UnidadeHabitacional.cadastrar("101", "A");
+
+        assertThatThrownBy(unidade::ativar)
+                .isInstanceOf(ConflitoException.class)
+                .hasMessageContaining("já está ativa");
+    }
+}
