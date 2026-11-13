@@ -1,6 +1,5 @@
 package br.com.gestao.condominio.portaria.application.controller;
 
-import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -39,6 +38,7 @@ public class ManterVisitantesController {
 
   @GetMapping
   @Transactional(readOnly = true)
+  @PreAuthorize("hasAnyRole('PORTEIRO','ADMINISTRADOR')")
   public Page<VisitanteResponseDTO> listar(@RequestParam(required = false) String nome, Pageable pageable) {
 
     Specification<Visitante> spec = VisitanteSpecs.comNome(nome);
