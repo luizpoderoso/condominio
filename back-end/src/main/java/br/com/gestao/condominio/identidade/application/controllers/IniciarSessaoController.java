@@ -2,7 +2,10 @@ package br.com.gestao.condominio.identidade.application.controllers;
 
 import br.com.gestao.condominio.identidade.application.dtos.IniciarSessaoRequestDTO;
 import br.com.gestao.condominio.identidade.application.dtos.PreAutenticacaoDTO;
+import br.com.gestao.condominio.identidade.application.dtos.SelecionarPapelRequestDTO;
+import br.com.gestao.condominio.identidade.application.dtos.SessaoAutorizadaDTO;
 import br.com.gestao.condominio.identidade.domain.entities.PapelUsuario;
+import br.com.gestao.condominio.identidade.domain.entities.Sessao;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
@@ -17,7 +20,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/auth")
@@ -61,5 +66,26 @@ public class IniciarSessaoController {
         }
 
         return ResponseEntity.ok(new PreAutenticacaoDTO(jwtTokenProvider.gerarPreAuthToken(usuario), papeis));
+    }
+
+    /** Login — etapa 2: recebe o token e o papel, abre a sessão e devolve o token de acesso*/
+    @PostMapping("/selecionar-papel")
+    @Transactional
+    public ResponseEntity<SessaoAutorizadaDTO> selecionarPapel(@Valid @RequestBody SelecionarPapelRequestDTO requestDto) {
+        UUID idUsuario = jwtTokenProvider.validarPreAuthToken(requestDto.preAuthToken());
+
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .filter(u -> u.getStatus() == StatusUsuario.ATIVO)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciais inválidas"));
+
+        // Recusa (403) se o papel escolhido não for do usuário
+        String accessToken = jwtTokenProvider.gerarToken(usuario, requestDto.papel());
+
+        sessaoRepository.revogarSessoesAtivasDoUsuario(usuario.getId(), Instant.now());
+
+        String refreshToken = UUID.randomUUID().toString();
+        sessaoRepository.save(new Sessao(usuario.getId(), refreshToken));
+
+        return ResponseEntity.ok(new SessaoAutorizadaDTO(accessToken, refreshToken, requestDto.papel().toString()));
     }
 }

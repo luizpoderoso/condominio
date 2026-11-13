@@ -3,7 +3,10 @@ package br.com.gestao.condominio.identidade.application.controllers;
 import br.com.gestao.condominio.core.security.JwtTokenProvider;
 import br.com.gestao.condominio.identidade.application.dtos.IniciarSessaoRequestDTO;
 import br.com.gestao.condominio.identidade.application.dtos.PreAutenticacaoDTO;
+import br.com.gestao.condominio.identidade.application.dtos.SelecionarPapelRequestDTO;
+import br.com.gestao.condominio.identidade.application.dtos.SessaoAutorizadaDTO;
 import br.com.gestao.condominio.identidade.domain.entities.PapelUsuario;
+import br.com.gestao.condominio.identidade.domain.entities.Sessao;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
@@ -23,7 +26,10 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -78,6 +84,55 @@ class IniciarSessaoControllerTest {
         usuario.setStatus(StatusUsuario.INATIVO);
 
         assertThatThrownBy(() -> controller.iniciarSessao(new IniciarSessaoRequestDTO(EMAIL, SENHA)))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED));
+    }
+
+    @Test
+    void selecionarPapelTrocaPreAuthPorTokenDeAcessoEAbreSessao() {
+        when(usuarioRepository.findById(usuario.getId())).thenReturn(Optional.of(usuario));
+        String preAuth = jwtTokenProvider.gerarPreAuthToken(usuario);
+
+        SessaoAutorizadaDTO sessao = controller.selecionarPapel(new SelecionarPapelRequestDTO(preAuth, Papel.SINDICO)).getBody();
+
+        assertThat(sessao).isNotNull();
+        assertThat(sessao.papel()).isEqualTo("SINDICO");
+        var claims = jwtTokenProvider.obterTodosOsDadosDoToken(sessao.token());
+        assertThat(jwtTokenProvider.ehTokenDeAcesso(claims)).isTrue();
+        assertThat(claims.get("papel", String.class)).isEqualTo("SINDICO");
+        assertThat(claims.getSubject()).isEqualTo(usuario.getId().toString());
+        verify(sessaoRepository).revogarSessoesAtivasDoUsuario(eq(usuario.getId()), any());
+        verify(sessaoRepository).save(any(Sessao.class));
+    }
+
+    @Test
+    void selecionarPapelQueOUsuarioNaoTemResponde403SemAbrirSessao() {
+        when(usuarioRepository.findById(usuario.getId())).thenReturn(Optional.of(usuario));
+        String preAuth = jwtTokenProvider.gerarPreAuthToken(usuario);
+
+        assertThatThrownBy(() -> controller.selecionarPapel(new SelecionarPapelRequestDTO(preAuth, Papel.ADMINISTRADOR)))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+        verifyNoInteractions(sessaoRepository);
+    }
+
+    @Test
+    void selecionarPapelComTokenDeAcessoNoLugarDoPreAuthResponde401() {
+        String tokenDeAcesso = jwtTokenProvider.gerarToken(usuario, Papel.MORADOR);
+
+        assertThatThrownBy(() -> controller.selecionarPapel(new SelecionarPapelRequestDTO(tokenDeAcesso, Papel.SINDICO)))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED));
+        verifyNoInteractions(sessaoRepository);
+    }
+
+    @Test
+    void selecionarPapelDeUsuarioInativadoAposEtapa1Responde401() {
+        String preAuth = jwtTokenProvider.gerarPreAuthToken(usuario);
+        usuario.setStatus(StatusUsuario.INATIVO);
+        when(usuarioRepository.findById(usuario.getId())).thenReturn(Optional.of(usuario));
+
+        assertThatThrownBy(() -> controller.selecionarPapel(new SelecionarPapelRequestDTO(preAuth, Papel.MORADOR)))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED));
     }
