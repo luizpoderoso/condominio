@@ -6,6 +6,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UuidGenerator;
 import org.hibernate.type.SqlTypes;
 
+import br.com.gestao.condominio.core.exception.ConflitoException;
 import br.com.gestao.condominio.portaria.domain.enums.StatusVisitante;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -42,4 +43,11 @@ public class Visitante {
   @JdbcTypeCode(SqlTypes.ENUM)
   @Column(name = "status_visitante", nullable = false)
   private StatusVisitante status = StatusVisitante.ATIVO;
+
+  public static Visitante registrar(String nome, String cpf) {
+    Visitante visitante = new Visitante();
+    visitante.setNome(nome);
+    visitante.setCpf(cpf);
+    return visitante;
+  }
 }
