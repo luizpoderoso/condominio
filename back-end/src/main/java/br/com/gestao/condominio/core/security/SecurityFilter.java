@@ -35,6 +35,13 @@ public class SecurityFilter extends OncePerRequestFilter {
             try {
                 var claims = jwtTokenProvider.obterTodosOsDadosDoToken(token);
 
+                // O token de pré-autenticação (login etapa 1) não dá acesso às rotas protegidas
+                if (!jwtTokenProvider.ehTokenDeAcesso(claims)) {
+                    SecurityContextHolder.clearContext();
+                    filterChain.doFilter(request, response);
+                    return;
+                }
+
                 String papel = claims.get("papel", String.class);
 
                 // Cria a lista de authorities com esse único papel
