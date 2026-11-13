@@ -12,7 +12,7 @@ import { ROTULO_PERFIL, type Perfil } from "@/services/identidade/tipos";
 
 /** UC01 — Iniciar Sessão: formulário de e-mail, senha e papel. */
 export default function LoginPage() {
-  const { sessao, entrar } = useAuth();
+  const { sessao, autenticar, selecionarPerfil } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const destino = (location.state as { destino?: string } | null)?.destino ?? "/";
@@ -34,7 +34,8 @@ export default function LoginPage() {
     setErro("");
     setEnviando(true);
     try {
-      await entrar({ email: email.trim(), senha, papel });
+      const { preAuthToken } = await autenticar({ email: email.trim(), senha });
+      await selecionarPerfil(preAuthToken, papel);
       navigate(destino, { replace: true });
     } catch (e) {
       setErro(mensagemDeErro(e));

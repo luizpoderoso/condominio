@@ -44,9 +44,13 @@ describe('LoginPage (UC01)', () => {
         expect(screen.getByRole('option', { name: 'Administrador' })).toBeTruthy();
     });
 
-    it('envia credenciais completas incluindo o papel selecionado e redireciona', async () => {
+    it('valida as credenciais, troca o pré-auth pelo token do papel selecionado e redireciona', async () => {
         const fetchMock = simularApi({
             'POST /api/auth/login': {
+                status: 200,
+                corpo: { preAuthToken: 'pre-auth-123', papeis: ['MORADOR'] },
+            },
+            'POST /api/auth/selecionar-papel': {
                 status: 200,
                 corpo: {
                     token: tokenValido,
@@ -78,11 +82,14 @@ describe('LoginPage (UC01)', () => {
             '/api/auth/login',
             expect.objectContaining({
                 method: 'POST',
-                body: JSON.stringify({
-                    email: 'joao@teste.com',
-                    senha: 'senha123',
-                    papel: 'MORADOR',
-                }),
+                body: JSON.stringify({ email: 'joao@teste.com', senha: 'senha123' }),
+            }),
+        );
+        expect(fetchMock).toHaveBeenCalledWith(
+            '/api/auth/selecionar-papel',
+            expect.objectContaining({
+                method: 'POST',
+                body: JSON.stringify({ preAuthToken: 'pre-auth-123', papel: 'MORADOR' }),
             }),
         );
         expect(await screen.findByText('Painel Inicial')).toBeTruthy();
@@ -91,7 +98,7 @@ describe('LoginPage (UC01)', () => {
     it('exibe mensagem de erro quando a API rejeita as credenciais', async () => {
         simularApi({
             'POST /api/auth/login': {
-                status: 403,
+                status: 401,
                 corpo: { detail: 'Credenciais inválidas' },
             },
         });

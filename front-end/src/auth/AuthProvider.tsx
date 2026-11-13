@@ -1,12 +1,13 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { encerrarSessao, iniciarSessao } from "@/services/identidade/authService";
-import type { LoginRequest, Perfil, Sessao, UsuarioAutenticado } from "@/services/identidade/tipos";
+import { encerrarSessao, iniciarSessao, selecionarPapel } from "@/services/identidade/authService";
+import type { LoginRequest, Perfil, PreAutenticacao, Sessao, UsuarioAutenticado } from "@/services/identidade/tipos";
 import { aoExpirarSessao, lerSessao, salvarSessao } from "./sessaoArmazenada";
 
 type Contexto = {
   sessao: Sessao | null;
   perfilAtivo: Perfil | null;
-  entrar: (credenciais: LoginRequest) => Promise<Sessao>;
+  autenticar: (credenciais: LoginRequest) => Promise<PreAutenticacao>;
+  selecionarPerfil: (preAuthToken: string, papel: Perfil) => Promise<Sessao>;
   sair: () => Promise<void>;
 };
 
@@ -32,13 +33,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => aoExpirarSessao(() => setSessao(null)), []);
 
-  async function entrar(credenciais: LoginRequest) {
-    // 1. Chama o back-end (que devolve token, refreshToken e papel)
-    const autorizada = await iniciarSessao(credenciais);
-    
+  function autenticar(credenciais: LoginRequest) {
+    // Devolve o token de pré-autenticação e os papéis; nada é guardado até a etapa 2
+    return iniciarSessao(credenciais);
+  }
+
+  async function selecionarPerfil(preAuthToken: string, papel: Perfil) {
+    // 1. Troca o pré-auth pelo token de acesso (token, refreshToken e papel)
+    const autorizada = await selecionarPapel({ preAuthToken, papel });
+
     // 2. Abre o token para extrair os dados do usuário que colocamos nos claims
     const payload = decodificarJwt(autorizada.token);
-    
+
     const usuario: UsuarioAutenticado = {
       id: payload.sub,
       nomeCompleto: payload.nomeCompleto,
@@ -47,12 +53,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     // 3. Monta a sessão local
-    const nova: Sessao = { 
-      ...autorizada, 
-      usuario, 
+    const nova: Sessao = {
+      ...autorizada,
+      usuario,
       perfilAtivo: autorizada.papel,
     };
-    
+
     atualizar(nova);
     return nova;
   }
@@ -68,7 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <Context.Provider value={{ sessao, perfilAtivo: sessao?.perfilAtivo ?? null, entrar, sair }}>
+    <Context.Provider value={{ sessao, perfilAtivo: sessao?.perfilAtivo ?? null, autenticar, selecionarPerfil, sair }}>
       {children}
     </Context.Provider>
   );
