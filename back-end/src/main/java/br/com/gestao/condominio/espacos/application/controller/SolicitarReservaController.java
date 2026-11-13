@@ -76,7 +76,7 @@ public class SolicitarReservaController {
                 .toList();
     }
 
-    // Efetivação da Reserva (somente Morador — RF20)
+    // Efetivação da Reserva (somente Morador)
     @PostMapping("/{idEspaco}/reservas")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('MORADOR')")
@@ -97,6 +97,12 @@ public class SolicitarReservaController {
 
         UnidadeHabitacional unidade = unidadeRepo.findById(dto.idUnidade())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unidade não encontrada"));
+
+        // Fluxo alternativo: é necessário possuir vínculo com uma unidade habitacional ativa
+        if (!unidade.estaAtiva()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "É necessário possuir vínculo com uma unidade habitacional ativa. Procure a administração.");
+        }
 
         if (unidade.getStatusInadimplencia() == StatusInadimplencia.INADIMPLENTE) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Unidade com pendências financeiras");
