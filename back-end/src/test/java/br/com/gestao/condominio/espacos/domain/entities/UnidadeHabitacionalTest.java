@@ -26,7 +26,7 @@ class UnidadeHabitacionalTest {
     void inativarMudaStatusParaInativo() {
         UnidadeHabitacional unidade = UnidadeHabitacional.cadastrar("101", "A");
 
-        unidade.inativar();
+        unidade.inativar(false);
 
         assertThat(unidade.getStatusAtividade()).isEqualTo(StatusAtividade.INATIVO);
         assertThat(unidade.estaAtiva()).isFalse();
@@ -35,7 +35,7 @@ class UnidadeHabitacionalTest {
     @Test
     void ativarReativaUnidadeInativa() {
         UnidadeHabitacional unidade = UnidadeHabitacional.cadastrar("101", "A");
-        unidade.inativar();
+        unidade.inativar(false);
 
         unidade.ativar();
 
@@ -45,11 +45,21 @@ class UnidadeHabitacionalTest {
     @Test
     void inativarUnidadeJaInativaLancaConflito() {
         UnidadeHabitacional unidade = UnidadeHabitacional.cadastrar("101", "A");
-        unidade.inativar();
+        unidade.inativar(false);
 
-        assertThatThrownBy(unidade::inativar)
+        assertThatThrownBy(() -> unidade.inativar(false))
                 .isInstanceOf(ConflitoException.class)
                 .hasMessageContaining("já está inativa");
+    }
+
+    @Test
+    void inativarComReservasFuturasLancaConflito() {
+        UnidadeHabitacional unidade = UnidadeHabitacional.cadastrar("101", "A");
+
+        assertThatThrownBy(() -> unidade.inativar(true))
+                .isInstanceOf(ConflitoException.class)
+                .hasMessageContaining("possui reservas ativas");
+        assertThat(unidade.estaAtiva()).isTrue();
     }
 
     @Test

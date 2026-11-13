@@ -211,7 +211,7 @@ export default function UnidadesHabitacionaisPage() {
           <DialogTitle>{inativando ? "Inativar unidade?" : "Reativar unidade?"}</DialogTitle>
           <DialogDescription>
             {alteracao && (inativando
-              ? <>A unidade {alteracao.unidade.nome} do bloco {alteracao.unidade.bloco} não poderá solicitar novas reservas. O histórico e os vínculos dos moradores são preservados, e ela pode ser reativada depois.</>
+              ? <>A unidade {alteracao.unidade.nome} do bloco {alteracao.unidade.bloco} não poderá solicitar novas reservas. Não é possível inativar enquanto houver reservas ativas de hoje em diante. O histórico e os vínculos dos moradores são preservados, e ela pode ser reativada depois.</>
               : <>A unidade {alteracao.unidade.nome} do bloco {alteracao.unidade.bloco} voltará a poder solicitar reservas.</>)}
           </DialogDescription>
           {erroAlteracao && <p role="alert" className="text-sm text-destructive">{erroAlteracao}</p>}

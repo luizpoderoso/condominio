@@ -77,10 +77,14 @@ public class UnidadeHabitacional {
     /**
      * Inativa a unidade (soft delete): o registro e o histórico de reservas são preservados,
      * mas a unidade deixa de poder solicitar novas reservas.
+     * Não é permitido enquanto a unidade tiver reservas ativas de hoje em diante.
      */
-    public void inativar() {
+    public void inativar(boolean possuiReservasFuturas) {
         if (!estaAtiva())
             throw new ConflitoException("A unidade habitacional já está inativa");
+
+        if (possuiReservasFuturas)
+            throw new ConflitoException("A unidade habitacional possui reservas ativas a partir de hoje e não pode ser inativada");
 
         this.statusAtividade = StatusAtividade.INATIVO;
     }
