@@ -1,18 +1,30 @@
 /**
 - UC01 — Iniciar Sessão (e Encerrar Sessão).
-- As rotas abaixo são o contrato esperado do back-end.
+- O login tem duas etapas: credenciais → escolha do papel.
  */
 import { apiRequest } from '@/services/api';
-import type { LoginRequest, SessaoAutorizada } from './tipos';
+import type { LoginRequest, PreAutenticacao, SelecionarPapelRequest, SessaoAutorizada } from './tipos';
 
-/** POST /api/auth/login — valida e-mail, senha e papel, devolvendo token, refreshToken e o papel. */
-export function iniciarSessao(credenciais: LoginRequest): Promise<SessaoAutorizada> {
+/** POST /api/auth/login — etapa 1: valida e-mail e senha, devolvendo o token de pré-autenticação e os papéis do usuário. */
+export function iniciarSessao(credenciais: LoginRequest): Promise<PreAutenticacao> {
     return apiRequest('/auth/login', {
         method: 'POST',
         body: credenciais,
         mensagens: {
             401: 'Credenciais inválidas ou usuário inativo.',
-            403: 'Credenciais inválidas para o perfil selecionado.',
+            403: 'Usuário sem perfil de acesso.',
+        },
+    });
+}
+
+/** POST /api/auth/selecionar-papel — etapa 2: troca o pré-auth pelo token de acesso no papel escolhido. */
+export function selecionarPapel(requisicao: SelecionarPapelRequest): Promise<SessaoAutorizada> {
+    return apiRequest('/auth/selecionar-papel', {
+        method: 'POST',
+        body: requisicao,
+        mensagens: {
+            401: 'Sua autenticação expirou. Entre novamente.',
+            403: 'Você não possui o perfil selecionado.',
         },
     });
 }

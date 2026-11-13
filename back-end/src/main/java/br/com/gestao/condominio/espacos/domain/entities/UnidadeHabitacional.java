@@ -1,5 +1,6 @@
 package br.com.gestao.condominio.espacos.domain.entities;
 
+import br.com.gestao.condominio.core.exception.ConflitoException;
 import br.com.gestao.condominio.espacos.domain.enums.StatusAtividade;
 import br.com.gestao.condominio.espacos.domain.enums.StatusInadimplencia;
 import jakarta.persistence.*;
@@ -52,6 +53,41 @@ public class UnidadeHabitacional {
 
     @OneToMany(mappedBy = "unidade", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<VinculoHabitacional> vinculos = new ArrayList<>();
+
+    /**
+     * Cadastra uma nova unidade. Toda unidade nasce ativa e adimplente
+     */
+    public static UnidadeHabitacional cadastrar(String nome, String bloco) {
+        UnidadeHabitacional unidade = new UnidadeHabitacional();
+        unidade.nome = nome;
+        unidade.bloco = bloco;
+        unidade.statusAtividade = StatusAtividade.ATIVO;
+        unidade.statusInadimplencia = StatusInadimplencia.ADIMPLENTE;
+        return unidade;
+    }
+
+    /** Reativa a unidade. */
+    public void ativar() {
+        if (estaAtiva())
+            throw new ConflitoException("A unidade habitacional já está ativa");
+
+        this.statusAtividade = StatusAtividade.ATIVO;
+    }
+
+    /**
+     * Inativa a unidade (soft delete): o registro e o histórico de reservas são preservados,
+     * mas a unidade deixa de poder solicitar novas reservas.
+     */
+    public void inativar() {
+        if (!estaAtiva())
+            throw new ConflitoException("A unidade habitacional já está inativa");
+
+        this.statusAtividade = StatusAtividade.INATIVO;
+    }
+
+    public boolean estaAtiva() {
+        return this.statusAtividade == StatusAtividade.ATIVO;
+    }
 
     /**
      * Método utilitário para navegação:

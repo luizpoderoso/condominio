@@ -92,3 +92,14 @@ async function lerDetalhe(resposta: Response): Promise<string | undefined> {
 export function mensagemDeErro(erro: unknown): string {
     return erro instanceof ErroServico ? erro.message : 'Algo deu errado. Tente novamente.';
 }
+
+/**
+ * Monta a query string (`?a=1&b=2`) de uma consulta, ignorando valores vazios.
+ * `false` também é ignorado, então um filtro booleano desligado não vai para a URL.
+ */
+export function montarConsulta(parametros: object): string {
+    const pares = Object.entries(parametros)
+        .filter(([, valor]) => valor !== undefined && valor !== null && valor !== '' && valor !== false)
+        .map(([chave, valor]) => [chave, String(valor)] as [string, string]);
+    return pares.length > 0 ? `?${new URLSearchParams(pares)}` : '';
+}

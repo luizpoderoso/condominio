@@ -67,12 +67,12 @@ describe('UC04 — Solicitar reserva', () => {
         expect((await screen.findByRole('alert')).textContent).toMatch(/já foi reservado/);
     });
 
-    it('avisa quando a API não informa as unidades do morador', async () => {
-        rotas['GET /api/espacos/unidades-vinculadas'] = { status: 404 };
+    it('avisa quando não consegue carregar as unidades do morador', async () => {
+        rotas['GET /api/espacos/unidades-vinculadas'] = { status: 500 };
         iniciarSessaoDeTeste('MORADOR');
         renderizarApp('/reservas/nova');
 
-        expect((await screen.findByRole('alert')).textContent).toMatch(/rota pendente no back-end/);
+        expect((await screen.findByRole('alert')).textContent).toMatch(/Erro interno/);
     });
 });
 

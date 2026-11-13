@@ -8,10 +8,21 @@ export const ROTULO_PERFIL: Record<Perfil, string> = {
     ADMINISTRADOR: 'Administrador',
 };
 
-/** Corpo do POST /api/auth/login */
+/** Corpo do POST /api/auth/login (etapa 1: só as credenciais) */
 export interface LoginRequest {
     email: string;
     senha: string;
+}
+
+/** Resposta do POST /api/auth/login (PreAutenticacaoDTO): token curto + papéis do usuário */
+export interface PreAutenticacao {
+    preAuthToken: string;
+    papeis: Perfil[];
+}
+
+/** Corpo do POST /api/auth/selecionar-papel (etapa 2) */
+export interface SelecionarPapelRequest {
+    preAuthToken: string;
     papel: Perfil;
 }
 

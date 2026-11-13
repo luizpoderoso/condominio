@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarPlus, type LucideIcon } from 'lucide-react';
+import { CalendarDays, CalendarPlus, ClipboardList, House, Megaphone, type LucideIcon } from 'lucide-react';
 import type { Perfil } from '@/services/identidade/tipos';
 
 /**
@@ -18,7 +18,7 @@ export interface Funcionalidade {
     /** Perfis que podem acessar (Tabela 19 da documentação). */
     perfis: Perfil[];
     /** Grupo do menu lateral, normalmente o módulo. */
-    grupo: 'ESPAÇOS';
+    grupo: 'ESPAÇOS' | 'COMUNICAÇÃO';
 }
 
 export const FUNCIONALIDADES = {
@@ -37,6 +37,30 @@ export const FUNCIONALIDADES = {
         icone: CalendarPlus,
         perfis: ['MORADOR'],
         grupo: 'ESPAÇOS',
+    },
+    unidades: {
+        caminho: '/unidades',
+        titulo: 'Unidades habitacionais',
+        descricao: 'Consulte as unidades do condomínio. Síndico e Administrador também cadastram, inativam e reativam.',
+        icone: House,
+        perfis: ['PORTEIRO', 'SINDICO', 'ADMINISTRADOR'],
+        grupo: 'ESPAÇOS',
+    },
+    comunicados: {
+        caminho: '/comunicados',
+        titulo: 'Comunicados',
+        descricao: 'Leia os avisos do condomínio. Síndico e Administrador também publicam e inativam.',
+        icone: Megaphone,
+        perfis: ['MORADOR', 'PORTEIRO', 'SINDICO', 'ADMINISTRADOR'],
+        grupo: 'COMUNICAÇÃO',
+    },
+    chamados: {
+        caminho: '/chamados',
+        titulo: 'Chamados',
+        descricao: 'Acompanhe os chamados de manutenção. A equipe também atualiza o status.',
+        icone: ClipboardList,
+        perfis: ['MORADOR', 'PORTEIRO', 'SINDICO', 'ADMINISTRADOR'],
+        grupo: 'COMUNICAÇÃO',
     },
 } satisfies Record<string, Funcionalidade>;
 
