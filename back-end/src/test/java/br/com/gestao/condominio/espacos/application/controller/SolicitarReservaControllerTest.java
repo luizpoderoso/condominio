@@ -241,6 +241,17 @@ class SolicitarReservaControllerTest {
         }
 
         @Test
+        void unidadeInativaRetorna403() throws Exception {
+            jdbc.update("UPDATE unidade_habitacional SET status_atividade = 'INATIVO'::status_atividade WHERE id_unidade = ?",
+                    unidadeAdimplenteId);
+
+            solicitar(salaoId, moradorId, corpo(AMANHA, turnoManhaId, unidadeAdimplenteId))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.detail").value(containsString("unidade habitacional ativa")));
+            assertThat(totalReservas()).isZero();
+        }
+
+        @Test
         void turnoDeOutroEspacoRetorna400() throws Exception {
             solicitar(salaoId, moradorId, corpo(AMANHA, turnoQuadraId, unidadeAdimplenteId))
                     .andExpect(status().isBadRequest());

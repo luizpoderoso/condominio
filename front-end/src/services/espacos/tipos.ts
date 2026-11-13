@@ -49,3 +49,29 @@ export interface FiltrosReservas {
     dataInicio?: string;
     dataFim?: string;
 }
+
+// ---------- Manter / Visualizar Unidades Habitacionais (RF25, RF26, RF27) ----------
+
+export type StatusAtividade = 'ATIVO' | 'INATIVO';
+export type StatusInadimplencia = 'ADIMPLENTE' | 'INADIMPLENTE';
+
+/** UnidadeHabitacionalDetalheDTO */
+export interface UnidadeHabitacionalDetalhe {
+    id: string;
+    nome: string;
+    bloco: string;
+    statusAtividade: StatusAtividade;
+    statusInadimplencia: StatusInadimplencia;
+}
+
+/** CadastrarUnidadeRequestDTO — nome até 10 e bloco até 20 caracteres (Tabela 22). */
+export interface CadastrarUnidadeRequest {
+    nome: string;
+    bloco: string;
+}
+
+/** Filtros da listagem de unidades (RF27). */
+export interface FiltrosUnidades {
+    busca?: string;
+    status?: StatusAtividade;
+}

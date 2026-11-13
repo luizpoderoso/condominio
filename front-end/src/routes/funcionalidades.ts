@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarPlus, Megaphone, type LucideIcon } from 'lucide-react';
+import { CalendarDays, CalendarPlus, House, Megaphone, type LucideIcon } from 'lucide-react';
 import type { Perfil } from '@/services/identidade/tipos';
 
 /**
@@ -36,6 +36,14 @@ export const FUNCIONALIDADES = {
         descricao: 'Reserve um espaço de lazer para a sua unidade.',
         icone: CalendarPlus,
         perfis: ['MORADOR'],
+        grupo: 'ESPAÇOS',
+    },
+    unidades: {
+        caminho: '/unidades',
+        titulo: 'Unidades habitacionais',
+        descricao: 'Consulte as unidades do condomínio. Síndico e Administrador também cadastram, inativam e reativam.',
+        icone: House,
+        perfis: ['PORTEIRO', 'SINDICO', 'ADMINISTRADOR'],
         grupo: 'ESPAÇOS',
     },
     comunicados: {
