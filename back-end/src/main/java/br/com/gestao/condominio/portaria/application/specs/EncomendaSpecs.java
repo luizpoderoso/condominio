@@ -1,6 +1,7 @@
 package br.com.gestao.condominio.portaria.application.specs;
 
 import br.com.gestao.condominio.portaria.domain.entities.Encomenda;
+import br.com.gestao.condominio.portaria.domain.enums.StatusEncomenda;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -35,6 +36,15 @@ public class EncomendaSpecs {
             }
 
             return root.get("unidadeDestino").get("id").in(idUnidadesDoRequisitante);
+        };
+    }
+
+    public static Specification<Encomenda> comStatus(StatusEncomenda status) {
+        return (root, query, cb) ->  {
+            if (status == null) {
+                return cb.conjunction();
+            }
+            return root.get("status").equalTo(status);
         };
     }
 }

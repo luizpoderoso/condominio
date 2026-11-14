@@ -11,6 +11,7 @@ import br.com.gestao.condominio.portaria.application.dtos.EncomendaRequestDTO;
 import br.com.gestao.condominio.portaria.application.dtos.EncomendaResponseDTO;
 import br.com.gestao.condominio.portaria.application.specs.EncomendaSpecs;
 import br.com.gestao.condominio.portaria.domain.entities.Encomenda;
+import br.com.gestao.condominio.portaria.domain.enums.StatusEncomenda;
 import br.com.gestao.condominio.portaria.infrastructure.repositories.EncomendaRepositoy;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -61,6 +62,7 @@ public class ManterEncomendasController {
     public Page<EncomendaResponseDTO> listar(
             @RequestParam(required = false) Instant de,
             @RequestParam(required = false) Instant ate,
+            @RequestParam(required = false) StatusEncomenda status,
             Pageable pageable
     ) {
         if (de != null) {
@@ -82,7 +84,7 @@ public class ManterEncomendasController {
 
         Papel papel = usuario.papel();
 
-        Specification<Encomenda> spec = EncomendaSpecs.comData(de, ate, clock.instant());
+        Specification<Encomenda> spec = EncomendaSpecs.comData(de, ate, clock.instant()).and(EncomendaSpecs.comStatus(status));
 
         if (papel == Papel.MORADOR) {
             Set<UUID> idUnidadesDoRequisitante = identidadeIntegrationService.buscarIdsUnidadesDoUsuario(usuario.id());
