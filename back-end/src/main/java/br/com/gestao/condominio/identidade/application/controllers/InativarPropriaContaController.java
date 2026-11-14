@@ -6,6 +6,7 @@ import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import br.com.gestao.condominio.core.interfaces.IFinancasIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
+import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.SessaoRepository;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.UsuarioRepository;
@@ -47,6 +48,13 @@ public class InativarPropriaContaController {
         // todo: decidir se usuário vinculado a unidades habitacionais pode ter a conta inativada
 
         sessaoRepository.revogarSessoesAtivasDoUsuario(usuario.getId(), Instant.now());
+
+        boolean ehAdmin = usuario.getPapeis().stream().anyMatch(papelUsuario -> papelUsuario.getPapel() == Papel.ADMINISTRADOR);
+        if (ehAdmin) {
+            Integer qtdDeAdminsAtivos = usuarioRepository.countByPapeisPapelAndStatus(Papel.ADMINISTRADOR, StatusUsuario.ATIVO);
+            if (qtdDeAdminsAtivos == 1)
+                throw new RegraDeNegocioException("O Administrador não pode inativar a própria conta se não houver outro administrador ativo no sistema.");
+        }
 
         usuario.setStatus(StatusUsuario.INATIVO);
 
