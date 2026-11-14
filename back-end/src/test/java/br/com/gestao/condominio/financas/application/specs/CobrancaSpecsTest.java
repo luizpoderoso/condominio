@@ -1,4 +1,4 @@
-package br.com.gestao.condominio.financas.infrastructure.specifications;
+package br.com.gestao.condominio.financas.application.specs;
 
 import br.com.gestao.condominio.financas.domain.entities.Cobranca;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -19,7 +19,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @SuppressWarnings({"unchecked", "rawtypes"})
-class CobrancaSpecificationsTest {
+class CobrancaSpecsTest {
 
     Root<Cobranca> root;
     CriteriaQuery<?> query;
@@ -41,14 +41,14 @@ class CobrancaSpecificationsTest {
     void restringeAsUnidadesInformadas() {
         Set<UUID> unidades = Set.of(UUID.randomUUID(), UUID.randomUUID());
 
-        CobrancaSpecifications.dasUnidades(unidades).toPredicate(root, query, cb);
+        CobrancaSpecs.dasUnidades(unidades).toPredicate(root, query, cb);
 
         verify(idUnidade).in(unidades);
     }
 
     @Test
     void semNenhumaUnidadeNaoDevolveNadaEEvitaInVazio() {
-        CobrancaSpecifications.dasUnidades(Set.of()).toPredicate(root, query, cb);
+        CobrancaSpecs.dasUnidades(Set.of()).toPredicate(root, query, cb);
 
         // "IN ()" é SQL inválido: troca por uma condição sempre falsa
         verify(cb).disjunction();

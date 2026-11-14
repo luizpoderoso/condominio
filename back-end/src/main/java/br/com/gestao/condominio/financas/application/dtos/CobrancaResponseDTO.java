@@ -1,4 +1,4 @@
-package br.com.gestao.condominio.financas.application.dto;
+package br.com.gestao.condominio.financas.application.dtos;
 
 import br.com.gestao.condominio.financas.domain.entities.Cobranca;
 

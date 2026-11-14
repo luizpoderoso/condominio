@@ -1,4 +1,4 @@
-package br.com.gestao.condominio.financas.application.controller;
+package br.com.gestao.condominio.financas.application.controllers;
 
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
@@ -8,16 +8,16 @@ import br.com.gestao.condominio.core.security.UsuarioAutenticado;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import br.com.gestao.condominio.espacos.domain.enums.StatusAtividade;
-import br.com.gestao.condominio.financas.application.dto.CobrancaFiltroDTO;
-import br.com.gestao.condominio.financas.application.dto.CobrancaResponseDTO;
-import br.com.gestao.condominio.financas.application.dto.RegistrarCobrancaRequestDTO;
-import br.com.gestao.condominio.financas.application.dto.ValorBaseCobrancaResponseDTO;
+import br.com.gestao.condominio.financas.application.dtos.CobrancaFiltroDTO;
+import br.com.gestao.condominio.financas.application.dtos.CobrancaResponseDTO;
+import br.com.gestao.condominio.financas.application.dtos.RegistrarCobrancaRequestDTO;
+import br.com.gestao.condominio.financas.application.dtos.ValorBaseCobrancaResponseDTO;
 import br.com.gestao.condominio.financas.domain.entities.Cobranca;
 import br.com.gestao.condominio.financas.domain.enums.StatusCobranca;
 import br.com.gestao.condominio.financas.domain.enums.StatusDespesa;
 import br.com.gestao.condominio.financas.infrastructure.repositories.CobrancaRepository;
 import br.com.gestao.condominio.financas.infrastructure.repositories.DespesaRepository;
-import br.com.gestao.condominio.financas.infrastructure.specifications.CobrancaSpecifications;
+import br.com.gestao.condominio.financas.application.specs.CobrancaSpecs;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
 import lombok.RequiredArgsConstructor;
@@ -79,15 +79,15 @@ public class ManterCobrancasController {
             {
                 throw new RecursoNaoEncontradoException("Unidade habitacional não encontrada");
             }
-            filtros.add(CobrancaSpecifications.dasUnidades(unidadesDoMorador));
+            filtros.add(CobrancaSpecs.dasUnidades(unidadesDoMorador));
         }
         // Síndico e Administrador consultam qualquer unidade (RF45)
 
-        if (filtro.idUnidade() != null) filtros.add(CobrancaSpecifications.daUnidade(filtro.idUnidade()));
-        if (filtro.status() != null) filtros.add(CobrancaSpecifications.comStatus(filtro.status()));
-        if (filtro.statusInadimplencia() != null) filtros.add(CobrancaSpecifications.comStatusInadimplenciaUnidade(filtro.statusInadimplencia()));
-        if (filtro.mesReferencia() != null) filtros.add(CobrancaSpecifications.doMesReferencia(filtro.mesReferencia()));
-        if (filtro.dataInicioVencimento() != null) filtros.add(CobrancaSpecifications.vencendoAPartirDe(filtro.dataInicioVencimento()));
+        if (filtro.idUnidade() != null) filtros.add(CobrancaSpecs.daUnidade(filtro.idUnidade()));
+        if (filtro.status() != null) filtros.add(CobrancaSpecs.comStatus(filtro.status()));
+        if (filtro.statusInadimplencia() != null) filtros.add(CobrancaSpecs.comStatusInadimplenciaUnidade(filtro.statusInadimplencia()));
+        if (filtro.mesReferencia() != null) filtros.add(CobrancaSpecs.doMesReferencia(filtro.mesReferencia()));
+        if (filtro.dataInicioVencimento() != null) filtros.add(CobrancaSpecs.vencendoAPartirDe(filtro.dataInicioVencimento()));
 
         // A ordenação é fixa: o sort enviado pelo cliente é ignorado
         Pageable paginacao = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), ORDEM_LISTAGEM);

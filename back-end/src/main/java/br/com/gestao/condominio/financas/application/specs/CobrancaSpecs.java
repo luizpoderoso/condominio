@@ -1,4 +1,4 @@
-package br.com.gestao.condominio.financas.infrastructure.specifications;
+package br.com.gestao.condominio.financas.application.specs;
 
 import br.com.gestao.condominio.espacos.domain.enums.StatusInadimplencia;
 import br.com.gestao.condominio.financas.domain.entities.Cobranca;
@@ -10,9 +10,9 @@ import java.util.Collection;
 import java.util.UUID;
 
 /** Filtros combináveis da listagem de cobranças (RF45). */
-public final class CobrancaSpecifications {
+public final class CobrancaSpecs {
 
-    private CobrancaSpecifications() {
+    private CobrancaSpecs() {
     }
 
     public static Specification<Cobranca> daUnidade(UUID idUnidade) {

@@ -1,4 +1,4 @@
-package br.com.gestao.condominio.financas.application.dto;
+package br.com.gestao.condominio.financas.application.dtos;
 
 import java.math.BigDecimal;
 

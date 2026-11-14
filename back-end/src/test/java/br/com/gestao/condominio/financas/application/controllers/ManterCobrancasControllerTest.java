@@ -1,4 +1,4 @@
-package br.com.gestao.condominio.financas.application.controller;
+package br.com.gestao.condominio.financas.application.controllers;
 
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
@@ -8,10 +8,10 @@ import br.com.gestao.condominio.core.security.UsuarioAutenticado;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import br.com.gestao.condominio.espacos.domain.enums.StatusAtividade;
-import br.com.gestao.condominio.financas.application.dto.CobrancaFiltroDTO;
-import br.com.gestao.condominio.financas.application.dto.CobrancaResponseDTO;
-import br.com.gestao.condominio.financas.application.dto.RegistrarCobrancaRequestDTO;
-import br.com.gestao.condominio.financas.application.dto.ValorBaseCobrancaResponseDTO;
+import br.com.gestao.condominio.financas.application.dtos.CobrancaFiltroDTO;
+import br.com.gestao.condominio.financas.application.dtos.CobrancaResponseDTO;
+import br.com.gestao.condominio.financas.application.dtos.RegistrarCobrancaRequestDTO;
+import br.com.gestao.condominio.financas.application.dtos.ValorBaseCobrancaResponseDTO;
 import br.com.gestao.condominio.financas.domain.entities.Cobranca;
 import br.com.gestao.condominio.financas.domain.enums.StatusCobranca;
 import br.com.gestao.condominio.financas.domain.enums.StatusDespesa;
