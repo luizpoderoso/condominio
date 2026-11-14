@@ -11,12 +11,13 @@ import UnidadesHabitacionaisPage from "@/pages/espacos/UnidadesHabitacionaisPage
 import LoginPage from "@/pages/identidade/LoginPage";
 import ManterVisitantesPage from "@/pages/portaria/ManterVisitantesPage";
 import MinhaContaPage from "@/pages/identidade/MinhaContaPage";
+import ManterUsuariosPage from "@/pages/identidade/ManterUsuariosPage";
 import { CAMINHO_MINHA_CONTA, FUNCIONALIDADES } from "@/routes/funcionalidades";
 import { PermitidoPara, RequerPerfilAtivo, RequerSessao } from "@/routes/RotasProtegidas";
 
 /** Rotas da aplicação. Telas de funcionalidade ficam dentro do layout e checam o perfil (RF12). */
 export function Rotas() {
-  const { reservas, solicitarReserva, espacos, unidades, comunicados, chamados, visitantes } = FUNCIONALIDADES;
+  const { reservas, solicitarReserva, espacos, unidades, comunicados, chamados, visitantes, usuarios } = FUNCIONALIDADES;
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
@@ -33,6 +34,7 @@ export function Rotas() {
             <Route path={comunicados.caminho} element={<PermitidoPara perfis={comunicados.perfis}><ManterComunicadosPage /></PermitidoPara>} />
             <Route path={chamados.caminho} element={<PermitidoPara perfis={chamados.perfis}><GerenciarChamadosPage /></PermitidoPara>} />
             <Route path={visitantes.caminho} element={<PermitidoPara perfis={visitantes.perfis}><ManterVisitantesPage /></PermitidoPara>} />
+            <Route path={usuarios.caminho} element={<PermitidoPara perfis={usuarios.perfis}><ManterUsuariosPage /></PermitidoPara>} />
           </Route>
         </Route>
       </Route>

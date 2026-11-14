@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarPlus, ClipboardList, House, Megaphone, Trees, Users, type LucideIcon } from 'lucide-react';
+import { CalendarDays, CalendarPlus, ClipboardList, House, Megaphone, Trees, UserCog, Users, type LucideIcon } from 'lucide-react';
 import type { Perfil } from '@/services/identidade/tipos';
 
 /**
@@ -18,7 +18,7 @@ export interface Funcionalidade {
     /** Perfis que podem acessar (Tabela 19 da documentação). */
     perfis: Perfil[];
     /** Grupo do menu lateral, normalmente o módulo. */
-    grupo: 'ESPAÇOS' | 'COMUNICAÇÃO' | 'PORTARIA';
+    grupo: 'ESPAÇOS' | 'COMUNICAÇÃO' | 'PORTARIA' | 'IDENTIDADE';
 }
 
 export const FUNCIONALIDADES = {
@@ -77,6 +77,14 @@ export const FUNCIONALIDADES = {
         icone: Users,
         perfis: ['PORTEIRO', 'ADMINISTRADOR'],
         grupo: 'PORTARIA',
+    },
+    usuarios: {
+        caminho: '/usuarios',
+        titulo: 'Usuários',
+        descricao: 'Consulte os usuários do sistema. O Administrador também inativa contas.',
+        icone: UserCog,
+        perfis: ['PORTEIRO', 'SINDICO', 'ADMINISTRADOR'],
+        grupo: 'IDENTIDADE',
     },
 } satisfies Record<string, Funcionalidade>;
 

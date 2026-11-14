@@ -49,3 +49,9 @@ export function formatarDataHora(instante: string): string {
 export function formatarDataCurta(instante: string): string {
     return new Date(instante).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
 }
+
+/** `AAAA-MM-DD` → `DD/MM/AAAA`. */
+export function formatarDataNumerica(data: string): string {
+    const [ano, mes, dia] = data.split('-');
+    return `${dia}/${mes}/${ano}`;
+}
