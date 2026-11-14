@@ -37,7 +37,7 @@ public class Cobranca {
     @JoinColumn(name = "id_unidade", nullable = false)
     private UnidadeHabitacional unidade;
 
-    @Column(name = "id_transacao", nullable = false, unique = true, length = 255)
+    @Column(name = "id_transacao", length = 255)
     private String idTransacao;
 
     @Column(name = "valor_base", nullable = false, precision = 10, scale = 2)
