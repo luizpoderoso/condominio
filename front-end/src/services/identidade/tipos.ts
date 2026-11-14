@@ -46,3 +46,37 @@ export interface Sessao extends SessaoAutorizada {
     usuario: UsuarioAutenticado;
     perfilAtivo: Perfil;
 }
+/** Status da conta do usuário (enum `StatusUsuario` no back-end). */
+export type StatusUsuario = 'ATIVO' | 'INATIVO';
+
+/** PapelUsuarioDTO */
+export interface PapelUsuario {
+    id: string;
+    papel: Perfil;
+}
+
+/** UsuarioDTO — `dataNascimento` no formato `AAAA-MM-DD`; `papeis` só vem na busca detalhada. */
+export interface Usuario {
+    id: string;
+    status: StatusUsuario;
+    nomeCompleto: string;
+    email: string;
+    cpf: string;
+    dataNascimento: string;
+    papeis: PapelUsuario[] | null;
+}
+
+/** Filtros do GET /usuarios */
+export interface FiltrosUsuarios {
+    busca?: string;
+    status?: StatusUsuario;
+}
+
+/** CadastrarUsuarioRequestDTO — `cpf` só com dígitos; `dataNascimento` no formato `AAAA-MM-DD`. */
+export interface CadastrarUsuarioRequest {
+    nomeCompleto: string;
+    email: string;
+    cpf: string;
+    dataNascimento: string;
+    senha: string;
+}

@@ -38,6 +38,7 @@ public class InativarPropriaContaController {
         Usuario usuario = usuarioRepository.findById(usuarioContext.obterUsuarioLogado().id())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não foi encontrado"));
 
+        // Redundante com Usuario.setStatus, mas evita consultar finanças e revogar sessões à toa
         if (usuario.getStatus() == StatusUsuario.INATIVO)
             throw new ConflitoException("Usuário já está inativo");
 
@@ -49,6 +50,7 @@ public class InativarPropriaContaController {
 
         sessaoRepository.revogarSessoesAtivasDoUsuario(usuario.getId(), Instant.now());
 
+        // RF10: Restrição de Inativação do Administrador
         boolean ehAdmin = usuario.getPapeis().stream().anyMatch(papelUsuario -> papelUsuario.getPapel() == Papel.ADMINISTRADOR);
         if (ehAdmin) {
             Integer qtdDeAdminsAtivos = usuarioRepository.countByPapeisPapelAndStatus(Papel.ADMINISTRADOR, StatusUsuario.ATIVO);

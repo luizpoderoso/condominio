@@ -1,0 +1,283 @@
+import { act, fireEvent, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Usuario } from '@/services/identidade/tipos';
+import { iniciarSessaoDeTeste, renderizarApp, simularApi } from '@/test/utils';
+
+const usuario = (id: string, nomeCompleto: string, alteracoes: Partial<Usuario> = {}): Usuario => ({
+    id, nomeCompleto, status: 'ATIVO', email: `${id}@condominio.com`, cpf: '12345678901',
+    dataNascimento: '1990-05-20', papeis: null, ...alteracoes,
+});
+
+// 'usuario-1' é o id do usuário logado em iniciarSessaoDeTeste
+const eu = usuario('usuario-1', 'Maria Souza');
+const joao = usuario('u2', 'João Lima');
+const ana = usuario('u3', 'Ana Reis', { status: 'INATIVO' });
+
+let rotas: Parameters<typeof simularApi>[0];
+let fetchMock: ReturnType<typeof simularApi>;
+
+/** Executa a interação e espera as respostas assíncronas da API. */
+const agir = (interacao: () => void) => act(async () => interacao());
+
+const lista = () => screen.findByRole('list', { name: 'Lista de usuários' });
+
+beforeEach(() => {
+    rotas = {
+        'GET /api/usuarios': { status: 200, corpo: [eu, joao, ana] },
+        'DELETE /api/usuarios/u2': { status: 200 },
+        'GET /api/usuarios/u2': {
+            status: 200,
+            corpo: { ...joao, papeis: [{ id: 'p1', papel: 'MORADOR' }, { id: 'p2', papel: 'SINDICO' }] },
+        },
+        'GET /api/usuarios/usuario-1': { status: 200, corpo: { ...eu, papeis: [{ id: 'p3', papel: 'ADMINISTRADOR' }] } },
+        'GET /api/usuarios/u3': { status: 200, corpo: { ...ana, papeis: [] } },
+        'POST /api/usuarios': { status: 201, corpo: usuario('u4', 'Carlos Dias') },
+    };
+    fetchMock = simularApi(rotas);
+});
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+});
+
+describe('Listar usuários', () => {
+    it('porteiro consulta a listagem, sem ações de inativação', async () => {
+        iniciarSessaoDeTeste('PORTEIRO');
+        renderizarApp('/usuarios');
+
+        const itens = within(await lista()).getAllByRole('listitem');
+        expect(itens).toHaveLength(3);
+        expect(within(itens[1]).getByText('João Lima')).toBeTruthy();
+        expect(within(itens[1]).getByText('***.456.789-**')).toBeTruthy();
+        expect(within(itens[1]).getByText('20/05/1990')).toBeTruthy();
+        expect(within(itens[2]).getByText('Inativo')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: /Inativar/ })).toBeNull();
+    });
+
+    it('consulta só os ativos por padrão e envia os filtros', async () => {
+        iniciarSessaoDeTeste('SINDICO');
+        renderizarApp('/usuarios');
+        await lista();
+
+        expect((screen.getByLabelText('Status') as HTMLSelectElement).value).toBe('ATIVO');
+        expect(String(fetchMock.mock.calls[0][0])).toContain('status=ATIVO');
+
+        await agir(() => fireEvent.change(screen.getByLabelText('Status'), { target: { value: '' } }));
+        await agir(() => fireEvent.change(screen.getByLabelText('Nome'), { target: { value: ' Jo ' } }));
+
+        const ultimaUrl = String(fetchMock.mock.calls.at(-1)![0]);
+        expect(ultimaUrl).not.toContain('status=');
+        expect(ultimaUrl).toContain('busca=Jo');
+    });
+
+    it('informa quando nenhum usuário é encontrado', async () => {
+        rotas['GET /api/usuarios'] = { status: 200, corpo: [] };
+        iniciarSessaoDeTeste('ADMINISTRADOR');
+        renderizarApp('/usuarios');
+
+        expect(await screen.findByText('Nenhum usuário encontrado.')).toBeTruthy();
+    });
+
+    it('bloqueia o morador (RF12)', async () => {
+        iniciarSessaoDeTeste('MORADOR');
+        renderizarApp('/usuarios');
+
+        expect(await screen.findByText('Acesso não permitido')).toBeTruthy();
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+});
+
+/** Preenche o formulário de cadastro com dados válidos (com sobrescritas opcionais). */
+async function preencherCadastro(valores: Partial<Record<string, string>> = {}) {
+    const campos = {
+        'Nome completo': ' Carlos Dias ',
+        'E-mail': 'carlos@condominio.com',
+        CPF: '123.456.789-01',
+        'Data de nascimento': '1985-03-10',
+        Senha: 'senha1234',
+        'Confirmar senha': 'senha1234',
+        ...valores,
+    };
+    for (const [rotulo, valor] of Object.entries(campos)) {
+        await agir(() => fireEvent.change(screen.getByLabelText(rotulo), { target: { value: valor } }));
+    }
+}
+
+const botaoCadastrar = () => screen.getByRole('button', { name: 'Cadastrar' }) as HTMLButtonElement;
+
+describe('Cadastrar usuário', () => {
+    it('porteiro cadastra um usuário e vê o lembrete da senha', async () => {
+        iniciarSessaoDeTeste('PORTEIRO');
+        renderizarApp('/usuarios');
+        await lista();
+
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: /Novo usuário/ })));
+        expect(screen.getByText(/será criado sem papéis/)).toBeTruthy();
+        expect(botaoCadastrar().disabled).toBe(true);
+
+        await preencherCadastro();
+        expect(botaoCadastrar().disabled).toBe(false);
+        await agir(() => fireEvent.click(botaoCadastrar()));
+
+        const chamada = fetchMock.mock.calls.find(([url, init]) => url === '/api/usuarios' && init?.method === 'POST')!;
+        expect(JSON.parse(String(chamada[1]!.body))).toEqual({
+            nomeCompleto: 'Carlos Dias',
+            email: 'carlos@condominio.com',
+            cpf: '12345678901',
+            dataNascimento: '1985-03-10',
+            senha: 'senha1234',
+        });
+        expect(await screen.findByText('Usuário Carlos Dias cadastrado.')).toBeTruthy();
+        expect(screen.getByText('Lembre-se de repassar a senha')).toBeTruthy();
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('não deixa cadastrar com senhas diferentes', async () => {
+        iniciarSessaoDeTeste('SINDICO');
+        renderizarApp('/usuarios');
+        await lista();
+
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: /Novo usuário/ })));
+        await preencherCadastro({ 'Confirmar senha': 'outrasenha' });
+
+        expect(screen.getByText('As senhas não conferem.')).toBeTruthy();
+        expect(botaoCadastrar().disabled).toBe(true);
+    });
+
+    it('não deixa cadastrar com senha curta, CPF incompleto ou e-mail inválido', async () => {
+        iniciarSessaoDeTeste('ADMINISTRADOR');
+        renderizarApp('/usuarios');
+        await lista();
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: /Novo usuário/ })));
+
+        await preencherCadastro({ Senha: '1234567', 'Confirmar senha': '1234567' });
+        expect(botaoCadastrar().disabled).toBe(true);
+
+        await preencherCadastro({ CPF: '123.456' });
+        expect(botaoCadastrar().disabled).toBe(true);
+
+        await preencherCadastro({ 'E-mail': 'carlos' });
+        expect(screen.getByText('Informe um e-mail válido.')).toBeTruthy();
+        expect(botaoCadastrar().disabled).toBe(true);
+    });
+
+    it('mostra o conflito quando o usuário já existe', async () => {
+        rotas['POST /api/usuarios'] = { status: 409, corpo: { detail: 'O usuário já foi cadastrado.' } };
+        iniciarSessaoDeTeste('ADMINISTRADOR');
+        renderizarApp('/usuarios');
+        await lista();
+
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: /Novo usuário/ })));
+        await preencherCadastro();
+        await agir(() => fireEvent.click(botaoCadastrar()));
+
+        expect(within(screen.getByRole('dialog')).getByText('O usuário já foi cadastrado.')).toBeTruthy();
+    });
+});
+
+describe('Ver detalhes do usuário', () => {
+    it('porteiro vê os dados e os papéis, sem ação de inativação', async () => {
+        iniciarSessaoDeTeste('PORTEIRO');
+        renderizarApp('/usuarios');
+        await lista();
+
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Ver detalhes de João Lima' })));
+
+        const dialogo = screen.getByRole('dialog');
+        expect(within(dialogo).getByText('u2@condominio.com')).toBeTruthy();
+        expect(within(dialogo).getByText('***.456.789-**')).toBeTruthy();
+        const papeis = within(within(dialogo).getByRole('list', { name: 'Papéis do usuário' })).getAllByRole('listitem');
+        expect(papeis.map((p) => p.textContent)).toEqual(['Morador', 'Síndico']);
+        expect(within(dialogo).queryByRole('button', { name: /Inativar/ })).toBeNull();
+    });
+
+    it('informa quando o usuário não tem papéis', async () => {
+        iniciarSessaoDeTeste('SINDICO');
+        renderizarApp('/usuarios');
+        await lista();
+
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Ver detalhes de Ana Reis' })));
+
+        expect(within(screen.getByRole('dialog')).getByText('Nenhum papel atribuído.')).toBeTruthy();
+    });
+
+    it('mostra o erro quando a busca falha', async () => {
+        rotas['GET /api/usuarios/u2'] = { status: 404 };
+        iniciarSessaoDeTeste('ADMINISTRADOR');
+        renderizarApp('/usuarios');
+        await lista();
+
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Ver detalhes de João Lima' })));
+
+        expect(within(screen.getByRole('dialog')).getByRole('alert').textContent).toBe('Usuário não encontrado.');
+    });
+
+    it('administrador não vê inativação nos próprios detalhes', async () => {
+        iniciarSessaoDeTeste('ADMINISTRADOR');
+        renderizarApp('/usuarios');
+        await lista();
+
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Ver detalhes de Maria Souza' })));
+
+        const dialogo = screen.getByRole('dialog');
+        expect(within(dialogo).getByText('Administrador')).toBeTruthy();
+        expect(within(dialogo).queryByRole('button', { name: /Inativar/ })).toBeNull();
+    });
+
+    it('administrador inativa a partir dos detalhes', async () => {
+        iniciarSessaoDeTeste('ADMINISTRADOR');
+        renderizarApp('/usuarios');
+        await lista();
+
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Ver detalhes de João Lima' })));
+        await agir(() => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Inativar/ })));
+        expect(screen.getByText('Inativar usuário?')).toBeTruthy();
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: /Confirmar inativação/ })));
+
+        expect(fetchMock.mock.calls.some(([url, init]) => url === '/api/usuarios/u2' && init?.method === 'DELETE')).toBe(true);
+        expect(await screen.findByText(/João Lima foi inativado\(a\)/)).toBeTruthy();
+    });
+});
+
+describe('Inativar usuário', () => {
+    it('administrador não pode inativar a si mesmo nem quem já está inativo', async () => {
+        iniciarSessaoDeTeste('ADMINISTRADOR');
+        renderizarApp('/usuarios');
+
+        const itens = within(await lista()).getAllByRole('listitem');
+        expect(within(itens[0]).getByText('Você')).toBeTruthy();
+        expect(within(itens[0]).queryByRole('button', { name: /Inativar/ })).toBeNull();
+        expect(within(itens[1]).getByRole('button', { name: 'Inativar João Lima' })).toBeTruthy();
+        expect(within(itens[2]).queryByRole('button', { name: /Inativar/ })).toBeNull();
+    });
+
+    it('administrador inativa um usuário após confirmar', async () => {
+        iniciarSessaoDeTeste('ADMINISTRADOR');
+        renderizarApp('/usuarios');
+        await lista();
+
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Inativar João Lima' })));
+        expect(screen.getByText('Inativar usuário?')).toBeTruthy();
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: /Confirmar inativação/ })));
+
+        expect(fetchMock.mock.calls.some(([url, init]) => url === '/api/usuarios/u2' && init?.method === 'DELETE')).toBe(true);
+        expect(await screen.findByText(/João Lima foi inativado\(a\)/)).toBeTruthy();
+    });
+
+    it('mostra o erro do servidor (ex.: pendências financeiras) no diálogo', async () => {
+        rotas['DELETE /api/usuarios/u2'] = {
+            status: 422,
+            corpo: { detail: 'O usuário não pode ser inativado se possuir pendências financeiras' },
+        };
+        iniciarSessaoDeTeste('ADMINISTRADOR');
+        renderizarApp('/usuarios');
+        await lista();
+
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Inativar João Lima' })));
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: /Confirmar inativação/ })));
+
+        expect((await screen.findByRole('alert')).textContent).toContain('pendências financeiras');
+        expect(screen.getByText('Inativar usuário?')).toBeTruthy();
+    });
+});

@@ -48,7 +48,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail validacao(MethodArgumentNotValidException e) {
         String mensagem = e.getBindingResult().getAllErrors().stream()
-                .map(error -> error.getDefaultMessage())
+                .map(error -> {
+                    if (error instanceof org.springframework.validation.FieldError campo && campo.isBindingFailure()) {
+                        return "Valor inválido para o campo '" + campo.getField() + "'";
+                    }
+                    return error.getDefaultMessage();
+                })
                 .filter(Objects::nonNull)
                 .distinct()
                 .collect(Collectors.joining("; "));

@@ -1,7 +1,7 @@
 package br.com.gestao.condominio.identidade.domain.entities;
 
 import br.com.gestao.condominio.core.exception.ConflitoException;
-import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
+import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import br.com.gestao.condominio.espacos.domain.entities.VinculoHabitacional;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
@@ -34,6 +34,11 @@ import org.hibernate.type.SqlTypes;
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class Usuario {
     public Usuario(String nomeCompleto, String email, String cpf, LocalDate dataNascimento, String senha) {
+        // RD02: Limite de Capacidade Civil
+        if (dataNascimento == null || dataNascimento.plusYears(18).isAfter(LocalDate.now())) {
+            throw new RegraDeNegocioException("O usuário deve ter pelo menos 18 anos.");
+        }
+
         this.nomeCompleto = nomeCompleto;
         this.email = email;
         this.cpf = cpf;
@@ -79,6 +84,9 @@ public class Usuario {
     private List<VinculoHabitacional> vinculos =  new ArrayList<>();
 
     public void setStatus(StatusUsuario statusNovo) {
+        if (status == statusNovo)
+            throw new ConflitoException("Usuário já possui esse status");
+
         if (statusNovo == StatusUsuario.INATIVO) {
             nomeCompleto = "Usuário Anonimizado";
             email = "anonimo@cond.com.br";
