@@ -1,6 +1,7 @@
 package br.com.gestao.condominio.identidade.domain.entities;
 
 import br.com.gestao.condominio.core.exception.ConflitoException;
+import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.espacos.domain.entities.VinculoHabitacional;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
@@ -95,5 +96,9 @@ public class Usuario {
         PapelUsuario novoPapel = new PapelUsuario();
         novoPapel.setPapel(papel);
         papeis.add(novoPapel);
+    }
+
+    public void removerPapel(UUID idPapel) {
+        papeis.removeIf(p -> p.getId().equals(idPapel));
     }
 }

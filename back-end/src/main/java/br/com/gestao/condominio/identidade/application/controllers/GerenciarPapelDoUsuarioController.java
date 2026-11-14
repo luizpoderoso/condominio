@@ -3,6 +3,7 @@ package br.com.gestao.condominio.identidade.application.controllers;
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.identidade.application.dtos.AdicionarPapelDTO;
+import br.com.gestao.condominio.identidade.domain.entities.PapelUsuario;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.UsuarioRepository;
@@ -11,11 +12,10 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/papeis")
@@ -28,28 +28,48 @@ public class GerenciarPapelDoUsuarioController {
     @Transactional
     @PreAuthorize("hasAnyRole('PORTEIRO','SINDICO','ADMINISTRADOR')")
     public void adicionarPapel(@Valid @RequestBody AdicionarPapelDTO requestDto) {
-        // Autorização do papel
-        switch (usuarioContext.obterUsuarioLogado().papel()) {
-            // Porteiro só pode adicionar papel de morador
-            case PORTEIRO:
-                if (requestDto.papel() != Papel.MORADOR)
-                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Porteiro só pode adicionar papel de Morador.");
-                break;
-
-            // Síndico só pode adicionar papel de morador e porteiro
-            case SINDICO:
-                if (requestDto.papel() == Papel.SINDICO || requestDto.papel() == Papel.ADMINISTRADOR)
-                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Síndico não pode adicionar papel de Administrador ou de Síndico.");
-                break;
-
-            // Morador não pode adicionar papel (redundância por segurança)
-            case MORADOR:
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Morador não pode adicionar papel.");
-        }
+        assegurarAutorizacao(requestDto.papel());
 
         Usuario usuario = usuarioRepository.findById(requestDto.idUsuario())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não foi encontrado."));
 
         usuario.adicionarPapel(requestDto.papel());
+    }
+
+    @DeleteMapping("/{idPapel}")
+    @Transactional
+    @PreAuthorize("hasAnyRole('PORTEIRO','SINDICO','ADMINISTRADOR')")
+    public void removerPapel(@PathVariable UUID idPapel) {
+        Usuario usuario = usuarioRepository.findByPapeisId(idPapel)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não foi encontrado."));
+
+        PapelUsuario papelAlvo = usuario.getPapeis().stream().filter(p -> p.getId().equals(idPapel)).findFirst()
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Papel não foi encontrado."));
+
+        assegurarAutorizacao(papelAlvo.getPapel());
+
+        usuario.removerPapel(idPapel);
+        usuarioRepository.save(usuario);
+    }
+
+    private void assegurarAutorizacao(Papel papelAlvo) {
+        // Autorização do papel
+        switch (usuarioContext.obterUsuarioLogado().papel()) {
+            // Porteiro só pode adicionar papel de morador
+            case PORTEIRO:
+                if (papelAlvo != Papel.MORADOR)
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Porteiro só pode gerenciar papel de Morador.");
+                break;
+
+            // Síndico só pode adicionar papel de morador e porteiro
+            case SINDICO:
+                if (papelAlvo == Papel.SINDICO || papelAlvo == Papel.ADMINISTRADOR)
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Síndico não pode gerenciar papel de Administrador ou de Síndico.");
+                break;
+
+            // Morador não pode adicionar papel (redundância por segurança)
+            case MORADOR:
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Morador não pode gerenciar papel.");
+        }
     }
 }

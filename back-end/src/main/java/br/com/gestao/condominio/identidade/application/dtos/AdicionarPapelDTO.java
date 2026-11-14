@@ -8,6 +8,6 @@ import java.util.UUID;
 
 public record AdicionarPapelDTO(
         @NotNull UUID idUsuario,
-        @NotBlank Papel papel
+        @NotNull Papel papel
 ) {
 }
