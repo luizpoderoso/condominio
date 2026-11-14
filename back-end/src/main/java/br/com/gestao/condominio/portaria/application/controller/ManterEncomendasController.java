@@ -1,5 +1,6 @@
 package br.com.gestao.condominio.portaria.application.controller;
 
+import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import br.com.gestao.condominio.core.interfaces.IEspacosIntegrationService;
 import br.com.gestao.condominio.core.interfaces.IIdentidadeIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioAutenticado;
@@ -62,8 +63,15 @@ public class ManterEncomendasController {
             @RequestParam(required = false) Instant ate,
             Pageable pageable
     ) {
+        if (de.isAfter(ate)) {
+            throw new RegraDeNegocioException("Não é possivel buscar encomendas anteriores ao termino do intervalo de busca");
+        }
 
-        Pageable paginacao = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(Sort.Direction.DESC, "dataRecebimento"));
+        if (de.isAfter(clock.instant())) {
+            throw new RegraDeNegocioException("Não é possivel buscar encomendas anteriores ao momento atual");
+        }
+
+        Pageable paginacao = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(Sort.Direction.DESC, "dataRecebimento").and(Sort.by(Sort.Direction.DESC, "unidadeDestino")));
 
         UsuarioAutenticado usuario = usuarioContext.obterUsuarioLogado();
 
