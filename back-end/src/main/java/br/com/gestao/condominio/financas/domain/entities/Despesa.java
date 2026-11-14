@@ -1,6 +1,7 @@
 package br.com.gestao.condominio.financas.domain.entities;
 
 import br.com.gestao.condominio.core.exception.ConflitoException;
+import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.DecimalMin;
 import lombok.*;
@@ -53,6 +54,9 @@ public class Despesa {
     }
 
     public void atualizarDespesa(BigDecimal valor, String detalhes, YearMonth mesReferencia) {
+        if (status == StatusDespesa.INATIVA)
+            throw new RegraDeNegocioException("Não é possível alterar uma despesa inativa");
+
         this.valor = valor;
         this.detalhes = detalhes;
         this.mesReferencia = mesReferencia.atDay(1);
