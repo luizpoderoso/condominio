@@ -68,8 +68,8 @@ class ManterVisitanteControllerInativarTest {
     assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.OK);
     assertThat(resposta.getBody()).isNotNull();
     assertThat(resposta.getBody().id()).isEqualTo(ID);
-    assertThat(resposta.getBody().nome()).isEqualTo("Carlos Andrade");
-    assertThat(resposta.getBody().cpf()).isEqualTo("12345678909");
+    assertThat(resposta.getBody().nome()).isEqualTo("XXXXXXXXXXXX");
+    assertThat(resposta.getBody().cpf()).isEqualTo("00000000000");
   }
 
   @Test

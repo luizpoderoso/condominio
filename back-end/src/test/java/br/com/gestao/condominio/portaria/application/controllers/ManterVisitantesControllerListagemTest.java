@@ -2,16 +2,21 @@ package br.com.gestao.condominio.portaria.application.controllers;
 
 import br.com.gestao.condominio.portaria.application.controller.ManterVisitantesController;
 import br.com.gestao.condominio.portaria.application.dtos.VisitanteResponseDTO;
-import br.com.gestao.condominio.portaria.application.specs.VisitanteSpecs; // ajuste se a classe estiver em outro pacote
 import br.com.gestao.condominio.portaria.domain.entities.Visitante;
+import br.com.gestao.condominio.portaria.domain.enums.StatusVisitante;
 import br.com.gestao.condominio.portaria.infrastructure.repositories.VisitanteRepository;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Path;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
-import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -29,8 +34,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -40,10 +44,27 @@ class ManterVisitantesControllerListagemTest {
 
   @Mock
   VisitanteRepository visitanteRepository;
-  @Mock
-  Specification<Visitante> specificationDoFiltro;
   @Captor
   ArgumentCaptor<Pageable> pageableCaptor;
+  @Captor
+  ArgumentCaptor<Specification<Visitante>> specCaptor;
+
+  // Criteria API simulada: permite executar a Specification real sem banco de
+  // dados
+  @Mock
+  Root<Visitante> root;
+  @Mock
+  CriteriaQuery<?> query;
+  @Mock
+  CriteriaBuilder cb;
+  @Mock
+  Path<String> caminhoNome;
+  @Mock
+  Path<Object> caminhoStatus;
+  @Mock
+  Expression<String> nomeEmMinusculas;
+  @Mock
+  Predicate predicadoSemFiltro;
 
   ManterVisitantesController controller;
 
@@ -63,31 +84,44 @@ class ManterVisitantesControllerListagemTest {
         .thenReturn(pagina);
   }
 
-  // ---------- filtro por nome ----------
+  // ---------- filtro por nome e apenas ativos ----------
 
-  @Test
-  void repassaOFiltroDeNomeAoRepositorioComoSpecification() {
-    try (MockedStatic<VisitanteSpecs> specs = mockStatic(VisitanteSpecs.class)) {
-      specs.when(() -> VisitanteSpecs.comNome("Carlos")).thenReturn(specificationDoFiltro);
-      when(visitanteRepository.findAll(eq(specificationDoFiltro), any(Pageable.class))).thenReturn(Page.empty());
-
-      controller.listar("Carlos", PageRequest.of(0, 10));
-
-      verify(visitanteRepository).findAll(eq(specificationDoFiltro), any(Pageable.class));
-    }
+  /**
+   * Captura a Specification que o controlador entregou ao repositório e a executa
+   * contra uma Criteria API simulada, verificando o comportamento (o que é
+   * filtrado) em vez de como a Specification foi montada.
+   */
+  private void executarSpecificationEntregueAoRepositorio() {
+    verify(visitanteRepository).findAll(specCaptor.capture(), any(Pageable.class));
+    specCaptor.getValue().toPredicate(root, query, cb);
   }
 
   @Test
-  void semNomeOFiltroChegaNuloEAListagemNaoQuebra() {
-    try (MockedStatic<VisitanteSpecs> specs = mockStatic(VisitanteSpecs.class)) {
-      specs.when(() -> VisitanteSpecs.comNome((String) null)).thenReturn(specificationDoFiltro);
-      when(visitanteRepository.findAll(eq(specificationDoFiltro), any(Pageable.class))).thenReturn(Page.empty());
+  void filtraPorNomeEApenasVisitantesAtivos() {
+    when(root.<String>get("nome")).thenReturn(caminhoNome);
+    when(root.get("status")).thenReturn(caminhoStatus);
+    when(cb.lower(caminhoNome)).thenReturn(nomeEmMinusculas);
+    repositorioDevolve(Page.empty());
 
-      Page<VisitanteResponseDTO> resposta = controller.listar(null, PageRequest.of(0, 10));
+    controller.listar("Carlos", PageRequest.of(0, 10));
 
-      assertThat(resposta.getContent()).isEmpty();
-      specs.verify(() -> VisitanteSpecs.comNome((String) null));
-    }
+    executarSpecificationEntregueAoRepositorio();
+    verify(cb).like(nomeEmMinusculas, "%carlos%");
+    verify(cb).equal(caminhoStatus, StatusVisitante.ATIVO);
+  }
+
+  @Test
+  void semNomeNaoFiltraPorNomeMasMantemApenasAtivos() {
+    when(root.get("status")).thenReturn(caminhoStatus);
+    when(cb.conjunction()).thenReturn(predicadoSemFiltro);
+    repositorioDevolve(Page.empty());
+
+    Page<VisitanteResponseDTO> resposta = controller.listar(null, PageRequest.of(0, 10));
+
+    assertThat(resposta.getContent()).isEmpty();
+    executarSpecificationEntregueAoRepositorio();
+    verify(cb, never()).lower(any());
+    verify(cb).equal(caminhoStatus, StatusVisitante.ATIVO);
   }
 
   // ---------- ordenação e paginação ----------
