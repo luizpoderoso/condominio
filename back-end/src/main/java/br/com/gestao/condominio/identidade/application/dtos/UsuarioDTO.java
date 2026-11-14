@@ -1,18 +1,39 @@
 package br.com.gestao.condominio.identidade.application.dtos;
 
+import br.com.gestao.condominio.identidade.domain.entities.PapelUsuario;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
-public record UsuarioDTO(UUID id, String nomeCompleto, String email, String cpf, LocalDate dataNascimento) {
+public record UsuarioDTO(UUID id,
+                         String nomeCompleto,
+                         String email,
+                         String cpf,
+                         LocalDate dataNascimento,
+                         Optional<List<PapelUsuarioDTO>> papeis
+) {
     public static UsuarioDTO de(Usuario usuario) {
         return new UsuarioDTO(
                 usuario.getId(),
                 usuario.getNomeCompleto(),
                 usuario.getEmail(),
                 usuario.getCpf(),
-                usuario.getDataNascimento()
+                usuario.getDataNascimento(),
+                Optional.empty()
+        );
+    }
+
+    public static UsuarioDTO de(Usuario usuario, List<PapelUsuario> papeis) {
+        return new UsuarioDTO(
+                usuario.getId(),
+                usuario.getNomeCompleto(),
+                usuario.getEmail(),
+                usuario.getCpf(),
+                usuario.getDataNascimento(),
+                Optional.of(papeis.stream().map(PapelUsuarioDTO::de).toList())
         );
     }
 }

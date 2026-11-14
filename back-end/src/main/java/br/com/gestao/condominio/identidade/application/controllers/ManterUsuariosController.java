@@ -1,6 +1,7 @@
 package br.com.gestao.condominio.identidade.application.controllers;
 
 import br.com.gestao.condominio.core.exception.ConflitoException;
+import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.identidade.application.dtos.CadastrarUsuarioRequestDTO;
 import br.com.gestao.condominio.identidade.application.dtos.UsuarioDTO;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/usuarios")
@@ -61,5 +63,15 @@ public class ManterUsuariosController {
 
         return usuarioRepository.findAll(Specification.allOf(filtros), ORDEM_LISTAGEM)
                 .stream().map(UsuarioDTO::de).toList();
+    }
+
+    @GetMapping("/{id}")
+    @Transactional(readOnly = true)
+    @PreAuthorize("hasAnyRole('PORTEIRO','SINDICO','ADMINISTRADOR')")
+    public UsuarioDTO verDetalhes(@PathVariable UUID id) {
+        Usuario usuario = usuarioRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado"));
+
+        return UsuarioDTO.de(usuario, usuario.getPapeis());
     }
 }
