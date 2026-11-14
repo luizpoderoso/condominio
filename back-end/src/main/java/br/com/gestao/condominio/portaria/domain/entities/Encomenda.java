@@ -12,7 +12,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UuidGenerator;
 import org.hibernate.type.SqlTypes;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 @Entity
@@ -33,17 +33,28 @@ public class Encomenda {
     private String descricaoAdicional;
 
     @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "unidade_habitacional", nullable = false)
-    private UnidadeHabitacional unidade;
+    @JoinColumn(name = "id_unidade", nullable = false)
+    private UnidadeHabitacional unidadeDestino;
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
-    @Column(name = "porte_encomenda") // existe a possibilidade de deixar not null
+    @Column // existe a possibilidade de deixar not null
     private PorteEncomenda porte;
 
     @Column(name = "data_recebimento")
-    private LocalDateTime dataRecebimento = LocalDateTime.now();
+    private Instant dataRecebimento;
 
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(nullable = false)
     private StatusEncomenda status = StatusEncomenda.PENDENTE;
+
+    public static Encomenda registrar(UnidadeHabitacional unidadeDestino,String descricaoAdicional, PorteEncomenda porte, Instant dataRecebimento) {
+        Encomenda novaEncomenda = new Encomenda();
+        novaEncomenda.setDescricaoAdicional(descricaoAdicional);
+        novaEncomenda.setUnidadeDestino(unidadeDestino);
+        novaEncomenda.setPorte(porte);
+        novaEncomenda.setDataRecebimento(dataRecebimento);
+        return novaEncomenda;
+    }
 }

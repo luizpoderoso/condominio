@@ -1,0 +1,82 @@
+package br.com.gestao.condominio.portaria.application.controller;
+
+import br.com.gestao.condominio.core.interfaces.IEspacosIntegrationService;
+import br.com.gestao.condominio.core.interfaces.IIdentidadeIntegrationService;
+import br.com.gestao.condominio.core.security.UsuarioAutenticado;
+import br.com.gestao.condominio.core.security.UsuarioContext;
+import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
+import br.com.gestao.condominio.identidade.domain.enums.Papel;
+import br.com.gestao.condominio.portaria.application.dtos.EncomendaRequestDTO;
+import br.com.gestao.condominio.portaria.application.dtos.EncomendaResponseDTO;
+import br.com.gestao.condominio.portaria.application.specs.EncomendaSpecs;
+import br.com.gestao.condominio.portaria.domain.entities.Encomenda;
+import br.com.gestao.condominio.portaria.infrastructure.repositories.EncomendaRepositoy;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Set;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/encomendas")
+@RequiredArgsConstructor
+public class ManterEncomendasController {
+
+    private final EncomendaRepositoy encomendaRepositoy;
+    private final IEspacosIntegrationService espacosIntegrationService;
+    private final IIdentidadeIntegrationService identidadeIntegrationService;
+    private final UsuarioContext usuarioContext;
+    private final Clock clock;
+
+    @PostMapping
+    @Transactional
+    @PreAuthorize("hasAnyRole('PORTEIRO','ADMINISTRADOR')")
+    public ResponseEntity<EncomendaResponseDTO> registar(@Valid @RequestBody EncomendaRequestDTO req) {
+
+        UnidadeHabitacional unidadeDestino = espacosIntegrationService.buscarUnidadePorId(req.idUnidadeDestino());
+
+        Encomenda novaEncomenda = Encomenda.registrar(unidadeDestino, req.descricaoAdicional(), req.porte(), clock.instant());
+
+        encomendaRepositoy.save(novaEncomenda);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(EncomendaResponseDTO.de(novaEncomenda));
+    }
+
+    @GetMapping
+    @Transactional(readOnly = true)
+    @PreAuthorize("hasAnyRole('MORADOR' ,'PORTEIRO','SINDICO','ADMINISTRADOR')")
+    public Page<EncomendaResponseDTO> listar(
+            @RequestParam(required = false) Instant de,
+            @RequestParam(required = false) Instant ate,
+            Pageable pageable
+    ) {
+
+        Pageable paginacao = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(Sort.Direction.DESC, "dataRecebimento"));
+
+        UsuarioAutenticado usuario = usuarioContext.obterUsuarioLogado();
+
+        Papel papel = usuario.papel();
+
+        Specification<Encomenda> spec = EncomendaSpecs.comData(de, ate, clock.instant());
+
+        if (papel == Papel.MORADOR) {
+            Set<UUID> idUnidadesDoRequisitante = identidadeIntegrationService.buscarIdsUnidadesDoUsuario(usuario.id());
+
+            spec = spec.and(EncomendaSpecs.dasUnidades(idUnidadesDoRequisitante));
+        }
+        return encomendaRepositoy.findAll(spec, paginacao).map(EncomendaResponseDTO::de);
+    }
+
+}
