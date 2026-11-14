@@ -1,23 +1,32 @@
-import { useEffect, useState } from "react";
-import { Ban, CircleCheck, Filter, Search, TriangleAlert } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { Ban, CircleCheck, Filter, KeyRound, Plus, Search, TriangleAlert } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { mascararCpf } from "@/lib/cpf";
-import { formatarDataNumerica } from "@/lib/datas";
+import { formatarCpf, mascararCpf, somenteDigitos } from "@/lib/cpf";
+import { dataDeHoje, formatarDataNumerica, somarDias } from "@/lib/datas";
 import { iniciais } from "@/lib/utils";
 import { mensagemDeErro as mensagem } from "@/services/api";
-import { buscarUsuario, inativarUsuario, listarUsuarios } from "@/services/identidade/usuariosService";
+import { buscarUsuario, cadastrarUsuario, inativarUsuario, listarUsuarios } from "@/services/identidade/usuariosService";
 import { ROTULO_PERFIL, type StatusUsuario, type Usuario } from "@/services/identidade/tipos";
 
+/** Restrições do CadastrarUsuarioRequestDTO (Dicionário de Dados do Usuário). */
+const MAX_NOME = 120;
+const TAMANHO_CPF = 11;
+const MIN_SENHA = 8;
+/** Validação simples, no mesmo espírito do @Email do back-end (que dá a palavra final). */
+const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+$/;
+
+const CADASTRO_VAZIO = { nomeCompleto: "", email: "", cpf: "", dataNascimento: "", senha: "", confirmacaoSenha: "" };
+
 /**
- * UC — Manter Usuários (listagem, detalhes e inativação).
- * Porteiro, Síndico e Administrador consultam a listagem e os detalhes; só o Administrador inativa.
+ * UC — Manter Usuários (cadastro, listagem, detalhes e inativação).
+ * Porteiro, Síndico e Administrador cadastram e consultam usuários; só o Administrador inativa.
  * O usuário logado não pode inativar a própria conta por aqui (RF10 — isso é feito em Minha conta).
  */
 export default function ManterUsuariosPage() {
@@ -30,6 +39,12 @@ export default function ManterUsuariosPage() {
   const [recarga, setRecarga] = useState(0); // muda a cada inativação para refazer a consulta
   const [erroLista, setErroLista] = useState("");
   const [sucesso, setSucesso] = useState("");
+  const [lembreteSenha, setLembreteSenha] = useState(false); // destaca o lembrete após um cadastro
+
+  const [cadastrando, setCadastrando] = useState(false);
+  const [novo, setNovo] = useState(CADASTRO_VAZIO);
+  const [erroCadastro, setErroCadastro] = useState("");
+  const [cadastrandoEnvio, setCadastrandoEnvio] = useState(false);
 
   const [detalhando, setDetalhando] = useState(false);
   const [detalhe, setDetalhe] = useState<Usuario | null>(null);
@@ -46,6 +61,35 @@ export default function ManterUsuariosPage() {
       .catch((e) => { if (atual) { setUsuarios(null); setErroLista(mensagem(e)); } });
     return () => { atual = false; };
   }, [filtros, recarga]);
+
+  function abrirCadastro() {
+    setNovo(CADASTRO_VAZIO);
+    setErroCadastro("");
+    setCadastrando(true);
+  }
+
+  async function cadastrar(evento: FormEvent) {
+    evento.preventDefault();
+    setErroCadastro("");
+    setCadastrandoEnvio(true);
+    try {
+      const usuario = await cadastrarUsuario({
+        nomeCompleto: novo.nomeCompleto.trim(),
+        email: novo.email.trim(),
+        cpf: novo.cpf,
+        dataNascimento: novo.dataNascimento,
+        senha: novo.senha,
+      });
+      setCadastrando(false);
+      setSucesso(`Usuário ${usuario.nomeCompleto} cadastrado.`);
+      setLembreteSenha(true);
+      setRecarga((n) => n + 1);
+    } catch (e) {
+      setErroCadastro(mensagem(e));
+    } finally {
+      setCadastrandoEnvio(false);
+    }
+  }
 
   async function abrirDetalhe(id: string) {
     setDetalhe(null);
@@ -73,6 +117,7 @@ export default function ManterUsuariosPage() {
     try {
       await inativarUsuario(inativando.id);
       setSucesso(`${inativando.nomeCompleto} foi inativado(a). As sessões ativas dessa conta foram encerradas.`);
+      setLembreteSenha(false);
       setInativando(null);
       setRecarga((n) => n + 1);
     } catch (e) {
@@ -82,14 +127,30 @@ export default function ManterUsuariosPage() {
     }
   }
 
+  const dataMaxima = somarDias(dataDeHoje(), -1); // o back-end exige data de nascimento no passado
+  const emailInvalido = novo.email.trim() !== "" && !EMAIL_VALIDO.test(novo.email.trim());
+  const senhaCurta = novo.senha !== "" && novo.senha.length < MIN_SENHA;
+  const senhasDiferentes = novo.confirmacaoSenha !== "" && novo.confirmacaoSenha !== novo.senha;
+  const podeCadastrar =
+    novo.nomeCompleto.trim() !== "" &&
+    EMAIL_VALIDO.test(novo.email.trim()) &&
+    novo.cpf.length === TAMANHO_CPF &&
+    novo.dataNascimento !== "" && novo.dataNascimento <= dataMaxima &&
+    novo.senha.length >= MIN_SENHA &&
+    novo.confirmacaoSenha === novo.senha &&
+    !cadastrandoEnvio;
+
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-widest text-primary">Identidade</p>
-        <h1 className="font-display text-3xl font-semibold">Usuários</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {podeInativar ? "Consulte e inative os usuários do sistema." : "Consulte os usuários do sistema."}
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-primary">Identidade</p>
+          <h1 className="font-display text-3xl font-semibold">Usuários</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {podeInativar ? "Cadastre, consulte e inative os usuários do sistema." : "Cadastre e consulte os usuários do sistema."}
+          </p>
+        </div>
+        <Button onClick={abrirCadastro}><Plus />Novo usuário</Button>
       </div>
 
       <div className="flex flex-wrap items-end gap-4 border-b border-border pb-6">
@@ -114,6 +175,13 @@ export default function ManterUsuariosPage() {
       </div>
 
       {sucesso && <Alert><CircleCheck className="size-4" /><AlertDescription>{sucesso}</AlertDescription></Alert>}
+      {lembreteSenha && (
+        <Alert variant="warning">
+          <KeyRound className="size-4" />
+          <AlertTitle>Lembre-se de repassar a senha</AlertTitle>
+          <AlertDescription>Informe ao novo usuário a senha definida no cadastro para que ele(a) possa acessar o sistema.</AlertDescription>
+        </Alert>
+      )}
       {erroLista && <Alert variant="destructive"><TriangleAlert className="size-4" /><AlertDescription>{erroLista}</AlertDescription></Alert>}
 
       {usuarios && usuarios.length === 0 && (
@@ -170,6 +238,64 @@ export default function ManterUsuariosPage() {
           );
         })}
       </ul>
+
+      <Dialog open={cadastrando} onOpenChange={setCadastrando}>
+        <DialogContent className="max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
+          <DialogTitle>Novo usuário</DialogTitle>
+          <DialogDescription>O usuário é cadastrado como ativo. E-mail e CPF não podem se repetir.</DialogDescription>
+          <Alert variant="warning">
+            <TriangleAlert className="size-4" />
+            <AlertTitle>Usuário sem papéis</AlertTitle>
+            <AlertDescription>O usuário será criado sem papéis e ainda não conseguirá entrar no sistema até que algum papel seja atribuído.</AlertDescription>
+          </Alert>
+          <form onSubmit={cadastrar} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="nome-usuario">Nome completo</Label>
+              <Input id="nome-usuario" autoComplete="off" maxLength={MAX_NOME} value={novo.nomeCompleto}
+                onChange={(e) => setNovo({ ...novo, nomeCompleto: e.target.value })} />
+              <p className="text-right text-xs text-muted-foreground">{novo.nomeCompleto.length}/{MAX_NOME}</p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="email-usuario">E-mail</Label>
+              <Input id="email-usuario" type="email" autoComplete="off" placeholder="nome@exemplo.com" value={novo.email}
+                aria-invalid={emailInvalido} onChange={(e) => setNovo({ ...novo, email: e.target.value })} />
+              {emailInvalido && <p className="text-xs text-destructive">Informe um e-mail válido.</p>}
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="cpf-usuario">CPF</Label>
+                <Input id="cpf-usuario" inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={formatarCpf(novo.cpf)}
+                  onChange={(e) => setNovo({ ...novo, cpf: somenteDigitos(e.target.value).slice(0, TAMANHO_CPF) })} />
+                <p className="text-right text-xs text-muted-foreground">{novo.cpf.length}/{TAMANHO_CPF}</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="nascimento-usuario">Data de nascimento</Label>
+                <Input id="nascimento-usuario" type="date" max={dataMaxima} value={novo.dataNascimento}
+                  onChange={(e) => setNovo({ ...novo, dataNascimento: e.target.value })} />
+              </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="senha-usuario">Senha</Label>
+                <Input id="senha-usuario" type="password" autoComplete="new-password" value={novo.senha}
+                  aria-invalid={senhaCurta} onChange={(e) => setNovo({ ...novo, senha: e.target.value })} />
+                <p className={senhaCurta ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>Mínimo de {MIN_SENHA} caracteres.</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="confirmacao-senha-usuario">Confirmar senha</Label>
+                <Input id="confirmacao-senha-usuario" type="password" autoComplete="new-password" value={novo.confirmacaoSenha}
+                  aria-invalid={senhasDiferentes} onChange={(e) => setNovo({ ...novo, confirmacaoSenha: e.target.value })} />
+                {senhasDiferentes && <p className="text-xs text-destructive">As senhas não conferem.</p>}
+              </div>
+            </div>
+            {erroCadastro && <p role="alert" className="text-sm text-destructive">{erroCadastro}</p>}
+            <DialogFooter className="gap-2">
+              <Button type="button" variant="outline" onClick={() => setCadastrando(false)}>Cancelar</Button>
+              <Button type="submit" disabled={!podeCadastrar}>{cadastrandoEnvio ? "Cadastrando…" : "Cadastrar"}</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={detalhando} onOpenChange={setDetalhando}>
         <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
