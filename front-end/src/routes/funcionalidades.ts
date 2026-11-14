@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarPlus, ClipboardList, House, Megaphone, Trees, Users, Receipt, type LucideIcon } from 'lucide-react';
+import { CalendarDays, CalendarPlus, ClipboardList, House, Megaphone, Trees, Users, Receipt, Wallet, type LucideIcon } from 'lucide-react';
 import type { Perfil } from '@/services/identidade/tipos';
 
 /**
@@ -84,6 +84,14 @@ export const FUNCIONALIDADES = {
         descricao: 'Consulte as despesas do condomínio. O Administrador também registra, atualiza e inativa.',
         icone: Receipt,
         perfis: ['SINDICO', 'ADMINISTRADOR'],
+        grupo: 'FINANÇAS',
+    },
+    cobrancas: {
+        caminho: '/cobrancas',
+        titulo: 'Cobranças',
+        descricao: 'Consulte as cobranças do condomínio. O Administrador também emite as cobranças do mês.',
+        icone: Wallet,
+        perfis: ['MORADOR', 'SINDICO', 'ADMINISTRADOR'],
         grupo: 'FINANÇAS',
     },
 } satisfies Record<string, Funcionalidade>;

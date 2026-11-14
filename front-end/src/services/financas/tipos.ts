@@ -25,3 +25,44 @@ export interface FiltrosDespesas {
     page?: number;
     size?: number;
 }
+
+export type StatusCobranca = 'PENDENTE' | 'PAGA';
+export type StatusInadimplencia = 'ADIMPLENTE' | 'INADIMPLENTE';
+
+/** CobrancaResponseDTO — `mesReferencia` em `AAAA-MM`; datas em `AAAA-MM-DD`. */
+export interface Cobranca {
+    idCobranca: string;
+    idUnidade: string;
+    unidadeNome: string;
+    unidadeBloco: string;
+    idTransacao: string | null;
+    valorBase: number;
+    dataVencimento: string;
+    mesReferencia: string;
+    status: StatusCobranca;
+    dataPagamento: string | null;
+}
+
+/** ValorBaseCobrancaResponseDTO: a cota que cada unidade pagará no mês (RF40). */
+export interface ValorBaseCobranca {
+    mesReferencia: string;
+    totalDespesas: number;
+    quantidadeUnidades: number;
+    valorBase: number;
+}
+
+/** RegistrarCobrancaRequestDTO: o valor não é informado, o sistema calcula. */
+export interface EmitirCobrancasRequest {
+    mesReferencia: string;
+    dataVencimento: string;
+}
+
+/** Filtros da listagem (CobrancaFiltroDTO + paginação). */
+export interface FiltrosCobrancas {
+    idUnidade?: string;
+    status?: StatusCobranca | '';
+    statusInadimplencia?: StatusInadimplencia | '';
+    mesReferencia?: string;
+    page?: number;
+    size?: number;
+}
