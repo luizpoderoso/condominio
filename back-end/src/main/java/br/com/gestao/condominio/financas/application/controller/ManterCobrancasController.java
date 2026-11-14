@@ -1,12 +1,14 @@
 package br.com.gestao.condominio.financas.application.controller;
 
+import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import br.com.gestao.condominio.core.interfaces.IEspacosIntegrationService;
+import br.com.gestao.condominio.core.interfaces.IIdentidadeIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioAutenticado;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import br.com.gestao.condominio.espacos.domain.enums.StatusAtividade;
-import br.com.gestao.condominio.espacos.domain.enums.StatusInadimplencia;
+import br.com.gestao.condominio.financas.application.dto.CobrancaFiltroDTO;
 import br.com.gestao.condominio.financas.application.dto.CobrancaResponseDTO;
 import br.com.gestao.condominio.financas.application.dto.RegistrarCobrancaRequestDTO;
 import br.com.gestao.condominio.financas.application.dto.ValorBaseCobrancaResponseDTO;
@@ -23,11 +25,13 @@ import jakarta.validation.Valid;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -35,6 +39,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @RestController 
@@ -42,53 +47,51 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ManterCobrancasController {
 
-    private static final Sort ORDEM_LISTAGEM = Sort.by(Sort.Order.desc("dataVencimento"));
+    private static final Sort ORDEM_LISTAGEM = Sort.by(Sort.Order.desc("dataVencimento"), Sort.Order.desc("id"));
 
     private final CobrancaRepository cobrancaRepo;
     private final DespesaRepository despesaRepo;
     private final IEspacosIntegrationService espacoIntegrationService;
     private final Clock clock;
     private final UsuarioContext usuarioContext;
+    private final IIdentidadeIntegrationService identidadeService;
 
 
-    // Listagem de cobranças com filtros
-    // Filtro por unidade, status da cobrança, status de adimplência da unidade e mês de referência
+    // Listagem de cobranças com filtros (RF45)
+    // Filtro por unidade, status da cobrança, status de adimplência da unidade, mês de referência e vencimento.
+    // Morador só enxerga as unidades às quais está vinculado: o escopo vem do token, nunca da URL (RD01).
 
     @GetMapping 
     @PreAuthorize("hasAnyRole('MORADOR','SINDICO','ADMINISTRADOR')")
     @Transactional(readOnly = true)
-    public List<CobrancaResponseDTO> listarCobrancas(
-        @RequestParam(required = false) StatusInadimplencia statusInadimplencia,
-        @RequestParam(required = false) StatusCobranca status,
-        @RequestParam(required = false) LocalDate mesReferencia,
-        @RequestParam UUID idUnidade, // ID unidade obrigatório?
-        @RequestParam(required = false) LocalDate dataInicioVencimento){
+    public Page<CobrancaResponseDTO> listarCobrancas(CobrancaFiltroDTO filtro, Pageable pageable){
 
         UsuarioAutenticado usuario = usuarioContext.obterUsuarioLogado();
 
         List<Specification<Cobranca>> filtros = new ArrayList<>();
 
-
         if (usuario.papel() == Papel.MORADOR)
         {
-            UUID idMorador = usuario.id();
-            
-            if (!espacoIntegrationService.isUnidadeDoMorador(idUnidade, idMorador)) // O que fazer para proteger contra alterações maliciosas no GET?
+            Set<UUID> unidadesDoMorador = identidadeService.buscarIdsUnidadesDoUsuario(usuario.id());
+
+            // Unidade de outra pessoa responde como inexistente, sem revelar que ela existe (RD01)
+            if (filtro.idUnidade() != null && !unidadesDoMorador.contains(filtro.idUnidade()))
             {
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Você não tem permissão para acessar cobranças de outras unidades habitacionais.");
+                throw new RecursoNaoEncontradoException("Unidade habitacional não encontrada");
             }
-            
+            filtros.add(CobrancaSpecifications.dasUnidades(unidadesDoMorador));
         }
         // Síndico e Administrador consultam qualquer unidade (RF45)
-    
-        if (idUnidade != null) filtros.add(CobrancaSpecifications.daUnidade(idUnidade));
-        if (status != null) filtros.add(CobrancaSpecifications.comStatus(status));
-        if (statusInadimplencia != null) filtros.add(CobrancaSpecifications.comStatusInadimplenciaUnidade(statusInadimplencia));
-        if (mesReferencia != null) filtros.add(CobrancaSpecifications.doMesReferencia(mesReferencia));
-        if (dataInicioVencimento != null) filtros.add(CobrancaSpecifications.vencendoAPartirDe(dataInicioVencimento));
 
-        return cobrancaRepo.findAll(Specification.allOf(filtros), ORDEM_LISTAGEM).stream().map(CobrancaResponseDTO::de).toList();
+        if (filtro.idUnidade() != null) filtros.add(CobrancaSpecifications.daUnidade(filtro.idUnidade()));
+        if (filtro.status() != null) filtros.add(CobrancaSpecifications.comStatus(filtro.status()));
+        if (filtro.statusInadimplencia() != null) filtros.add(CobrancaSpecifications.comStatusInadimplenciaUnidade(filtro.statusInadimplencia()));
+        if (filtro.mesReferencia() != null) filtros.add(CobrancaSpecifications.doMesReferencia(filtro.mesReferencia()));
+        if (filtro.dataInicioVencimento() != null) filtros.add(CobrancaSpecifications.vencendoAPartirDe(filtro.dataInicioVencimento()));
 
+        // A ordenação é fixa: o sort enviado pelo cliente é ignorado
+        Pageable paginacao = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), ORDEM_LISTAGEM);
+        return cobrancaRepo.findAll(Specification.allOf(filtros), paginacao).map(CobrancaResponseDTO::de);
     }
 
     /**

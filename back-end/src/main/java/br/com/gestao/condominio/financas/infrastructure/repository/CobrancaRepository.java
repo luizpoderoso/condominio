@@ -1,7 +1,8 @@
 package br.com.gestao.condominio.financas.infrastructure.repository;
 
 import br.com.gestao.condominio.financas.domain.entities.Cobranca;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -22,7 +23,7 @@ public interface CobrancaRepository extends JpaRepository<Cobranca, UUID>, JpaSp
 
     @Override 
     @EntityGraph(attributePaths = {"unidade"})
-    List<Cobranca> findAll(Specification<Cobranca> spec, Sort sort);
+    Page<Cobranca> findAll(Specification<Cobranca> spec, Pageable pageable);
 
     @Override 
     @EntityGraph(attributePaths = {"unidade"})

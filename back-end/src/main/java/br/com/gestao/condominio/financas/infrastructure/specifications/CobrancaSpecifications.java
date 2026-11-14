@@ -6,6 +6,7 @@ import br.com.gestao.condominio.financas.domain.enums.StatusCobranca;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.UUID;
 
 /** Filtros combináveis da listagem de cobranças (RF45). */
@@ -16,6 +17,13 @@ public final class CobrancaSpecifications {
 
     public static Specification<Cobranca> daUnidade(UUID idUnidade) {
         return (root, query, cb) -> cb.equal(root.get("unidade").get("id"), idUnidade);
+    }
+
+    /** Restringe às unidades informadas; sem nenhuma unidade, não devolve nada (evita "IN ()", que é SQL inválido). */
+    public static Specification<Cobranca> dasUnidades(Collection<UUID> idsUnidades) {
+        return (root, query, cb) -> idsUnidades.isEmpty()
+                ? cb.disjunction()
+                : root.get("unidade").get("id").in(idsUnidades);
     }
 
     public static Specification<Cobranca> comStatus(StatusCobranca status) {
