@@ -1,5 +1,6 @@
 package br.com.gestao.condominio.financas.application.controllers;
 
+import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.financas.application.dtos.DespesaFiltroDTO;
 import br.com.gestao.condominio.financas.application.dtos.DespesaRequestDTO;
 import br.com.gestao.condominio.financas.application.dtos.DespesaResponseDTO;
@@ -17,6 +18,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/despesas")
@@ -51,5 +54,22 @@ public class ManterDespesasController {
 
         despesaRepository.save(despesa);
         return ResponseEntity.status(HttpStatus.CREATED).body(DespesaResponseDTO.de(despesa));
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    @Transactional
+    public DespesaResponseDTO atualizar(@PathVariable UUID id,
+                                        @Valid @RequestBody DespesaRequestDTO req) {
+        Despesa despesa = buscarOuFalhar(id);
+        despesa.atualizarDespesa(req.valor(), req.detalhes(), req.mesReferencia());
+
+        despesaRepository.save(despesa);
+        return DespesaResponseDTO.de(despesa);
+    }
+
+    private Despesa buscarOuFalhar(UUID idDespesa) {
+        return despesaRepository.findById(idDespesa)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Despesa não encontrada"));
     }
 }

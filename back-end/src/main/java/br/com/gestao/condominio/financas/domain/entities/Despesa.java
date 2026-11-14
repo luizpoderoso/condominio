@@ -55,10 +55,10 @@ public class Despesa {
         return despesa;
     }
 
-    public void atualizarDespesa(BigDecimal valor, String detalhes, LocalDate mesReferencia) {
+    public void atualizarDespesa(BigDecimal valor, String detalhes, YearMonth mesReferencia) {
         this.valor = valor;
         this.detalhes = detalhes;
-        this.mesReferencia = mesReferencia;
+        this.mesReferencia = mesReferencia.atDay(1);
     }
 
     public void inativarDespesa() {
