@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarPlus, ClipboardList, House, Megaphone, Trees, type LucideIcon } from 'lucide-react';
+import { CalendarDays, CalendarPlus, ClipboardList, House, Megaphone, Trees, Users, type LucideIcon } from 'lucide-react';
 import type { Perfil } from '@/services/identidade/tipos';
 
 /**
@@ -18,7 +18,7 @@ export interface Funcionalidade {
     /** Perfis que podem acessar (Tabela 19 da documentação). */
     perfis: Perfil[];
     /** Grupo do menu lateral, normalmente o módulo. */
-    grupo: 'ESPAÇOS' | 'COMUNICAÇÃO';
+    grupo: 'ESPAÇOS' | 'COMUNICAÇÃO' | 'PORTARIA';
 }
 
 export const FUNCIONALIDADES = {
@@ -69,6 +69,14 @@ export const FUNCIONALIDADES = {
         icone: ClipboardList,
         perfis: ['MORADOR', 'PORTEIRO', 'SINDICO', 'ADMINISTRADOR'],
         grupo: 'COMUNICAÇÃO',
+    },
+    visitantes: {
+        caminho: '/visitantes',
+        titulo: 'Visitantes',
+        descricao: 'Registre os visitantes do condomínio, consulte os ativos e inative cadastros.',
+        icone: Users,
+        perfis: ['PORTEIRO', 'ADMINISTRADOR'],
+        grupo: 'PORTARIA',
     },
 } satisfies Record<string, Funcionalidade>;
 
