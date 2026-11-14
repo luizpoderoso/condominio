@@ -1,11 +1,13 @@
 package br.com.gestao.condominio.identidade.application.controllers;
 
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
+import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.identidade.application.dtos.AdicionarPapelDTO;
 import br.com.gestao.condominio.identidade.domain.entities.PapelUsuario;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
+import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.UsuarioRepository;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
@@ -47,6 +49,13 @@ public class GerenciarPapelDoUsuarioController {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Papel não foi encontrado."));
 
         assegurarAutorizacao(papelAlvo.getPapel());
+
+        // RF11
+        if (papelAlvo.getPapel() == Papel.ADMINISTRADOR) {
+            Integer qtdAdminsAtivos = usuarioRepository.countByPapeisPapelAndStatus(Papel.ADMINISTRADOR, StatusUsuario.ATIVO);
+            if (qtdAdminsAtivos == 1)
+                throw new RegraDeNegocioException("Não é possível desvincular o papel de Administrador do único Administrador ativo no sistema.");
+        }
 
         usuario.removerPapel(idPapel);
         usuarioRepository.save(usuario);
