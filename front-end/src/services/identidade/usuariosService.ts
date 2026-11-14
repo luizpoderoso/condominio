@@ -7,6 +7,13 @@ export function listarUsuarios(filtros: FiltrosUsuarios = {}): Promise<Usuario[]
     return apiRequest(`/usuarios${montarConsulta(filtros)}`);
 }
 
+/** GET /usuarios/{id} — Porteiro, Síndico e Administrador. Traz também os papéis do usuário. */
+export function buscarUsuario(id: string): Promise<Usuario> {
+    return apiRequest(`/usuarios/${encodeURIComponent(id)}`, {
+        mensagens: { 404: 'Usuário não encontrado.' },
+    });
+}
+
 /**
  * DELETE /usuarios/{id} — só Administrador. Soft delete: revoga as sessões ativas do usuário.
  * Falha se for a própria conta ou se houver pendências financeiras (regra de negócio).

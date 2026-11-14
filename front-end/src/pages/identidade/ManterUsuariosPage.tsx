@@ -12,12 +12,12 @@ import { mascararCpf } from "@/lib/cpf";
 import { formatarDataNumerica } from "@/lib/datas";
 import { iniciais } from "@/lib/utils";
 import { mensagemDeErro as mensagem } from "@/services/api";
-import { inativarUsuario, listarUsuarios } from "@/services/identidade/usuariosService";
-import type { StatusUsuario, Usuario } from "@/services/identidade/tipos";
+import { buscarUsuario, inativarUsuario, listarUsuarios } from "@/services/identidade/usuariosService";
+import { ROTULO_PERFIL, type StatusUsuario, type Usuario } from "@/services/identidade/tipos";
 
 /**
- * UC — Manter Usuários (listagem e inativação).
- * Porteiro, Síndico e Administrador consultam a listagem; só o Administrador inativa.
+ * UC — Manter Usuários (listagem, detalhes e inativação).
+ * Porteiro, Síndico e Administrador consultam a listagem e os detalhes; só o Administrador inativa.
  * O usuário logado não pode inativar a própria conta por aqui (RF10 — isso é feito em Minha conta).
  */
 export default function ManterUsuariosPage() {
@@ -31,6 +31,10 @@ export default function ManterUsuariosPage() {
   const [erroLista, setErroLista] = useState("");
   const [sucesso, setSucesso] = useState("");
 
+  const [detalhando, setDetalhando] = useState(false);
+  const [detalhe, setDetalhe] = useState<Usuario | null>(null);
+  const [erroDetalhe, setErroDetalhe] = useState("");
+
   const [inativando, setInativando] = useState<Usuario | null>(null);
   const [erroInativacao, setErroInativacao] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -43,7 +47,22 @@ export default function ManterUsuariosPage() {
     return () => { atual = false; };
   }, [filtros, recarga]);
 
+  async function abrirDetalhe(id: string) {
+    setDetalhe(null);
+    setErroDetalhe("");
+    setDetalhando(true);
+    try {
+      setDetalhe(await buscarUsuario(id));
+    } catch (e) {
+      setErroDetalhe(mensagem(e));
+    }
+  }
+
+  /** O usuário logado não inativa a si mesmo por aqui, nem quem já está inativo. */
+  const podeInativarUsuario = (u: Usuario) => podeInativar && u.status === "ATIVO" && u.id !== idLogado;
+
   function abrirInativacao(usuario: Usuario) {
+    setDetalhando(false);
     setErroInativacao("");
     setInativando(usuario);
   }
@@ -133,20 +152,74 @@ export default function ManterUsuariosPage() {
                       : <Badge variant="muted"><Ban />Inativo</Badge>}
                     {ehVoce && <Badge variant="muted">Você</Badge>}
                   </div>
-                  {podeInativar && u.status === "ATIVO" && !ehVoce && (
-                    <div className="mt-auto flex justify-end pt-1">
+                  <div className="mt-auto flex justify-end gap-2 pt-1">
+                    <Button variant="outline" size="sm" onClick={() => abrirDetalhe(u.id)}
+                      aria-label={`Ver detalhes de ${u.nomeCompleto}`}>
+                      Ver detalhes
+                    </Button>
+                    {podeInativarUsuario(u) && (
                       <Button variant="outline" size="sm" className="text-destructive" onClick={() => abrirInativacao(u)}
                         aria-label={`Inativar ${u.nomeCompleto}`}>
                         <Ban />Inativar
                       </Button>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </CardContent>
               </Card>
             </li>
           );
         })}
       </ul>
+
+      <Dialog open={detalhando} onOpenChange={setDetalhando}>
+        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+          <DialogTitle>{detalhe?.nomeCompleto ?? "Usuário"}</DialogTitle>
+          <DialogDescription>{detalhe ? detalhe.email : "Detalhes do usuário."}</DialogDescription>
+
+          {erroDetalhe && <p role="alert" className="text-sm text-destructive">{erroDetalhe}</p>}
+          {!detalhe && !erroDetalhe && <p className="text-sm text-muted-foreground">Carregando…</p>}
+
+          {detalhe && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap gap-2">
+                {detalhe.status === "ATIVO"
+                  ? <Badge><CircleCheck />Ativo</Badge>
+                  : <Badge variant="muted"><Ban />Inativo</Badge>}
+                {detalhe.id === idLogado && <Badge variant="muted">Você</Badge>}
+              </div>
+              <dl className="grid grid-cols-2 gap-3 text-sm">
+                <div>
+                  <dt className="text-xs text-muted-foreground">CPF</dt>
+                  <dd>{mascararCpf(detalhe.cpf)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">Nascimento</dt>
+                  <dd>{formatarDataNumerica(detalhe.dataNascimento)}</dd>
+                </div>
+              </dl>
+              <div>
+                <h3 className="mb-2 text-xs font-medium text-muted-foreground">Papéis</h3>
+                {detalhe.papeis && detalhe.papeis.length > 0 ? (
+                  <ul className="flex flex-wrap gap-2" aria-label="Papéis do usuário">
+                    {detalhe.papeis.map((p) => (
+                      <li key={p.id}><Badge variant="muted">{ROTULO_PERFIL[p.papel] ?? p.papel}</Badge></li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-muted-foreground">Nenhum papel atribuído.</p>
+                )}
+              </div>
+            </div>
+          )}
+
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setDetalhando(false)}>Fechar</Button>
+            {detalhe && podeInativarUsuario(detalhe) && (
+              <Button variant="destructive" onClick={() => abrirInativacao(detalhe)}><Ban />Inativar</Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={Boolean(inativando)} onOpenChange={(aberto) => { if (!aberto) setInativando(null); }}>
         <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
