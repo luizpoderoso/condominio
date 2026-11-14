@@ -1,4 +1,4 @@
-package br.com.gestao.condominio.financas.infrastructure.repository;
+package br.com.gestao.condominio.financas.infrastructure.repositories;
 
 import br.com.gestao.condominio.financas.domain.entities.Despesa;
 import br.com.gestao.condominio.financas.domain.enums.StatusDespesa;

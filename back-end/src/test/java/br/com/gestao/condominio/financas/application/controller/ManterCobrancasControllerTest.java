@@ -15,8 +15,8 @@ import br.com.gestao.condominio.financas.application.dto.ValorBaseCobrancaRespon
 import br.com.gestao.condominio.financas.domain.entities.Cobranca;
 import br.com.gestao.condominio.financas.domain.enums.StatusCobranca;
 import br.com.gestao.condominio.financas.domain.enums.StatusDespesa;
-import br.com.gestao.condominio.financas.infrastructure.repository.CobrancaRepository;
-import br.com.gestao.condominio.financas.infrastructure.repository.DespesaRepository;
+import br.com.gestao.condominio.financas.infrastructure.repositories.CobrancaRepository;
+import br.com.gestao.condominio.financas.infrastructure.repositories.DespesaRepository;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
 import jakarta.persistence.criteria.CriteriaBuilder;
