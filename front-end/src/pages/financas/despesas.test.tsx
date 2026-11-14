@@ -140,6 +140,15 @@ describe('Despesas — administrador', () => {
         expect((within(dialogo).getByRole('button', { name: 'Registrar despesa' }) as HTMLButtonElement).disabled).toBe(true);
     });
 
+    it('mostra placeholders nos campos de detalhes e valor', async () => {
+        await abrirTela('ADMINISTRADOR');
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: /Nova despesa/ })));
+        const dialogo = await screen.findByRole('dialog');
+
+        expect(within(dialogo).getByLabelText('Detalhes da despesa').getAttribute('placeholder')).toBeTruthy();
+        expect(within(dialogo).getByLabelText('Valor (R$)').getAttribute('placeholder')).toBeTruthy();
+    });
+
     it('não deixa registrar com valor zero ou campos vazios', async () => {
         await abrirTela('ADMINISTRADOR');
         await agir(() => fireEvent.click(screen.getByRole('button', { name: /Nova despesa/ })));

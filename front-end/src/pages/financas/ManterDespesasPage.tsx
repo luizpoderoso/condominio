@@ -194,13 +194,13 @@ export default function ManterDespesasPage() {
           <form onSubmit={salvar} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="detalhes-despesa">Detalhes da despesa</Label>
-              <Textarea id="detalhes-despesa" rows={3} maxLength={MAX_DETALHES} value={formulario.detalhes} onChange={(e) => setFormulario({ ...formulario, detalhes: e.target.value })} />
+              <Textarea id="detalhes-despesa" rows={3} placeholder="Ex.: Conta de energia das áreas comuns" maxLength={MAX_DETALHES} value={formulario.detalhes} onChange={(e) => setFormulario({ ...formulario, detalhes: e.target.value })} />
               <p className="text-right text-xs text-muted-foreground">{formulario.detalhes.length}/{MAX_DETALHES}</p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="valor-despesa">Valor (R$)</Label>
-                <Input id="valor-despesa" type="number" inputMode="decimal" min="0.01" step="0.01" value={formulario.valor} onChange={(e) => setFormulario({ ...formulario, valor: e.target.value })} />
+                <Input id="valor-despesa" type="number" placeholder="0,00" inputMode="decimal" min="0.01" step="0.01" value={formulario.valor} onChange={(e) => setFormulario({ ...formulario, valor: e.target.value })} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="mes-despesa">Mês de referência</Label>
