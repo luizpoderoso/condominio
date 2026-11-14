@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarPlus, ClipboardList, House, Megaphone, type LucideIcon } from 'lucide-react';
+import { CalendarDays, CalendarPlus, ClipboardList, House, Megaphone, Receipt, type LucideIcon } from 'lucide-react';
 import type { Perfil } from '@/services/identidade/tipos';
 
 /**
@@ -18,7 +18,7 @@ export interface Funcionalidade {
     /** Perfis que podem acessar (Tabela 19 da documentação). */
     perfis: Perfil[];
     /** Grupo do menu lateral, normalmente o módulo. */
-    grupo: 'ESPAÇOS' | 'COMUNICAÇÃO';
+    grupo: 'ESPAÇOS' | 'COMUNICAÇÃO' | 'FINANÇAS';
 }
 
 export const FUNCIONALIDADES = {
@@ -61,6 +61,14 @@ export const FUNCIONALIDADES = {
         icone: ClipboardList,
         perfis: ['MORADOR', 'PORTEIRO', 'SINDICO', 'ADMINISTRADOR'],
         grupo: 'COMUNICAÇÃO',
+    },
+    despesas: {
+        caminho: '/despesas',
+        titulo: 'Despesas',
+        descricao: 'Consulte as despesas do condomínio. O Administrador também registra, atualiza e inativa.',
+        icone: Receipt,
+        perfis: ['SINDICO', 'ADMINISTRADOR'],
+        grupo: 'FINANÇAS',
     },
 } satisfies Record<string, Funcionalidade>;
 

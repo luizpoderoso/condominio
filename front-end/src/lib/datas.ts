@@ -49,3 +49,14 @@ export function formatarDataHora(instante: string): string {
 export function formatarDataCurta(instante: string): string {
     return new Date(instante).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
 }
+
+/** Mês local no formato `AAAA-MM` (o mesmo valor de um `<input type="month">`). */
+export function mesAtual(agora: Date = new Date()): string {
+    return `${agora.getFullYear()}-${doisDigitos(agora.getMonth() + 1)}`;
+}
+
+/** `AAAA-MM` → "novembro de 2026". */
+export function formatarMes(mes: string): string {
+    const [ano, numero] = mes.split('-').map(Number);
+    return new Date(ano, numero - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+}
