@@ -1,5 +1,6 @@
 package br.com.gestao.condominio.portaria.application.controller;
 
+import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import br.com.gestao.condominio.core.interfaces.IEspacosIntegrationService;
 import br.com.gestao.condominio.core.interfaces.IIdentidadeIntegrationService;
@@ -92,6 +93,20 @@ public class ManterEncomendasController {
             spec = spec.and(EncomendaSpecs.dasUnidades(idUnidadesDoRequisitante));
         }
         return encomendaRepositoy.findAll(spec, paginacao).map(EncomendaResponseDTO::de);
+    }
+
+    @Transactional
+    @PatchMapping("/{id}/atualizar-status")
+    @PreAuthorize("hasAnyRole('PORTEIRO','ADMINISTRADOR')")
+    public ResponseEntity<EncomendaResponseDTO> atualizarStatus(@PathVariable UUID id, @RequestBody StatusEncomenda status) {
+
+        Encomenda encomenda = encomendaRepositoy.findById(id).orElseThrow(() -> new RecursoNaoEncontradoException("Encomenda não encontrada"));
+
+        encomenda.atualizarStatus(status);
+
+        encomendaRepositoy.save(encomenda);
+
+        return ResponseEntity.status(HttpStatus.OK).body(EncomendaResponseDTO.de(encomenda));
     }
 
 }
