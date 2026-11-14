@@ -21,6 +21,7 @@ import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
 import lombok.RequiredArgsConstructor;
 import jakarta.validation.Valid;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -54,6 +55,7 @@ public class ManterCobrancasController {
     // Filtro por unidade, status da cobrança, status de adimplência da unidade e mês de referência
 
     @GetMapping 
+    @PreAuthorize("hasAnyRole('MORADOR','SINDICO','ADMINISTRADOR')")
     @Transactional(readOnly = true)
     public List<CobrancaResponseDTO> listarCobrancas(
         @RequestParam(required = false) StatusInadimplencia statusInadimplencia,
@@ -77,11 +79,7 @@ public class ManterCobrancasController {
             }
             
         }
-        if (usuario.papel() == Papel.PORTEIRO)
-        {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Você não tem permissão para listar cobranças.");
-        }
-        // Se não for morador ou porteiro, continua sem problemas
+        // Síndico e Administrador consultam qualquer unidade (RF45)
     
         if (idUnidade != null) filtros.add(CobrancaSpecifications.daUnidade(idUnidade));
         if (status != null) filtros.add(CobrancaSpecifications.comStatus(status));
@@ -98,13 +96,10 @@ public class ManterCobrancasController {
      * Calcula o valor da cota dividindo o total de despesas ativas no mês de referência pela quantidade de unidades ativas e ocupadas
      */
     @GetMapping("/valor-base")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     @Transactional(readOnly = true)
     public ValorBaseCobrancaResponseDTO obterValorBaseCobranca(
         @RequestParam LocalDate mesReferencia){
-
-        UsuarioAutenticado usuario = usuarioContext.obterUsuarioLogado();
-
-        validarPerfilAdministrador(usuario);
 
         int quantidadeUnidades = espacoIntegrationService.contarUnidadesAtivasEOcupadas(StatusAtividade.ATIVO, StatusUsuario.ATIVO);
         if (quantidadeUnidades == 0)
@@ -122,14 +117,12 @@ public class ManterCobrancasController {
          * Registra novas cobranças vinculadas às unidades ativas e ocupadas 
          */
         @PostMapping 
+        @PreAuthorize("hasRole('ADMINISTRADOR')")
         @ResponseStatus(HttpStatus.CREATED)
         @Transactional
         public List<CobrancaResponseDTO> registrarCobrancas(
             @RequestBody @Valid RegistrarCobrancaRequestDTO dto) // Acho que mudar RequestDTO para RegistrarCobrancaRequestDTO não tem problema né?
             {
-                UsuarioAutenticado usuario = usuarioContext.obterUsuarioLogado();
-                validarPerfilAdministrador(usuario);
-
                 //Validação do DTO pela anotação @Valid
 
                 List<UnidadeHabitacional> unidades = espacoIntegrationService.buscarUnidadesAtivasEOcupadas(StatusAtividade.ATIVO, StatusUsuario.ATIVO);
@@ -177,17 +170,6 @@ public class ManterCobrancasController {
                 return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
             return totalDespesas.divide(BigDecimal.valueOf(quantidadeUnidades), 2, RoundingMode.HALF_UP);
 
-        }
-
-        /**
-         * Temporário, valida o ID do requisitante.
-         */
-        private void validarPerfilAdministrador(UsuarioAutenticado usuario)
-        {
-            if (usuario.papel() != Papel.ADMINISTRADOR)
-            {
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Você não tem permissão para executar essa ação.");
-            }
         }
         
 }
