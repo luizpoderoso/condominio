@@ -1,6 +1,8 @@
 package br.com.gestao.condominio.identidade.domain.entities;
 
+import br.com.gestao.condominio.core.exception.ConflitoException;
 import br.com.gestao.condominio.espacos.domain.entities.VinculoHabitacional;
+import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
 import jakarta.persistence.*;
 
@@ -84,5 +86,14 @@ public class Usuario {
         }
 
         this.status = statusNovo;
+    }
+
+    public void adicionarPapel(Papel papel) {
+        if (papeis.stream().anyMatch(p -> p.getPapel() == papel))
+            throw new ConflitoException("O usuário já possui esse papel");
+
+        PapelUsuario novoPapel = new PapelUsuario();
+        novoPapel.setPapel(papel);
+        papeis.add(novoPapel);
     }
 }
