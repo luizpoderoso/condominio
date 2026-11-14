@@ -76,6 +76,7 @@ class ManterEncomendasControllerListagemTest {
     /** Filtros que a Specification enviada ao repositório aplicou, na ordem. Cada marcador registra a si mesmo. */
     List<String> filtrosAplicados;
     Specification<Encomenda> filtroDeData;
+    Specification<Encomenda> filtroDeStatus;
     Specification<Encomenda> filtroDeUnidades;
 
     Page<Encomenda> paginaDoRepositorio = Page.empty();
@@ -86,11 +87,20 @@ class ManterEncomendasControllerListagemTest {
                 identidadeIntegrationService, usuarioContext, RELOGIO);
         filtrosAplicados = new ArrayList<>();
         filtroDeData = (root, query, cb) -> { filtrosAplicados.add("data"); return null; };
+        filtroDeStatus = (root, query, cb) -> { filtrosAplicados.add("status"); return null; };
         filtroDeUnidades = (root, query, cb) -> { filtrosAplicados.add("unidades"); return null; };
     }
 
-    /** Lista como o papel informado, com as Specifications trocadas pelos marcadores acima. */
+    /** Sem filtro de status. */
     private Page<EncomendaResponseDTO> listarComo(Papel papel, Instant de, Instant ate, Pageable pageable) {
+        return listarComo(papel, de, ate, null, pageable);
+    }
+
+    /**
+     * Lista como o papel informado, com as Specifications trocadas pelos marcadores acima.
+     * (Ponto 1 de 2 que depende da assinatura: listar(de, ate, status, pageable).)
+     */
+    private Page<EncomendaResponseDTO> listarComo(Papel papel, Instant de, Instant ate, StatusEncomenda status, Pageable pageable) {
         when(usuarioContext.obterUsuarioLogado()).thenReturn(new UsuarioAutenticado(USUARIO, papel));
         when(encomendaRepositoy.findAll(org.mockito.ArgumentMatchers.<Specification<Encomenda>>any(), any(Pageable.class)))
                 .thenReturn(paginaDoRepositorio);
@@ -100,10 +110,11 @@ class ManterEncomendasControllerListagemTest {
 
         try (MockedStatic<EncomendaSpecs> specs = org.mockito.Mockito.mockStatic(EncomendaSpecs.class)) {
             specs.when(() -> EncomendaSpecs.comData(de, ate, AGORA)).thenReturn(filtroDeData);
+            specs.when(() -> EncomendaSpecs.comStatus(status)).thenReturn(filtroDeStatus);
             if (papel == Papel.MORADOR) {
                 specs.when(() -> EncomendaSpecs.dasUnidades(UNIDADES_DO_MORADOR)).thenReturn(filtroDeUnidades);
             }
-            return controller.listar(de, ate, pageable);
+            return controller.listar(de, ate, status, pageable);
         }
     }
 
@@ -129,7 +140,7 @@ class ManterEncomendasControllerListagemTest {
         listarComo(papel, null, null, PageRequest.of(0, 10));
 
         aplicarSpecificationEnviada();
-        assertThat(filtrosAplicados).containsExactly("data");
+        assertThat(filtrosAplicados).containsExactly("data", "status");
         verifyNoInteractions(identidadeIntegrationService);
     }
 
@@ -138,7 +149,7 @@ class ManterEncomendasControllerListagemTest {
         listarComo(Papel.MORADOR, null, null, PageRequest.of(0, 10));
 
         aplicarSpecificationEnviada();
-        assertThat(filtrosAplicados).containsExactly("data", "unidades");
+        assertThat(filtrosAplicados).containsExactly("data", "status", "unidades");
         verify(identidadeIntegrationService).buscarIdsUnidadesDoUsuario(USUARIO);
     }
 
@@ -150,7 +161,7 @@ class ManterEncomendasControllerListagemTest {
         listarComo(Papel.PORTEIRO, DE, ATE, PageRequest.of(0, 10));
 
         aplicarSpecificationEnviada();
-        assertThat(filtrosAplicados).containsExactly("data");
+        assertThat(filtrosAplicados).containsExactly("data", "status");
     }
 
     @Test
@@ -158,7 +169,35 @@ class ManterEncomendasControllerListagemTest {
         listarComo(Papel.PORTEIRO, null, null, PageRequest.of(0, 10));
 
         aplicarSpecificationEnviada();
-        assertThat(filtrosAplicados).containsExactly("data");
+        assertThat(filtrosAplicados).containsExactly("data", "status");
+    }
+
+    // ---------- status ----------
+
+    @ParameterizedTest
+    @EnumSource(StatusEncomenda.class)
+    void repassaOStatusInformadoParaOFiltroDeStatus(StatusEncomenda status) {
+        // o stub estático em listarComo exige exatamente comStatus(status): sem isso o filtro não seria aplicado
+        listarComo(Papel.PORTEIRO, null, null, status, PageRequest.of(0, 10));
+
+        aplicarSpecificationEnviada();
+        assertThat(filtrosAplicados).containsExactly("data", "status");
+    }
+
+    @Test
+    void semStatusOFiltroDeStatusRecebeNulo() {
+        listarComo(Papel.PORTEIRO, null, null, null, PageRequest.of(0, 10));
+
+        aplicarSpecificationEnviada();
+        assertThat(filtrosAplicados).containsExactly("data", "status");
+    }
+
+    @Test
+    void moradorFiltrandoPorStatusContinuaLimitadoAsPropriasUnidades() {
+        listarComo(Papel.MORADOR, DE, ATE, StatusEncomenda.PENDENTE, PageRequest.of(0, 10));
+
+        aplicarSpecificationEnviada();
+        assertThat(filtrosAplicados).containsExactly("data", "status", "unidades");
     }
 
     // ---------- ordenação e paginação ----------
@@ -181,6 +220,7 @@ class ManterEncomendasControllerListagemTest {
     void converteAPaginaDeEncomendasEmDtosPreservandoOsTotais() {
         Encomenda grande = encomenda("101", "A", PorteEncomenda.GRANDE, "Caixa de eletrodoméstico");
         Encomenda semPorte = encomenda("202", "B", null, null);
+        semPorte.setStatus(StatusEncomenda.ENTREGUE);
         paginaDoRepositorio = new PageImpl<>(List.of(grande, semPorte), PageRequest.of(1, 2), 5);
 
         Page<EncomendaResponseDTO> resposta = listarComo(Papel.ADMINISTRADOR, null, null, PageRequest.of(1, 2));
@@ -189,7 +229,7 @@ class ManterEncomendasControllerListagemTest {
                 new EncomendaResponseDTO(grande.getId(), "101", "A", "Caixa de eletrodoméstico",
                         grande.getDataRecebimento(), PorteEncomenda.GRANDE, StatusEncomenda.PENDENTE),
                 new EncomendaResponseDTO(semPorte.getId(), "202", "B", null,
-                        semPorte.getDataRecebimento(), null, StatusEncomenda.PENDENTE));
+                        semPorte.getDataRecebimento(), null, StatusEncomenda.ENTREGUE));
         assertThat(resposta.getTotalElements()).isEqualTo(5);
         assertThat(resposta.getTotalPages()).isEqualTo(3);
         assertThat(resposta.getNumber()).isEqualTo(1);
@@ -206,11 +246,11 @@ class ManterEncomendasControllerListagemTest {
     // ---------- contrato da rota ----------
 
     @Test
-    void respondeAoGetEOsParametrosDeDataSaoOpcionais() throws NoSuchMethodException {
+    void respondeAoGetEOsParametrosDeFiltroSaoOpcionais() throws NoSuchMethodException {
         Method listar = metodoListar();
 
         assertThat(listar.getAnnotation(GetMapping.class)).as("método sem @GetMapping").isNotNull();
-        for (int i : new int[]{0, 1}) {
+        for (int i : new int[]{0, 1, 2}) { // de, ate, status
             RequestParam parametro = listar.getParameters()[i].getAnnotation(RequestParam.class);
             assertThat(parametro).as("parâmetro %d sem @RequestParam", i).isNotNull();
             assertThat(parametro.required()).isFalse();
@@ -234,7 +274,8 @@ class ManterEncomendasControllerListagemTest {
         assertThat(regra.value()).contains("MORADOR", "PORTEIRO", "SINDICO", "ADMINISTRADOR");
     }
 
+    /** Ponto 2 de 2 que depende da assinatura: listar(de, ate, status, pageable). */
     private static Method metodoListar() throws NoSuchMethodException {
-        return ManterEncomendasController.class.getMethod("listar", Instant.class, Instant.class, Pageable.class);
+        return ManterEncomendasController.class.getMethod("listar", Instant.class, Instant.class, StatusEncomenda.class, Pageable.class);
     }
 }

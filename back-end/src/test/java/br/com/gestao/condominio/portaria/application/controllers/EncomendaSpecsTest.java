@@ -1,6 +1,7 @@
 package br.com.gestao.condominio.portaria.application.specs;
 
 import br.com.gestao.condominio.portaria.domain.entities.Encomenda;
+import br.com.gestao.condominio.portaria.domain.enums.StatusEncomenda;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Path;
@@ -97,6 +98,31 @@ class EncomendaSpecsTest {
         Predicate resultado = EncomendaSpecs.comData(DE, ATE, AGORA).toPredicate(root, query, cb);
 
         assertThat(resultado).isSameAs(combinado);
+    }
+
+    // ---------- comStatus ----------
+
+    @Test
+    void filtraPeloStatusInformado() {
+        Path<Object> caminhoStatus = mock(Path.class);
+        Predicate igual = mock(Predicate.class);
+        when(root.get("status")).thenReturn(caminhoStatus);
+        when(cb.equal(caminhoStatus, StatusEncomenda.ENTREGUE)).thenReturn(igual);
+
+        Predicate resultado = EncomendaSpecs.comStatus(StatusEncomenda.ENTREGUE).toPredicate(root, query, cb);
+
+        assertThat(resultado).isSameAs(igual);
+    }
+
+    @Test
+    void semStatusNaoFiltraNada() {
+        Predicate todas = mock(Predicate.class);
+        when(cb.conjunction()).thenReturn(todas);
+
+        Predicate resultado = EncomendaSpecs.comStatus(null).toPredicate(root, query, cb);
+
+        assertThat(resultado).isSameAs(todas);
+        verify(cb, never()).equal(any(), any(Object.class));
     }
 
     // ---------- dasUnidades ----------

@@ -44,7 +44,6 @@ public class EncomendaSpecs {
             if (status == null) {
                 return cb.conjunction();
             }
-            return root.get("status").equalTo(status);
-        };
+            return cb.equal(root.get("status"), status);        };
     }
 }
