@@ -19,7 +19,8 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "cobranca", uniqueConstraints = {
-    @UniqueConstraint(name = "uk_cobranca_transacao", columnNames = {"id_transacao"})
+    @UniqueConstraint(name = "uk_cobranca_transacao", columnNames = {"id_transacao"}),
+    @UniqueConstraint(name = "uk_cobranca_unidade_mes", columnNames = {"id_unidade", "mes_referencia"})
 })
 @Getter
 @Setter
