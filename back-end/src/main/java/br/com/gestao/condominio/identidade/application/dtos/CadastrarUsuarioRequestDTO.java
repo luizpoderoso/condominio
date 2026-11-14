@@ -1,6 +1,7 @@
 package br.com.gestao.condominio.identidade.application.dtos;
 
 import jakarta.validation.constraints.*;
+import org.hibernate.validator.constraints.br.CPF;
 
 import java.time.LocalDate;
 
@@ -15,6 +16,7 @@ public record CadastrarUsuarioRequestDTO(
 
         @NotBlank(message = "O CPF do usuário é obrigatório.")
         @Size(min = 11, max = 11, message = "O CPF deve possuir exatamente 11 caracteres.")
+        @CPF
         String cpf,
 
         @NotNull(message = "A data de nascimento do usuário é obrigatória.")
