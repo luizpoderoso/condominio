@@ -1,8 +1,10 @@
 package br.com.gestao.condominio.financas.application.controllers;
 
 import br.com.gestao.condominio.financas.application.dtos.DespesaFiltroDTO;
+import br.com.gestao.condominio.financas.application.dtos.DespesaRequestDTO;
 import br.com.gestao.condominio.financas.application.dtos.DespesaResponseDTO;
 import br.com.gestao.condominio.financas.application.specs.DespesaSpecs;
+import br.com.gestao.condominio.financas.domain.entities.Despesa;
 import br.com.gestao.condominio.financas.infrastructure.repositories.DespesaRepository;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -10,11 +12,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/despesas")
@@ -36,5 +38,18 @@ public class ManterDespesasController {
         var paginacao = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), ordenacao);
         return despesaRepository.findAll(DespesaSpecs.comFiltro(filtro), paginacao)
                 .map(DespesaResponseDTO::de);
+    }
+
+    @PostMapping
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    @Transactional
+    public ResponseEntity<DespesaResponseDTO> criar(@Valid @RequestBody DespesaRequestDTO req) {
+        Despesa despesa = Despesa.criar(
+                req.valor(),
+                req.detalhes(),
+                req.mesReferencia());
+
+        despesaRepository.save(despesa);
+        return ResponseEntity.status(HttpStatus.CREATED).body(DespesaResponseDTO.de(despesa));
     }
 }
