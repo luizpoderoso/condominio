@@ -1,8 +1,6 @@
 package br.com.gestao.condominio.financas.domain.entities;
 
-import br.com.gestao.condominio.comunicacao.domain.entities.Comunicado;
-import br.com.gestao.condominio.comunicacao.domain.enums.StatusComunicado;
-import br.com.gestao.condominio.identidade.domain.entities.Usuario;
+import br.com.gestao.condominio.core.exception.ConflitoException;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.DecimalMin;
 import lombok.*;
@@ -13,7 +11,6 @@ import org.hibernate.type.SqlTypes;
 import br.com.gestao.condominio.financas.domain.enums.StatusDespesa;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.UUID;
@@ -62,6 +59,9 @@ public class Despesa {
     }
 
     public void inativarDespesa() {
+        if (status == StatusDespesa.INATIVA)
+            throw new ConflitoException("A despesa já está inativa");
+
         this.status = StatusDespesa.INATIVA;
     }
 }

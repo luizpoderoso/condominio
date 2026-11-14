@@ -68,6 +68,17 @@ public class ManterDespesasController {
         return DespesaResponseDTO.de(despesa);
     }
 
+    @PostMapping("/{id}/inativar")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    @Transactional
+    public DespesaResponseDTO inativar(@PathVariable UUID id) {
+        Despesa despesa = buscarOuFalhar(id);
+        despesa.inativarDespesa();
+
+        despesaRepository.save(despesa);
+        return DespesaResponseDTO.de(despesa);
+    }
+
     private Despesa buscarOuFalhar(UUID idDespesa) {
         return despesaRepository.findById(idDespesa)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Despesa não encontrada"));
