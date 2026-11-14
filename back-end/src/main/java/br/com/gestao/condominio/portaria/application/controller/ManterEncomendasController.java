@@ -63,12 +63,17 @@ public class ManterEncomendasController {
             @RequestParam(required = false) Instant ate,
             Pageable pageable
     ) {
-        if (de.isAfter(ate)) {
-            throw new RegraDeNegocioException("Não é possivel buscar encomendas anteriores ao termino do intervalo de busca");
-        }
+        if (de != null) {
+            if (de.isAfter(clock.instant())) {
+                throw new RegraDeNegocioException("Não é possivel buscar encomendas anteriores ao momento atual");
+            }
 
-        if (de.isAfter(clock.instant())) {
-            throw new RegraDeNegocioException("Não é possivel buscar encomendas anteriores ao momento atual");
+            if (ate != null) {
+                if (de.isAfter(ate)) {
+                    throw new RegraDeNegocioException("Não é possivel buscar encomendas anteriores ao termino do intervalo de busca");
+                }
+            }
+
         }
 
         Pageable paginacao = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(Sort.Direction.DESC, "dataRecebimento").and(Sort.by(Sort.Direction.DESC, "unidadeDestino")));
