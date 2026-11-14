@@ -77,6 +77,17 @@ describe('Despesas — síndico', () => {
         expect(consulta.get('page')).toBe('0');
     });
 
+    it('não envia à API um mês com ano de 5 dígitos', async () => {
+        await abrirTela('SINDICO');
+        const antes = urlsChamadas().length;
+
+        await agir(() => fireEvent.change(screen.getByLabelText('Mês'), { target: { value: '11111-04' } }));
+
+        const novas = urlsChamadas().slice(antes).filter((u) => u.startsWith('/api/despesas?'));
+        for (const u of novas) expect(new URLSearchParams(u.split('?')[1]).get('mes')).toBeFalsy();
+        expect(screen.getByText(/Informe um ano entre/)).toBeTruthy();
+    });
+
     it('mostra a mensagem da API quando a listagem falha', async () => {
         rotas['GET /api/despesas'] = { status: 403, corpo: { detail: 'Acesso negado' } };
         iniciarSessaoDeTeste('SINDICO');
@@ -114,6 +125,19 @@ describe('Despesas — administrador', () => {
         const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')!;
         expect(JSON.parse(String(post[1]!.body))).toEqual({ detalhes: 'Limpeza da caixa d’água', valor: 1500.5, mesReferencia: '2026-11' });
         expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('não deixa registrar com mês de ano com 5 dígitos', async () => {
+        await abrirTela('ADMINISTRADOR');
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: /Nova despesa/ })));
+        const dialogo = await screen.findByRole('dialog');
+
+        await agir(() => {
+            fireEvent.change(within(dialogo).getByLabelText('Detalhes da despesa'), { target: { value: 'Conta de água' } });
+            fireEvent.change(within(dialogo).getByLabelText('Valor (R$)'), { target: { value: '100' } });
+            fireEvent.change(within(dialogo).getByLabelText('Mês de referência'), { target: { value: '11111-04' } });
+        });
+        expect((within(dialogo).getByRole('button', { name: 'Registrar despesa' }) as HTMLButtonElement).disabled).toBe(true);
     });
 
     it('não deixa registrar com valor zero ou campos vazios', async () => {

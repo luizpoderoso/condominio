@@ -10,7 +10,7 @@ import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Paginacao } from "@/components/ui/paginacao";
 import { Textarea } from "@/components/ui/textarea";
-import { formatarMes, mesAtual } from "@/lib/datas";
+import { ANO_MAXIMO, ANO_MINIMO, MES_MAXIMO, MES_MINIMO, formatarMes, mesAtual, mesValido } from "@/lib/datas";
 import { formatarMoeda } from "@/lib/moeda";
 import { mensagemDeErro as mensagem } from "@/services/api";
 import type { Pagina } from "@/services/comunicacao/tipos";
@@ -54,7 +54,7 @@ export default function ManterDespesasPage() {
   const carregar = useCallback(async () => {
     try {
       setErroLista("");
-      setPagina(await listarDespesas({ status: filtros.status, mes: filtros.mes, page: numeroPagina, size: TAMANHO_PAGINA }));
+      setPagina(await listarDespesas({ status: filtros.status, mes: mesValido(filtros.mes) ? filtros.mes : "", page: numeroPagina, size: TAMANHO_PAGINA }));
     } catch (e) {
       setPagina(null);
       setErroLista(mensagem(e));
@@ -118,8 +118,10 @@ export default function ManterDespesasPage() {
     }
   }
 
-  const podeSalvar = formulario.detalhes.trim() !== "" && Number(formulario.valor) > 0 && formulario.mes !== "" && !enviando;
+  const podeSalvar = formulario.detalhes.trim() !== "" && Number(formulario.valor) > 0 && mesValido(formulario.mes) && !enviando;
   const despesas = pagina?.content ?? [];
+  const filtroMesInvalido = filtros.mes !== "" && !mesValido(filtros.mes);
+  const formularioMesInvalido = formulario.mes !== "" && !mesValido(formulario.mes);
 
   return (
     <div className="space-y-6">
@@ -136,7 +138,8 @@ export default function ManterDespesasPage() {
         <span className="flex items-center gap-2 pb-2 text-sm text-muted-foreground"><Filter size={16} />Filtros</span>
         <div className="space-y-1.5">
           <Label htmlFor="filtro-mes" className="text-xs text-muted-foreground">Mês</Label>
-          <Input id="filtro-mes" type="month" className="w-44" value={filtros.mes} onChange={(e) => alterarFiltro({ mes: e.target.value })} />
+          <Input id="filtro-mes" type="month" className="w-44" min={MES_MINIMO} max={MES_MAXIMO} aria-invalid={filtroMesInvalido} value={filtros.mes} onChange={(e) => alterarFiltro({ mes: e.target.value })} />
+          {filtroMesInvalido && <p role="alert" className="text-xs text-destructive">Informe um ano entre {ANO_MINIMO} e {ANO_MAXIMO}.</p>}
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="filtro-status" className="text-xs text-muted-foreground">Status</Label>
@@ -201,7 +204,8 @@ export default function ManterDespesasPage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="mes-despesa">Mês de referência</Label>
-                <Input id="mes-despesa" type="month" value={formulario.mes} onChange={(e) => setFormulario({ ...formulario, mes: e.target.value })} />
+                <Input id="mes-despesa" type="month" min={MES_MINIMO} max={MES_MAXIMO} aria-invalid={formularioMesInvalido} value={formulario.mes} onChange={(e) => setFormulario({ ...formulario, mes: e.target.value })} />
+                {formularioMesInvalido && <p role="alert" className="text-xs text-destructive">Informe um ano entre {ANO_MINIMO} e {ANO_MAXIMO}.</p>}
               </div>
             </div>
             {erroFormulario && <p role="alert" className="text-sm text-destructive">{erroFormulario}</p>}

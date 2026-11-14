@@ -60,3 +60,15 @@ export function formatarMes(mes: string): string {
     const [ano, numero] = mes.split('-').map(Number);
     return new Date(ano, numero - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
 }
+
+/** Faixa de anos aceita nos campos de mês (evita anos de 5+ dígitos digitados por engano). */
+export const ANO_MINIMO = 2000;
+export const ANO_MAXIMO = 2100;
+export const MES_MINIMO = `${ANO_MINIMO}-01`;
+export const MES_MAXIMO = `${ANO_MAXIMO}-12`;
+
+/** `true` se for `AAAA-MM` com ano de 4 dígitos dentro da faixa aceita. */
+export function mesValido(mes: string): boolean {
+    const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(mes);
+    return m !== null && Number(m[1]) >= ANO_MINIMO && Number(m[1]) <= ANO_MAXIMO;
+}
