@@ -17,4 +17,6 @@ public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
 
     @EntityGraph(attributePaths = {"papeis"})
     Integer countByPapeisPapelAndStatus(Papel papel, StatusUsuario status);
+
+    boolean existsByEmailOrCpf(String email, String cpf);
 }
