@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 public record UsuarioDTO(UUID id,
+                         String status,
                          String nomeCompleto,
                          String email,
                          String cpf,
@@ -18,6 +19,7 @@ public record UsuarioDTO(UUID id,
     public static UsuarioDTO de(Usuario usuario) {
         return new UsuarioDTO(
                 usuario.getId(),
+                usuario.getStatus().toString(),
                 usuario.getNomeCompleto(),
                 usuario.getEmail(),
                 usuario.getCpf(),
@@ -29,6 +31,7 @@ public record UsuarioDTO(UUID id,
     public static UsuarioDTO de(Usuario usuario, List<PapelUsuario> papeis) {
         return new UsuarioDTO(
                 usuario.getId(),
+                usuario.getStatus().toString(),
                 usuario.getNomeCompleto(),
                 usuario.getEmail(),
                 usuario.getCpf(),
