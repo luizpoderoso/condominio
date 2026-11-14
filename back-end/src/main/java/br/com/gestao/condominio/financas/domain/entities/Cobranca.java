@@ -4,7 +4,6 @@ import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UuidGenerator;
 import org.hibernate.type.SqlTypes;
@@ -15,6 +14,7 @@ import br.com.gestao.condominio.financas.domain.enums.StatusCobranca;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.UUID;
 
 @Entity
@@ -23,7 +23,6 @@ import java.util.UUID;
     @UniqueConstraint(name = "uk_cobranca_unidade_mes", columnNames = {"id_unidade", "mes_referencia"})
 })
 @Getter
-@Setter
 @NoArgsConstructor
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class Cobranca {
@@ -58,11 +57,15 @@ public class Cobranca {
     @Column(name = "data_pagamento")
     private LocalDate dataPagamento;
 
-    public void confirmarPagamento() {
-        this.status = StatusCobranca.PAGA;
-        if (this.dataPagamento == null) {
-            this.dataPagamento = LocalDate.now();
-        }
+    /** Emissão (RF41): nasce pendente, com o mês gravado no primeiro dia e sem transação (o gateway a preenche no pagamento). */
+    public static Cobranca emitir(UnidadeHabitacional unidade, BigDecimal valorBase, LocalDate dataVencimento, YearMonth mesReferencia) {
+        Cobranca cobranca = new Cobranca();
+        cobranca.unidade = unidade;
+        cobranca.valorBase = valorBase;
+        cobranca.dataVencimento = dataVencimento;
+        cobranca.mesReferencia = mesReferencia.atDay(1);
+        cobranca.status = StatusCobranca.PENDENTE;
+        return cobranca;
     }
 
     public void confirmarPagamento(LocalDate dataPagamento) {

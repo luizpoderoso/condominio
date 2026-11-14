@@ -13,7 +13,6 @@ import br.com.gestao.condominio.financas.application.dtos.CobrancaResponseDTO;
 import br.com.gestao.condominio.financas.application.dtos.RegistrarCobrancaRequestDTO;
 import br.com.gestao.condominio.financas.application.dtos.ValorBaseCobrancaResponseDTO;
 import br.com.gestao.condominio.financas.domain.entities.Cobranca;
-import br.com.gestao.condominio.financas.domain.enums.StatusCobranca;
 import br.com.gestao.condominio.financas.domain.enums.StatusDespesa;
 import br.com.gestao.condominio.financas.infrastructure.repositories.CobrancaRepository;
 import br.com.gestao.condominio.financas.infrastructure.repositories.DespesaRepository;
@@ -150,15 +149,7 @@ public class ManterCobrancasController {
                     if (cobrancaRepo.existsByUnidadeIdAndMesReferencia(unidade.getId(), competencia)) // Checagem para evitar cobranças duplicadas em um mesmo mês
                         throw new RegraDeNegocioException("Já existe uma cobrança registrada para a unidade " + unidade.getNome() + " neste mês de referência.");
                     
-                    Cobranca cobranca = new Cobranca();
-                    cobranca.setUnidade(unidade);
-                    cobranca.setValorBase(valorBase);
-                    cobranca.setDataVencimento(dto.dataVencimento());
-                    cobranca.setMesReferencia(competencia);
-                    cobranca.setStatus(StatusCobranca.PENDENTE);
-                    cobranca.setIdTransacao(null); // Vem do gateway de pagamento, deve iniciar null
-                    
-                    novasCobrancas.add(cobranca);                    
+                    novasCobrancas.add(Cobranca.emitir(unidade, valorBase, dto.dataVencimento(), dto.mesReferencia()));
                 }
 
                 List<Cobranca> cobrancasSalvas = cobrancaRepo.saveAll(novasCobrancas);

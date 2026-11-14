@@ -43,8 +43,4 @@ public final class CobrancaSpecs {
     public static Specification<Cobranca> vencendoAPartirDe(LocalDate inicio) {
         return (root, query, cb) -> cb.greaterThanOrEqualTo(root.get("dataVencimento"), inicio);
     }
-
-    public static Specification<Cobranca> vencendoAte(LocalDate fim) {
-        return (root, query, cb) -> cb.lessThanOrEqualTo(root.get("dataVencimento"), fim);
-    }
 }
