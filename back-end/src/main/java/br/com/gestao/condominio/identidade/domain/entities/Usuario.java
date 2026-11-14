@@ -81,7 +81,7 @@ public class Usuario {
     private final List<Sessao> sessoes = new ArrayList<>();
 
     @OneToMany(mappedBy = "usuario")
-    private List<VinculoHabitacional> vinculos =  new ArrayList<>();
+    private List<VinculoHabitacional> vinculos = new ArrayList<>();
 
     public void setStatus(StatusUsuario statusNovo) {
         if (status == statusNovo)
@@ -98,6 +98,9 @@ public class Usuario {
     }
 
     public void adicionarPapel(Papel papel) {
+        if (status == StatusUsuario.INATIVO)
+            throw new RegraDeNegocioException("Não é possível gerenciar papéis de um usuário inativo.");
+
         if (papeis.stream().anyMatch(p -> p.getPapel() == papel))
             throw new ConflitoException("O usuário já possui esse papel");
 
@@ -107,6 +110,9 @@ public class Usuario {
     }
 
     public void removerPapel(UUID idPapel) {
+        if (status == StatusUsuario.INATIVO)
+            throw new RegraDeNegocioException("Não é possível gerenciar papéis de um usuário inativo.");
+
         papeis.removeIf(p -> p.getId().equals(idPapel));
     }
 }
