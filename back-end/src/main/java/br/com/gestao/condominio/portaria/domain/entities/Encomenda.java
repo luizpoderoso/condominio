@@ -32,7 +32,7 @@ public class Encomenda {
     @Column(name = "descricao_adicional", length = 255)
     private String descricaoAdicional;
 
-    @OneToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_unidade", nullable = false)
     private UnidadeHabitacional unidadeDestino;
 
