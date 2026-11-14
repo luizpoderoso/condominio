@@ -2,10 +2,14 @@ package br.com.gestao.condominio.identidade.application.controllers;
 
 import br.com.gestao.condominio.core.exception.ConflitoException;
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
+import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
+import br.com.gestao.condominio.core.interfaces.IFinancasIntegrationService;
+import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.identidade.application.dtos.CadastrarUsuarioRequestDTO;
 import br.com.gestao.condominio.identidade.application.dtos.UsuarioDTO;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
+import br.com.gestao.condominio.identidade.infrastructure.repositories.SessaoRepository;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.UsuarioRepository;
 import br.com.gestao.condominio.identidade.infrastructure.specifications.UsuarioSpecifications;
 import jakarta.validation.Valid;
@@ -19,6 +23,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -29,7 +34,10 @@ import java.util.UUID;
 public class ManterUsuariosController {
     private static final Sort ORDEM_LISTAGEM = Sort.by("nomeCompleto");
 
+    private final UsuarioContext usuarioContext;
     private final UsuarioRepository usuarioRepository;
+    private final SessaoRepository sessaoRepository;
+    private final IFinancasIntegrationService financasIntegrationService;
     private final PasswordEncoder encoder;
 
     @PostMapping
@@ -73,5 +81,32 @@ public class ManterUsuariosController {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado"));
 
         return UsuarioDTO.de(usuario, usuario.getPapeis());
+    }
+
+    @DeleteMapping("/{id}")
+    @Transactional
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR')")
+    public void inativarUsuario(@PathVariable UUID id) {
+        Usuario usuario = usuarioRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado"));
+
+        if (usuarioContext.obterUsuarioLogado().id().equals(usuario.getId())) // já lida com o RF10
+            throw new RegraDeNegocioException("O usuário não pode inativar a própria conta por essa rota.");
+
+        // Redundante com Usuario.setStatus, mas evita consultar finanças e revogar sessões à toa
+        if (usuario.getStatus() == StatusUsuario.INATIVO)
+            throw new ConflitoException("Usuário já está inativo");
+
+        boolean possuiPendencias = financasIntegrationService.usuarioPossuiPendenciasFinanceiras(usuario);
+        if (possuiPendencias)
+            throw new RegraDeNegocioException("O usuário não pode ser inativado se possuir pendências financeiras");
+
+        sessaoRepository.revogarSessoesAtivasDoUsuario(usuario.getId(), Instant.now());
+
+        // todo: o usuário deve ser inativado se ele possuir vínculo com alguma unidade habitacional?
+
+        usuario.setStatus(StatusUsuario.INATIVO);
+
+        usuarioRepository.save(usuario);
     }
 }

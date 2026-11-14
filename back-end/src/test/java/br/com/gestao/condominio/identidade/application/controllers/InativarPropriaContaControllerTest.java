@@ -57,10 +57,9 @@ class InativarPropriaContaControllerTest {
         // Simula o retorno do contexto de segurança
         usuarioAutenticado = new UsuarioAutenticado(usuarioId, Papel.MORADOR);
 
-        // Prepara um usuário padrão para os testes
+        // Prepara um usuário padrão para os testes (já nasce ATIVO)
         usuario = new Usuario();
         usuario.setId(usuarioId);
-        usuario.setStatus(StatusUsuario.ATIVO);
     }
 
     @Test

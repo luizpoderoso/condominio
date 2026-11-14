@@ -1,5 +1,6 @@
 package br.com.gestao.condominio.identidade.domain.entities;
 
+import br.com.gestao.condominio.core.exception.ConflitoException;
 import br.com.gestao.condominio.espacos.domain.entities.VinculoHabitacional;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
 import jakarta.persistence.*;
@@ -76,6 +77,9 @@ public class Usuario {
     private List<VinculoHabitacional> vinculos =  new ArrayList<>();
 
     public void setStatus(StatusUsuario statusNovo) {
+        if (status == statusNovo)
+            throw new ConflitoException("Usuário já possui esse status");
+
         if (statusNovo == StatusUsuario.INATIVO) {
             nomeCompleto = "Usuário Anonimizado";
             email = "anonimo@cond.com.br";
