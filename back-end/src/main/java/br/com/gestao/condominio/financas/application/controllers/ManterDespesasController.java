@@ -43,6 +43,13 @@ public class ManterDespesasController {
                 .map(DespesaResponseDTO::de);
     }
 
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('SINDICO','ADMINISTRADOR')")
+    @Transactional(readOnly = true)
+    public DespesaResponseDTO consultar(@PathVariable UUID id) {
+        return DespesaResponseDTO.de(buscarOuFalhar(id));
+    }
+
     @PostMapping
     @PreAuthorize("hasRole('ADMINISTRADOR')")
     @Transactional
