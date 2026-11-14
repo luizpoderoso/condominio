@@ -133,7 +133,7 @@ class ManterVisitantesControllerRegistroTest {
     @Test
     void nomeComMaisDe120CaracteresEInvalido() {
         assertThat(mensagens(new VisitanteRequestDTO("a".repeat(121), CPF)))
-                .containsExactly("O nome deve ter no maximo 120");
+                .containsExactly("O nome deve ter no maximo 120 caracteres");
     }
 
     @Test
