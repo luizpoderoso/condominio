@@ -30,6 +30,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,13 +38,14 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
 @RestController 
-@RequestMapping("/financas/cobrancas")
+@RequestMapping("/cobrancas")
 @RequiredArgsConstructor
 public class ManterCobrancasController {
 
@@ -102,7 +104,7 @@ public class ManterCobrancasController {
     @PreAuthorize("hasRole('ADMINISTRADOR')")
     @Transactional(readOnly = true)
     public ValorBaseCobrancaResponseDTO obterValorBaseCobranca(
-        @RequestParam LocalDate mesReferencia){
+        @RequestParam @DateTimeFormat(pattern = "yyyy-MM") YearMonth mesReferencia){
 
         int quantidadeUnidades = espacoIntegrationService.contarUnidadesAtivasEOcupadas(StatusAtividade.ATIVO, StatusUsuario.ATIVO);
         if (quantidadeUnidades == 0)
@@ -112,7 +114,7 @@ public class ManterCobrancasController {
         BigDecimal totalDespesas = somarDespesasAtivasDoMes(mesReferencia);
         BigDecimal valorBase = calcularValorBase(totalDespesas, quantidadeUnidades);
         
-        return new ValorBaseCobrancaResponseDTO(totalDespesas, quantidadeUnidades, valorBase); // retornar mês de referência?
+        return new ValorBaseCobrancaResponseDTO(mesReferencia, totalDespesas, quantidadeUnidades, valorBase);
     }
 
         /**
@@ -144,7 +146,7 @@ public class ManterCobrancasController {
                 List<Cobranca> novasCobrancas = new ArrayList<>();
                 for (UnidadeHabitacional unidade : unidades)
                 {
-                    LocalDate competencia = dto.mesReferencia().withDayOfMonth(1); // Altera o dia para o primeiro dia do mês
+                    LocalDate competencia = dto.mesReferencia().atDay(1); // O mês é gravado no primeiro dia
                     if (cobrancaRepo.existsByUnidadeIdAndMesReferencia(unidade.getId(), competencia)) // Checagem para evitar cobranças duplicadas em um mesmo mês
                         throw new RegraDeNegocioException("Já existe uma cobrança registrada para a unidade " + unidade.getNome() + " neste mês de referência.");
                     
@@ -166,7 +168,7 @@ public class ManterCobrancasController {
         /**
          * Soma das despesas ativas do mês de referência. Sem despesas não há o que ratear, então a operação é recusada.
          */
-        private BigDecimal somarDespesasAtivasDoMes(LocalDate mesReferencia)
+        private BigDecimal somarDespesasAtivasDoMes(YearMonth mesReferencia)
         {
             BigDecimal total = despesaRepo.somarDespesasPorStatusEAnoEMes(
                 StatusDespesa.ATIVA, mesReferencia.getYear(), mesReferencia.getMonthValue());
@@ -179,6 +181,7 @@ public class ManterCobrancasController {
 
         /**
          * Divide o número total de despesas pelo número de unidades ativas para obter o valor base.
+         * O resultado é arredondado em 2 casas, então a soma das cobranças pode diferir do total em alguns centavos.
          * Se não houverem unidades habitacionais ativas, retorna 0.00
         */
         private BigDecimal calcularValorBase(BigDecimal totalDespesas, int quantidadeUnidades)

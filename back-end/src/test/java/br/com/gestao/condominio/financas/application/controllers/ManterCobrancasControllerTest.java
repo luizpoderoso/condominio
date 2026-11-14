@@ -41,6 +41,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Set;
@@ -62,7 +63,7 @@ class ManterCobrancasControllerTest {
 
     // Hoje (no fuso do condomínio) é 2026-11-10
     private static final Clock RELOGIO = Clock.fixed(Instant.parse("2026-11-10T15:00:00Z"), ZoneId.of("America/Fortaleza"));
-    private static final LocalDate MES = LocalDate.of(2026, 11, 15);   // vira 2026-11-01
+    private static final YearMonth MES = YearMonth.of(2026, 11);
     private static final LocalDate VENCIMENTO = LocalDate.of(2026, 11, 25);
     private static final CobrancaFiltroDTO SEM_FILTRO = new CobrancaFiltroDTO(null, null, null, null, null);
 
@@ -174,6 +175,7 @@ class ManterCobrancasControllerTest {
 
         ValorBaseCobrancaResponseDTO valor = controller.obterValorBaseCobranca(MES);
 
+        assertThat(valor.mesReferencia()).isEqualTo(MES);
         assertThat(valor.totalDespesas()).isEqualByComparingTo("1000.00");
         assertThat(valor.quantidadeUnidades()).isEqualTo(4);
         assertThat(valor.valorBase()).isEqualByComparingTo("250.00");
@@ -236,7 +238,7 @@ class ManterCobrancasControllerTest {
     @Test
     void soAdministradorEmiteECalculaEPorteiroNaoConsulta() throws NoSuchMethodException {
         Method listar = ManterCobrancasController.class.getMethod("listarCobrancas", CobrancaFiltroDTO.class, Pageable.class);
-        Method valorBase = ManterCobrancasController.class.getMethod("obterValorBaseCobranca", LocalDate.class);
+        Method valorBase = ManterCobrancasController.class.getMethod("obterValorBaseCobranca", YearMonth.class);
         Method registrar = ManterCobrancasController.class.getMethod("registrarCobrancas", RegistrarCobrancaRequestDTO.class);
 
         assertThat(regraDe(listar)).contains("MORADOR", "SINDICO", "ADMINISTRADOR").doesNotContain("PORTEIRO");

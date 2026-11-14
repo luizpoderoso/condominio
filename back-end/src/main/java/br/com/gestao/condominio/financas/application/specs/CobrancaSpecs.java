@@ -6,6 +6,7 @@ import br.com.gestao.condominio.financas.domain.enums.StatusCobranca;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.Collection;
 import java.util.UUID;
 
@@ -34,8 +35,9 @@ public final class CobrancaSpecs {
         return (root, query, cb) -> cb.equal(root.get("unidade").get("statusInadimplencia"), statusInadimplencia);
     }
 
-    public static Specification<Cobranca> doMesReferencia(LocalDate mesReferencia) {
-        return (root, query, cb) -> cb.equal(root.get("mesReferencia"), mesReferencia);
+    public static Specification<Cobranca> doMesReferencia(YearMonth mesReferencia) {
+        // O mês de referência é sempre gravado no primeiro dia
+        return (root, query, cb) -> cb.equal(root.get("mesReferencia"), mesReferencia.atDay(1));
     }
 
     public static Specification<Cobranca> vencendoAPartirDe(LocalDate inicio) {
