@@ -82,7 +82,9 @@ class CadastrarUsuarioRequestDTOTest {
     @ParameterizedTest
     @ValueSource(strings = {"1234567890", "123456789012"})
     void cpfDevePossuirExatamente11Caracteres(String cpf) {
-        assertThat(validar(NOME, EMAIL, cpf, NASCIMENTO, SENHA)).hasSize(1);
+        assertThat(validar(NOME, EMAIL, cpf, NASCIMENTO, SENHA))
+                .extracting(ConstraintViolation::getMessage)
+                .contains("O CPF deve possuir exatamente 11 caracteres.");
     }
 
     // ---------- Data de nascimento ----------
