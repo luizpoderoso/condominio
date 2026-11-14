@@ -12,7 +12,7 @@ public record EncomendaRequestDTO(
 
         PorteEncomenda porte,
 
-        @Size(max = 255)
+        @Size(max = 255, message = "A descrição deve ter no maximo 255 caracteres")
         String descricaoAdicional
 ) {
 }
