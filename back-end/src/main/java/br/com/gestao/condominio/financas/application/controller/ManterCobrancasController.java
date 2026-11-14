@@ -106,8 +106,7 @@ public class ManterCobrancasController {
         {
             throw new RegraDeNegocioException("Não existem unidades habitacionais ativas e ocupadas para o cálculo da cota.");
         }
-        BigDecimal totalDespesas = despesaRepo.somarDespesasPorStatusEAnoEMes(
-            StatusDespesa.ATIVA, mesReferencia.getYear(), mesReferencia.getMonthValue());
+        BigDecimal totalDespesas = somarDespesasAtivasDoMes(mesReferencia);
         BigDecimal valorBase = calcularValorBase(totalDespesas, quantidadeUnidades);
         
         return new ValorBaseCobrancaResponseDTO(totalDespesas, quantidadeUnidades, valorBase); // retornar mês de referência?
@@ -125,18 +124,19 @@ public class ManterCobrancasController {
             {
                 //Validação do DTO pela anotação @Valid
 
+                if (dto.dataVencimento().isBefore(LocalDate.now(clock)))
+                {
+                    throw new RegraDeNegocioException("A data de vencimento não pode ser anterior à data de hoje.");
+                }
+
                 List<UnidadeHabitacional> unidades = espacoIntegrationService.buscarUnidadesAtivasEOcupadas(StatusAtividade.ATIVO, StatusUsuario.ATIVO);
                 if (unidades.isEmpty())
                 {
                     throw new RegraDeNegocioException("Não existem unidades habitacionais ativas e ocupadas para a geração de cobranças no momento.");
                 }
 
-                BigDecimal valorBase = dto.valorBase();
-                if (valorBase == null)
-                {
-                    BigDecimal totalDespesas = despesaRepo.somarDespesasPorStatusEAnoEMes(StatusDespesa.ATIVA, dto.mesReferencia().getYear(), dto.mesReferencia().getMonthValue());
-                    valorBase = calcularValorBase(totalDespesas, unidades.size());
-                }
+                // O valor é sempre calculado pelo sistema: despesas ativas do mês ÷ unidades ativas e ocupadas (RF40)
+                BigDecimal valorBase = calcularValorBase(somarDespesasAtivasDoMes(dto.mesReferencia()), unidades.size());
 
                 List<Cobranca> novasCobrancas = new ArrayList<>();
                 for (UnidadeHabitacional unidade : unidades)
@@ -159,6 +159,20 @@ public class ManterCobrancasController {
                 List<Cobranca> cobrancasSalvas = cobrancaRepo.saveAll(novasCobrancas);
                 return cobrancasSalvas.stream().map(CobrancaResponseDTO::de).toList();
             }
+
+        /**
+         * Soma das despesas ativas do mês de referência. Sem despesas não há o que ratear, então a operação é recusada.
+         */
+        private BigDecimal somarDespesasAtivasDoMes(LocalDate mesReferencia)
+        {
+            BigDecimal total = despesaRepo.somarDespesasPorStatusEAnoEMes(
+                StatusDespesa.ATIVA, mesReferencia.getYear(), mesReferencia.getMonthValue());
+            if (total.signum() == 0)
+            {
+                throw new RegraDeNegocioException("Não existem despesas ativas no mês de referência informado.");
+            }
+            return total;
+        }
 
         /**
          * Divide o número total de despesas pelo número de unidades ativas para obter o valor base.
