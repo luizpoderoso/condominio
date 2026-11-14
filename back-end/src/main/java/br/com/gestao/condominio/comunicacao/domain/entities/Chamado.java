@@ -49,6 +49,16 @@ public class Chamado {
     @Getter(AccessLevel.NONE)
     private List<HistoricoDeChamado> historico = new ArrayList<>();
 
+    public static Chamado abrir(UnidadeHabitacional unidade, String titulo, String descricao, Instant agora) {
+        Chamado chamado = new Chamado();
+        chamado.unidade = unidade;
+        chamado.titulo = titulo;
+        chamado.descricao = descricao;
+        chamado.dataAbertura = agora;
+        chamado.status = StatusChamado.ABERTO;
+        return chamado;
+    }
+
     public List<HistoricoDeChamado> getHistorico() {
         return Collections.unmodifiableList(historico);
     }

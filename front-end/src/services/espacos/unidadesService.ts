@@ -30,7 +30,7 @@ export function ativarUnidade(id: string): Promise<UnidadeHabitacionalDetalhe> {
     });
 }
 
-/** POST /espacos/unidades/{id}/inativacao — soft delete: reservas e vínculos são preservados. */
+/** POST /espacos/unidades/{id}/inativacao — soft delete; 409 se houver reservas ativas de hoje em diante. */
 export function inativarUnidade(id: string): Promise<UnidadeHabitacionalDetalhe> {
     return apiRequest(`/espacos/unidades/${encodeURIComponent(id)}/inativacao`, {
         method: 'POST',
