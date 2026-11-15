@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { Ban, CircleCheck, Filter, KeyRound, Pencil, Plus, Search, TriangleAlert } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Ban, CircleCheck, Filter, KeyRound, Pencil, Plus, Search, TriangleAlert, X } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -12,8 +12,9 @@ import { mascararCpf } from "@/lib/cpf";
 import { formatarDataNumerica } from "@/lib/datas";
 import { iniciais } from "@/lib/utils";
 import { mensagemDeErro as mensagem } from "@/services/api";
+import { adicionarPapel, PAPEIS_GERENCIAVEIS, removerPapel } from "@/services/identidade/papeisService";
 import { atualizarUsuario, buscarUsuario, cadastrarUsuario, inativarUsuario, listarUsuarios } from "@/services/identidade/usuariosService";
-import { ROTULO_PERFIL, type AtualizarUsuarioRequest, type CadastrarUsuarioRequest, type StatusUsuario, type Usuario } from "@/services/identidade/tipos";
+import { ROTULO_PERFIL, type AtualizarUsuarioRequest, type CadastrarUsuarioRequest, type PapelUsuario, type Perfil, type StatusUsuario, type Usuario } from "@/services/identidade/tipos";
 import { FormularioUsuario } from "./FormularioUsuario";
 
 /** Edição em andamento e de onde ela foi aberta (para voltar ao mesmo lugar depois de salvar). */
@@ -39,10 +40,12 @@ function AvisoSucesso({ aviso }: { aviso: Aviso }) {
 }
 
 /**
- * UC — Manter Usuários (cadastro, listagem, detalhes, edição e inativação).
+ * UC — Manter Usuários (cadastro, listagem, detalhes, edição e inativação) e Gerenciar Papel do Usuário.
  * Porteiro, Síndico e Administrador cadastram e consultam usuários; só o Administrador edita e inativa.
  * O usuário logado não edita nem inativa a própria conta por aqui (RF10 — isso é feito em Minha conta),
  * e usuários inativos não podem ser editados.
+ * Nos detalhes, cada perfil adiciona e remove só os papéis da sua alçada (PAPEIS_GERENCIAVEIS);
+ * papéis de usuários inativos não podem ser alterados.
  */
 export default function ManterUsuariosPage() {
   const { sessao, perfilAtivo } = useAuth();
@@ -64,6 +67,11 @@ export default function ManterUsuariosPage() {
   const [erroDetalhe, setErroDetalhe] = useState("");
   const [sucessoDetalhe, setSucessoDetalhe] = useState<Aviso | null>(null);
 
+  const [novoPapel, setNovoPapel] = useState<Perfil | "">("");
+  const [removendoPapel, setRemovendoPapel] = useState<PapelUsuario | null>(null);
+  const [erroPapel, setErroPapel] = useState("");
+  const [enviandoPapel, setEnviandoPapel] = useState(false);
+
   const [inativando, setInativando] = useState<Usuario | null>(null);
   const [erroInativacao, setErroInativacao] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -83,12 +91,16 @@ export default function ManterUsuariosPage() {
     setSucesso({ titulo: "Usuário cadastrado", texto: `Usuário ${usuario.nomeCompleto} cadastrado.` });
     setLembreteSenha(true);
     setRecarga((n) => n + 1);
+    void abrirDetalhe(usuario.id); // segue direto para os detalhes, para atribuir os papéis
   }
 
   async function abrirDetalhe(id: string) {
     setDetalhe(null);
     setErroDetalhe("");
     setSucessoDetalhe(null);
+    setNovoPapel("");
+    setRemovendoPapel(null);
+    setErroPapel("");
     setDetalhando(true);
     try {
       setDetalhe(await buscarUsuario(id));
@@ -97,11 +109,47 @@ export default function ManterUsuariosPage() {
     }
   }
 
+  const papeisGerenciaveis = perfilAtivo ? PAPEIS_GERENCIAVEIS[perfilAtivo] : [];
+  const podeGerenciarPapel = (u: Usuario, papel: Perfil) => u.status === "ATIVO" && papeisGerenciaveis.includes(papel);
+
+  /** Executa uma alteração de papel e recarrega os detalhes (as rotas de papel não devolvem o usuário). */
+  async function alterarPapel(operacao: () => Promise<void>) {
+    if (!detalhe) return;
+    setErroPapel("");
+    setSucessoDetalhe(null);
+    setEnviandoPapel(true);
+    try {
+      await operacao();
+      setDetalhe(await buscarUsuario(detalhe.id));
+      setNovoPapel("");
+      setRemovendoPapel(null);
+    } catch (e) {
+      setErroPapel(mensagem(e));
+    } finally {
+      setEnviandoPapel(false);
+    }
+  }
+
+  function confirmarAdicaoPapel(evento: FormEvent) {
+    evento.preventDefault();
+    if (!detalhe || !novoPapel) return;
+    const papel = novoPapel;
+    void alterarPapel(() => adicionarPapel(detalhe.id, papel));
+  }
+
+  function confirmarRemocaoPapel() {
+    if (!removendoPapel) return;
+    const { id } = removendoPapel;
+    void alterarPapel(() => removerPapel(id));
+  }
+
   /** Só o Administrador edita e inativa; nunca a própria conta por aqui, nem quem já está inativo. */
   const podeAdministrarUsuario = (u: Usuario) => ehAdministrador && u.status === "ATIVO" && u.id !== idLogado;
 
   function abrirEdicao(usuario: Usuario, origem: Edicao["origem"]) {
     setDetalhando(false); // o formulário substitui os detalhes enquanto estiver aberto
+    setRemovendoPapel(null); // não deixa uma confirmação de remoção pendente para quando voltar
+    setErroPapel("");
     setEditando({ usuario, origem });
   }
 
@@ -148,6 +196,11 @@ export default function ManterUsuariosPage() {
       setEnviando(false);
     }
   }
+
+  /** Papéis da alçada do perfil que o usuário detalhado (ativo) ainda não possui. */
+  const papeisDisponiveis = detalhe?.status === "ATIVO"
+    ? papeisGerenciaveis.filter((papel) => !detalhe.papeis?.some((p) => p.papel === papel))
+    : [];
 
   return (
     <div className="space-y-6">
@@ -257,12 +310,7 @@ export default function ManterUsuariosPage() {
       <Dialog open={cadastrando} onOpenChange={setCadastrando}>
         <DialogContent className="max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
           <DialogTitle>Novo usuário</DialogTitle>
-          <DialogDescription>O usuário é cadastrado como ativo. E-mail e CPF não podem se repetir.</DialogDescription>
-          <Alert variant="warning">
-            <TriangleAlert className="size-4" />
-            <AlertTitle>Usuário sem papéis</AlertTitle>
-            <AlertDescription>O usuário será criado sem papéis e ainda não conseguirá entrar no sistema até que algum papel seja atribuído.</AlertDescription>
-          </Alert>
+          <DialogDescription>O usuário é cadastrado como ativo. E-mail e CPF não podem se repetir. Em seguida, você poderá atribuir os papéis dele.</DialogDescription>
           {cadastrando && <FormularioUsuario modo="criacao" aoEnviar={cadastrar} aoCancelar={() => setCadastrando(false)} />}
         </DialogContent>
       </Dialog>
@@ -305,17 +353,68 @@ export default function ManterUsuariosPage() {
                   <dd>{formatarDataNumerica(detalhe.dataNascimento)}</dd>
                 </div>
               </dl>
-              <div>
-                <h3 className="mb-2 text-xs font-medium text-muted-foreground">Papéis</h3>
+              {detalhe.status === "ATIVO" && !detalhe.papeis?.length && (
+                <Alert variant="warning">
+                  <TriangleAlert className="size-4" />
+                  <AlertTitle>Usuário sem papéis</AlertTitle>
+                  <AlertDescription>Este usuário ainda não conseguirá entrar no sistema até que algum papel seja atribuído.</AlertDescription>
+                </Alert>
+              )}
+              <div className="space-y-3">
+                <h3 className="text-xs font-medium text-muted-foreground">Papéis</h3>
                 {detalhe.papeis && detalhe.papeis.length > 0 ? (
                   <ul className="flex flex-wrap gap-2" aria-label="Papéis do usuário">
-                    {detalhe.papeis.map((p) => (
-                      <li key={p.id}><Badge variant="muted">{ROTULO_PERFIL[p.papel] ?? p.papel}</Badge></li>
-                    ))}
+                    {detalhe.papeis.map((p) => {
+                      const rotulo = ROTULO_PERFIL[p.papel] ?? p.papel;
+                      return (
+                        <li key={p.id}>
+                          <Badge variant="muted" className={podeGerenciarPapel(detalhe, p.papel) ? "pr-1" : undefined}>
+                            {rotulo}
+                            {podeGerenciarPapel(detalhe, p.papel) && (
+                              <button type="button" className="rounded p-0.5 hover:bg-background hover:text-destructive disabled:opacity-50"
+                                aria-label={`Remover papel ${rotulo}`} disabled={enviandoPapel}
+                                onClick={() => { setErroPapel(""); setRemovendoPapel(p); }}>
+                                <X />
+                              </button>
+                            )}
+                          </Badge>
+                        </li>
+                      );
+                    })}
                   </ul>
                 ) : (
                   <p className="text-sm text-muted-foreground">Nenhum papel atribuído.</p>
                 )}
+
+                {removendoPapel && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/50 p-3 text-sm">
+                    <span>Remover o papel <strong>{ROTULO_PERFIL[removendoPapel.papel]}</strong> de {detalhe.nomeCompleto}?</span>
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm" onClick={() => setRemovendoPapel(null)} disabled={enviandoPapel}>Não</Button>
+                      <Button variant="destructive" size="sm" onClick={confirmarRemocaoPapel} disabled={enviandoPapel}>
+                        {enviandoPapel ? "Removendo…" : "Sim, remover"}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {papeisDisponiveis.length > 0 && (
+                  <form onSubmit={confirmarAdicaoPapel} className="flex flex-wrap items-end gap-2">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="novo-papel" className="text-xs text-muted-foreground">Adicionar papel</Label>
+                      <NativeSelect id="novo-papel" className="w-44" value={novoPapel}
+                        onChange={(e) => setNovoPapel(e.target.value as Perfil | "")}>
+                        <option value="">Selecione…</option>
+                        {papeisDisponiveis.map((papel) => <option key={papel} value={papel}>{ROTULO_PERFIL[papel]}</option>)}
+                      </NativeSelect>
+                    </div>
+                    <Button type="submit" variant="outline" disabled={!novoPapel || enviandoPapel}>
+                      <Plus />{enviandoPapel && !removendoPapel ? "Adicionando…" : "Adicionar"}
+                    </Button>
+                  </form>
+                )}
+
+                {erroPapel && <p role="alert" className="text-sm text-destructive">{erroPapel}</p>}
               </div>
             </div>
           )}

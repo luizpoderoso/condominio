@@ -33,6 +33,9 @@ beforeEach(() => {
         'GET /api/usuarios/u3': { status: 200, corpo: { ...ana, papeis: [] } },
         'POST /api/usuarios': { status: 201, corpo: usuario('u4', 'Carlos Dias') },
         'PATCH /api/usuarios/u2': { status: 200, corpo: { ...joao, nomeCompleto: 'João Pedro Lima' } },
+        'GET /api/usuarios/u4': { status: 200, corpo: usuario('u4', 'Carlos Dias', { papeis: [] }) },
+        'POST /api/papeis': { status: 200 },
+        'DELETE /api/papeis/p1': { status: 200 },
     };
     fetchMock = simularApi(rotas);
 });
@@ -108,13 +111,12 @@ async function preencherCadastro(valores: Partial<Record<string, string>> = {}) 
 const botaoCadastrar = () => screen.getByRole('button', { name: 'Cadastrar' }) as HTMLButtonElement;
 
 describe('Cadastrar usuário', () => {
-    it('porteiro cadastra um usuário e vê o lembrete da senha', async () => {
+    it('porteiro cadastra um usuário, vê o lembrete da senha e segue para os detalhes', async () => {
         iniciarSessaoDeTeste('PORTEIRO');
         renderizarApp('/usuarios');
         await lista();
 
         await agir(() => fireEvent.click(screen.getByRole('button', { name: /Novo usuário/ })));
-        expect(screen.getByText(/será criado sem papéis/)).toBeTruthy();
         expect(botaoCadastrar().disabled).toBe(true);
 
         await preencherCadastro();
@@ -131,7 +133,11 @@ describe('Cadastrar usuário', () => {
         });
         expect(await screen.findByText('Usuário Carlos Dias cadastrado.')).toBeTruthy();
         expect(screen.getByText('Lembre-se de repassar a senha')).toBeTruthy();
-        expect(screen.queryByRole('dialog')).toBeNull();
+
+        const dialogo = screen.getByRole('dialog');
+        expect(within(dialogo).getByText('Carlos Dias')).toBeTruthy();
+        expect(within(dialogo).getByText('Usuário sem papéis')).toBeTruthy();
+        expect(within(dialogo).getByLabelText('Adicionar papel')).toBeTruthy();
     });
 
     it('não deixa cadastrar com senhas diferentes', async () => {
@@ -392,5 +398,106 @@ describe('Editar usuário', () => {
         expect(corpoDoPatch()).toEqual({ cpf: '98765432100' });
         expect(within(screen.getByRole('dialog')).getByRole('alert').textContent).toBe('Já existe um usuário com esse CPF.');
         expect(botaoSalvar().disabled).toBe(false); // pode corrigir e tentar de novo
+    });
+});
+
+/** Abre os detalhes de um usuário da listagem e devolve o diálogo. */
+async function abrirDetalhes(nome: string) {
+    await lista();
+    await agir(() => fireEvent.click(screen.getByRole('button', { name: `Ver detalhes de ${nome}` })));
+    return screen.getByRole('dialog');
+}
+
+const opcoes = (select: HTMLElement) =>
+    within(select).getAllByRole('option').map((o) => (o as HTMLOptionElement).value).filter(Boolean);
+
+describe('Gerenciar papéis do usuário', () => {
+    it('porteiro só gerencia o papel de Morador', async () => {
+        rotas['GET /api/usuarios/u2'] = { status: 200, corpo: { ...joao, papeis: [{ id: 'p2', papel: 'SINDICO' }] } };
+        iniciarSessaoDeTeste('PORTEIRO');
+        renderizarApp('/usuarios');
+
+        const dialogo = await abrirDetalhes('João Lima');
+
+        expect(opcoes(within(dialogo).getByLabelText('Adicionar papel'))).toEqual(['MORADOR']);
+        expect(within(dialogo).queryByRole('button', { name: 'Remover papel Síndico' })).toBeNull();
+    });
+
+    it('síndico gerencia Morador e Porteiro, mas não Síndico', async () => {
+        iniciarSessaoDeTeste('SINDICO');
+        renderizarApp('/usuarios');
+
+        const dialogo = await abrirDetalhes('João Lima'); // já é Morador e Síndico
+
+        expect(opcoes(within(dialogo).getByLabelText('Adicionar papel'))).toEqual(['PORTEIRO']);
+        expect(within(dialogo).getByRole('button', { name: 'Remover papel Morador' })).toBeTruthy();
+        expect(within(dialogo).queryByRole('button', { name: 'Remover papel Síndico' })).toBeNull();
+    });
+
+    it('administrador adiciona um papel e vê os papéis atualizados', async () => {
+        iniciarSessaoDeTeste('ADMINISTRADOR');
+        renderizarApp('/usuarios');
+        const dialogo = await abrirDetalhes('João Lima');
+
+        expect(opcoes(within(dialogo).getByLabelText('Adicionar papel'))).toEqual(['PORTEIRO', 'ADMINISTRADOR']);
+        rotas['GET /api/usuarios/u2'] = {
+            status: 200,
+            corpo: { ...joao, papeis: [{ id: 'p1', papel: 'MORADOR' }, { id: 'p2', papel: 'SINDICO' }, { id: 'p4', papel: 'PORTEIRO' }] },
+        };
+        await agir(() => fireEvent.change(within(dialogo).getByLabelText('Adicionar papel'), { target: { value: 'PORTEIRO' } }));
+        await agir(() => fireEvent.click(within(dialogo).getByRole('button', { name: /Adicionar$/ })));
+
+        const chamada = fetchMock.mock.calls.find(([url, init]) => url === '/api/papeis' && init?.method === 'POST')!;
+        expect(JSON.parse(String(chamada[1]!.body))).toEqual({ idUsuario: 'u2', papel: 'PORTEIRO' });
+        const papeis = within(within(dialogo).getByRole('list', { name: 'Papéis do usuário' })).getAllByRole('listitem');
+        expect(papeis.map((p) => p.textContent)).toEqual(['Morador', 'Síndico', 'Porteiro']);
+    });
+
+    it('pede confirmação antes de remover um papel', async () => {
+        iniciarSessaoDeTeste('ADMINISTRADOR');
+        renderizarApp('/usuarios');
+        const dialogo = await abrirDetalhes('João Lima');
+        const removeu = () => fetchMock.mock.calls.some(([url, init]) => url === '/api/papeis/p1' && init?.method === 'DELETE');
+
+        await agir(() => fireEvent.click(within(dialogo).getByRole('button', { name: 'Remover papel Morador' })));
+        expect(within(dialogo).getByText(/Remover o papel/)).toBeTruthy();
+        await agir(() => fireEvent.click(within(dialogo).getByRole('button', { name: 'Não' })));
+        expect(within(dialogo).queryByText(/Remover o papel/)).toBeNull();
+        expect(removeu()).toBe(false);
+
+        rotas['GET /api/usuarios/u2'] = { status: 200, corpo: { ...joao, papeis: [{ id: 'p2', papel: 'SINDICO' }] } };
+        await agir(() => fireEvent.click(within(dialogo).getByRole('button', { name: 'Remover papel Morador' })));
+        await agir(() => fireEvent.click(within(dialogo).getByRole('button', { name: 'Sim, remover' })));
+
+        expect(removeu()).toBe(true);
+        const papeis = within(within(dialogo).getByRole('list', { name: 'Papéis do usuário' })).getAllByRole('listitem');
+        expect(papeis.map((p) => p.textContent)).toEqual(['Síndico']);
+    });
+
+    it('mostra o erro do servidor ao remover o papel do único Administrador (RF11)', async () => {
+        rotas['DELETE /api/papeis/p3'] = {
+            status: 422,
+            corpo: { detail: 'Não é possível desvincular o papel de Administrador do único Administrador ativo no sistema.' },
+        };
+        iniciarSessaoDeTeste('ADMINISTRADOR');
+        renderizarApp('/usuarios');
+        const dialogo = await abrirDetalhes('Maria Souza'); // o próprio usuário também pode gerenciar os papéis
+
+        await agir(() => fireEvent.click(within(dialogo).getByRole('button', { name: 'Remover papel Administrador' })));
+        await agir(() => fireEvent.click(within(dialogo).getByRole('button', { name: 'Sim, remover' })));
+
+        expect(within(dialogo).getByRole('alert').textContent).toContain('único Administrador ativo');
+    });
+
+    it('não permite alterar os papéis de um usuário inativo', async () => {
+        rotas['GET /api/usuarios/u3'] = { status: 200, corpo: { ...ana, papeis: [{ id: 'p5', papel: 'MORADOR' }] } };
+        iniciarSessaoDeTeste('ADMINISTRADOR');
+        renderizarApp('/usuarios');
+
+        const dialogo = await abrirDetalhes('Ana Reis');
+
+        expect(within(dialogo).getByText('Morador')).toBeTruthy();
+        expect(within(dialogo).queryByRole('button', { name: /Remover papel/ })).toBeNull();
+        expect(within(dialogo).queryByLabelText('Adicionar papel')).toBeNull();
     });
 });
