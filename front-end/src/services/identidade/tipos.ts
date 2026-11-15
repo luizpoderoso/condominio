@@ -83,3 +83,8 @@ export interface CadastrarUsuarioRequest {
 
 /** AtualizarUsuarioRequestDTO — PATCH: só os campos informados são alterados (a senha não é editável aqui). */
 export type AtualizarUsuarioRequest = Partial<Omit<CadastrarUsuarioRequest, 'senha'>>;
+
+/** SenhaRedefinidaDTO — a nova senha em texto puro, que o back-end devolve apenas nesta resposta. */
+export interface SenhaRedefinida {
+    novaSenha: string;
+}

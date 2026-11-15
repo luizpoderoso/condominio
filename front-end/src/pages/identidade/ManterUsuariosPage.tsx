@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Ban, CircleCheck, Filter, KeyRound, Pencil, Plus, Search, TriangleAlert, X } from "lucide-react";
+import { Ban, CircleCheck, Copy, Filter, KeyRound, Pencil, Plus, Search, TriangleAlert, X } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +13,7 @@ import { formatarDataNumerica } from "@/lib/datas";
 import { iniciais } from "@/lib/utils";
 import { mensagemDeErro as mensagem } from "@/services/api";
 import { adicionarPapel, PAPEIS_GERENCIAVEIS, removerPapel } from "@/services/identidade/papeisService";
-import { atualizarUsuario, buscarUsuario, cadastrarUsuario, inativarUsuario, listarUsuarios } from "@/services/identidade/usuariosService";
+import { atualizarUsuario, buscarUsuario, cadastrarUsuario, inativarUsuario, listarUsuarios, redefinirSenhaDoUsuario } from "@/services/identidade/usuariosService";
 import { ROTULO_PERFIL, type AtualizarUsuarioRequest, type CadastrarUsuarioRequest, type PapelUsuario, type Perfil, type StatusUsuario, type Usuario } from "@/services/identidade/tipos";
 import { FormularioUsuario } from "./FormularioUsuario";
 
@@ -40,10 +40,11 @@ function AvisoSucesso({ aviso }: { aviso: Aviso }) {
 }
 
 /**
- * UC — Manter Usuários (cadastro, listagem, detalhes, edição e inativação) e Gerenciar Papel do Usuário.
- * Porteiro, Síndico e Administrador cadastram e consultam usuários; só o Administrador edita e inativa.
- * O usuário logado não edita nem inativa a própria conta por aqui (RF10 — isso é feito em Minha conta),
+ * UC — Manter Usuários (cadastro, listagem, detalhes, edição, inativação e redefinição de senha) e Gerenciar Papel do Usuário.
+ * Porteiro, Síndico e Administrador cadastram e consultam usuários; só o Administrador edita, inativa e redefine a senha (RF09).
+ * O usuário logado não edita, inativa nem redefine a própria senha por aqui (RF10 — isso é feito em Minha conta),
  * e usuários inativos não podem ser editados.
+ * A nova senha aparece uma única vez, para o Administrador repassá-la ao usuário.
  * Nos detalhes, cada perfil adiciona e remove só os papéis da sua alçada (PAPEIS_GERENCIAVEIS);
  * papéis de usuários inativos não podem ser alterados.
  */
@@ -75,6 +76,12 @@ export default function ManterUsuariosPage() {
   const [inativando, setInativando] = useState<Usuario | null>(null);
   const [erroInativacao, setErroInativacao] = useState("");
   const [enviando, setEnviando] = useState(false);
+
+  const [redefinindo, setRedefinindo] = useState<Usuario | null>(null);
+  const [novaSenha, setNovaSenha] = useState(""); // só existe na memória enquanto o diálogo está aberto
+  const [senhaCopiada, setSenhaCopiada] = useState(false);
+  const [erroRedefinicao, setErroRedefinicao] = useState("");
+  const [enviandoRedefinicao, setEnviandoRedefinicao] = useState(false);
 
   useEffect(() => {
     let atual = true; // descarta respostas de consultas antigas enquanto o usuário digita
@@ -146,6 +153,9 @@ export default function ManterUsuariosPage() {
   /** Só o Administrador edita e inativa; nunca a própria conta por aqui, nem quem já está inativo. */
   const podeAdministrarUsuario = (u: Usuario) => ehAdministrador && u.status === "ATIVO" && u.id !== idLogado;
 
+  /** Diferente da edição e da inativação, o Administrador também redefine a própria senha. */
+  const podeRedefinirSenha = (u: Usuario) => ehAdministrador && u.status === "ATIVO";
+
   function abrirEdicao(usuario: Usuario, origem: Edicao["origem"]) {
     setDetalhando(false); // o formulário substitui os detalhes enquanto estiver aberto
     setRemovendoPapel(null); // não deixa uma confirmação de remoção pendente para quando voltar
@@ -197,6 +207,47 @@ export default function ManterUsuariosPage() {
     }
   }
 
+  function abrirRedefinicao(usuario: Usuario) {
+    setDetalhando(false);
+    setErroRedefinicao("");
+    setNovaSenha("");
+    setSenhaCopiada(false);
+    setRedefinindo(usuario);
+  }
+
+  /** Descarta a senha: depois de fechar o diálogo ela não pode mais ser vista. */
+  function fecharRedefinicao() {
+    setRedefinindo(null);
+    setNovaSenha("");
+    setSenhaCopiada(false);
+    setErroRedefinicao("");
+  }
+
+  async function confirmarRedefinicao() {
+    if (!redefinindo) return;
+    setEnviandoRedefinicao(true);
+    setErroRedefinicao("");
+    try {
+      const resposta = await redefinirSenhaDoUsuario(redefinindo.id);
+      setNovaSenha(resposta.novaSenha);
+      setLembreteSenha(false);
+    } catch (e) {
+      setErroRedefinicao(mensagem(e));
+    } finally {
+      setEnviandoRedefinicao(false);
+    }
+  }
+
+  async function copiarSenha() {
+    try {
+      await navigator.clipboard.writeText(novaSenha);
+      setErroRedefinicao("");
+      setSenhaCopiada(true);
+    } catch {
+      setErroRedefinicao("Não foi possível copiar. Anote a senha antes de concluir.");
+    }
+  }
+
   /** Papéis da alçada do perfil que o usuário detalhado (ativo) ainda não possui. */
   const papeisDisponiveis = detalhe?.status === "ATIVO"
     ? papeisGerenciaveis.filter((papel) => !detalhe.papeis?.some((p) => p.papel === papel))
@@ -209,7 +260,7 @@ export default function ManterUsuariosPage() {
           <p className="text-xs font-semibold uppercase tracking-widest text-primary">Identidade</p>
           <h1 className="font-display text-3xl font-semibold">Usuários</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {ehAdministrador ? "Cadastre, consulte, edite e inative os usuários do sistema." : "Cadastre e consulte os usuários do sistema."}
+            {ehAdministrador ? "Cadastre, consulte, edite, inative e redefina a senha dos usuários do sistema." : "Cadastre e consulte os usuários do sistema."}
           </p>
         </div>
         <Button onClick={() => setCadastrando(true)}><Plus />Novo usuário</Button>
@@ -282,11 +333,17 @@ export default function ManterUsuariosPage() {
                       : <Badge variant="muted"><Ban />Inativo</Badge>}
                     {ehVoce && <Badge variant="muted">Você</Badge>}
                   </div>
-                  <div className="mt-auto flex justify-end gap-2 pt-1">
+                  <div className="mt-auto flex flex-wrap justify-end gap-2 pt-1">
                     <Button variant="outline" size="sm" onClick={() => abrirDetalhe(u.id)}
                       aria-label={`Ver detalhes de ${u.nomeCompleto}`}>
                       Ver detalhes
                     </Button>
+                    {podeRedefinirSenha(u) && (
+                        <Button variant="outline" size="sm" onClick={() => abrirRedefinicao(u)}
+                          aria-label={`Redefinir senha de ${u.nomeCompleto}`}>
+                          <KeyRound />Redefinir senha
+                        </Button>
+                    )}
                     {podeAdministrarUsuario(u) && (
                       <>
                         <Button variant="outline" size="sm" onClick={() => abrirEdicao(u, "lista")}
@@ -421,6 +478,9 @@ export default function ManterUsuariosPage() {
 
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setDetalhando(false)}>Fechar</Button>
+            {detalhe && podeRedefinirSenha(detalhe) && (
+              <Button variant="outline" onClick={() => abrirRedefinicao(detalhe)}><KeyRound />Redefinir senha</Button>
+            )}
             {detalhe && podeAdministrarUsuario(detalhe) && (
               <>
                 <Button variant="outline" onClick={() => abrirEdicao(detalhe, "detalhes")}><Pencil />Editar</Button>
@@ -445,6 +505,47 @@ export default function ManterUsuariosPage() {
               <Ban />{enviando ? "Inativando…" : "Confirmar inativação"}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(redefinindo)} onOpenChange={(aberto) => { if (!aberto) fecharRedefinicao(); }}>
+        {/* Com a senha na tela, clique fora e Esc não fecham: ela só aparece uma vez */}
+        <DialogContent className="w-[calc(100%-2rem)] rounded-lg"
+          onInteractOutside={(e) => { if (novaSenha) e.preventDefault(); }}
+          onEscapeKeyDown={(e) => { if (novaSenha) e.preventDefault(); }}>
+          <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><KeyRound size={22} /></div>
+          {novaSenha ? (
+            <>
+              <DialogTitle>Senha redefinida</DialogTitle>
+              <DialogDescription>
+                Repasse a nova senha a {redefinindo?.nomeCompleto}. Ela não será exibida novamente, e as sessões ativas dessa conta foram encerradas.
+              </DialogDescription>
+              <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted p-3">
+                <code aria-label="Nova senha" className="select-all break-all font-mono text-lg tracking-wide">{novaSenha}</code>
+                <Button variant="outline" size="sm" onClick={copiarSenha}>
+                  {senhaCopiada ? <CircleCheck /> : <Copy />}{senhaCopiada ? "Copiada" : "Copiar"}
+                </Button>
+              </div>
+              {erroRedefinicao && <p role="alert" className="text-sm text-destructive">{erroRedefinicao}</p>}
+              <DialogFooter className="gap-2">
+                <Button onClick={fecharRedefinicao}>Concluir</Button>
+              </DialogFooter>
+            </>
+          ) : (
+            <>
+              <DialogTitle>Redefinir senha?</DialogTitle>
+              <DialogDescription>
+                {redefinindo && <>{redefinindo.nomeCompleto} perderá a senha atual, e as sessões ativas dessa conta serão encerradas. Uma nova senha aleatória será exibida uma única vez para você repassá-la.</>}
+              </DialogDescription>
+              {erroRedefinicao && <p role="alert" className="text-sm text-destructive">{erroRedefinicao}</p>}
+              <DialogFooter className="gap-2">
+                <Button variant="outline" onClick={fecharRedefinicao}>Voltar</Button>
+                <Button onClick={confirmarRedefinicao} disabled={enviandoRedefinicao}>
+                  <KeyRound />{enviandoRedefinicao ? "Redefinindo…" : "Confirmar redefinição"}
+                </Button>
+              </DialogFooter>
+            </>
+          )}
         </DialogContent>
       </Dialog>
     </div>

@@ -25,6 +25,8 @@ beforeEach(() => {
     rotas = {
         'GET /api/usuarios': { status: 200, corpo: [eu, joao, ana] },
         'DELETE /api/usuarios/u2': { status: 200 },
+        'POST /api/usuarios/u2/redefinir-senha': { status: 200, corpo: { novaSenha: 'Abcd2345Efgh' } },
+        'POST /api/usuarios/usuario-1/redefinir-senha': { status: 200, corpo: { novaSenha: 'Zxcv6789Qwer' } },
         'GET /api/usuarios/u2': {
             status: 200,
             corpo: { ...joao, papeis: [{ id: 'p1', papel: 'MORADOR' }, { id: 'p2', papel: 'SINDICO' }] },
@@ -499,5 +501,124 @@ describe('Gerenciar papéis do usuário', () => {
         expect(within(dialogo).getByText('Morador')).toBeTruthy();
         expect(within(dialogo).queryByRole('button', { name: /Remover papel/ })).toBeNull();
         expect(within(dialogo).queryByLabelText('Adicionar papel')).toBeNull();
+    });
+});
+
+describe('Redefinir senha do usuário', () => {
+    const chamouRedefinicao = () =>
+        fetchMock.mock.calls.some(([url, init]) => url === '/api/usuarios/u2/redefinir-senha' && init?.method === 'POST');
+
+    afterEach(() => {
+        Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+    });
+
+    it('só o administrador vê a ação, inclusive para a própria conta, mas nunca para inativos', async () => {
+        iniciarSessaoDeTeste('ADMINISTRADOR');
+        renderizarApp('/usuarios');
+
+        const itens = within(await lista()).getAllByRole('listitem');
+        expect(within(itens[0]).getByRole('button', { name: 'Redefinir senha de Maria Souza' })).toBeTruthy();
+        expect(within(itens[1]).getByRole('button', { name: 'Redefinir senha de João Lima' })).toBeTruthy();
+        expect(within(itens[2]).queryByRole('button', { name: /Redefinir senha/ })).toBeNull();
+    });
+
+    it('síndico não vê a ação', async () => {
+        iniciarSessaoDeTeste('SINDICO');
+        renderizarApp('/usuarios');
+        await lista();
+
+        expect(screen.queryByRole('button', { name: /Redefinir senha/ })).toBeNull();
+    });
+
+    it('pede confirmação e não chama a API se o administrador voltar', async () => {
+        iniciarSessaoDeTeste('ADMINISTRADOR');
+        renderizarApp('/usuarios');
+        await lista();
+
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Redefinir senha de João Lima' })));
+        expect(screen.getByText('Redefinir senha?')).toBeTruthy();
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Voltar' })));
+
+        expect(chamouRedefinicao()).toBe(false);
+        expect(screen.queryByText('Redefinir senha?')).toBeNull();
+    });
+
+    it('redefine após confirmar e mostra a nova senha uma única vez', async () => {
+        iniciarSessaoDeTeste('ADMINISTRADOR');
+        renderizarApp('/usuarios');
+        await lista();
+
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Redefinir senha de João Lima' })));
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: /Confirmar redefinição/ })));
+
+        expect(chamouRedefinicao()).toBe(true);
+        expect(await screen.findByText('Senha redefinida')).toBeTruthy();
+        expect(screen.getByLabelText('Nova senha').textContent).toBe('Abcd2345Efgh');
+
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Concluir' })));
+        expect(screen.queryByText('Abcd2345Efgh')).toBeNull();
+
+        // ao abrir de novo, volta a pedir confirmação, sem a senha anterior
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Redefinir senha de João Lima' })));
+        expect(screen.getByText('Redefinir senha?')).toBeTruthy();
+        expect(screen.queryByText('Abcd2345Efgh')).toBeNull();
+    });
+
+    it('o administrador redefine a própria senha', async () => {
+        iniciarSessaoDeTeste('ADMINISTRADOR');
+        renderizarApp('/usuarios');
+        await lista();
+
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Redefinir senha de Maria Souza' })));
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: /Confirmar redefinição/ })));
+
+        expect(fetchMock.mock.calls.some(([url, init]) => url === '/api/usuarios/usuario-1/redefinir-senha' && init?.method === 'POST')).toBe(true);
+        expect(await screen.findByText('Senha redefinida')).toBeTruthy();
+        expect(screen.getByLabelText('Nova senha').textContent).toBe('Zxcv6789Qwer');
+    });
+
+    it('redefine a partir dos detalhes', async () => {
+        iniciarSessaoDeTeste('ADMINISTRADOR');
+        renderizarApp('/usuarios');
+        await lista();
+
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Ver detalhes de João Lima' })));
+        await agir(() => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Redefinir senha' })));
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: /Confirmar redefinição/ })));
+
+        expect(await screen.findByText('Senha redefinida')).toBeTruthy();
+        expect(screen.getByLabelText('Nova senha').textContent).toBe('Abcd2345Efgh');
+    });
+
+    it('copia a senha para a área de transferência', async () => {
+        const writeText = vi.fn().mockResolvedValue(undefined);
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+        iniciarSessaoDeTeste('ADMINISTRADOR');
+        renderizarApp('/usuarios');
+        await lista();
+
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Redefinir senha de João Lima' })));
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: /Confirmar redefinição/ })));
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Copiar' })));
+
+        expect(writeText).toHaveBeenCalledWith('Abcd2345Efgh');
+        expect(screen.getByRole('button', { name: 'Copiada' })).toBeTruthy();
+    });
+
+    it('mostra o erro do servidor no diálogo, sem exibir senha', async () => {
+        rotas['POST /api/usuarios/u2/redefinir-senha'] = {
+            status: 422,
+            corpo: { detail: 'Não é possível redefinir a senha de um usuário inativo.' },
+        };
+        iniciarSessaoDeTeste('ADMINISTRADOR');
+        renderizarApp('/usuarios');
+        await lista();
+
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Redefinir senha de João Lima' })));
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: /Confirmar redefinição/ })));
+
+        expect((await screen.findByRole('alert')).textContent).toContain('usuário inativo');
+        expect(screen.queryByLabelText('Nova senha')).toBeNull();
+        expect(screen.getByText('Redefinir senha?')).toBeTruthy();
     });
 });
