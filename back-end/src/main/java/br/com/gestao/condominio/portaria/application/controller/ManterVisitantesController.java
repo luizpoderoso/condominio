@@ -77,7 +77,12 @@ public class ManterVisitantesController {
   @PreAuthorize("hasAnyRole('PORTEIRO','ADMINISTRADOR')")
   public Page<VisitaResponseDTO> listarVisitas (@PathVariable UUID id, Pageable pageable) {
 
-    Pageable paginacao = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(Sort.Direction.DESC, "dataEHoraVisita"));
+    boolean existeVisitante = visitanteRepository.existsById(id);
+    if (!existeVisitante) {
+      throw new RecursoNaoEncontradoException("Visitante não encontrado");
+    }
+
+    Pageable paginacao = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(Sort.Direction.DESC, "dataEHoraVisita").and(Sort.by(Sort.Direction.DESC, "id")));
 
     return visitaRepository.findAllByVisitanteId(id, paginacao).map(VisitaResponseDTO::de);
   }
