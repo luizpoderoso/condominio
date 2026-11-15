@@ -22,6 +22,8 @@ const pagina = (content: Encomenda[]): Pagina<Encomenda> => ({
 const a101 = encomenda('e1', '101', 'A', { porte: 'GRANDE', descricaoAdicional: 'Caixa de eletrodoméstico' });
 const b202 = encomenda('e2', '202', 'B', { status: 'ENTREGUE' });
 const c303 = encomenda('e3', '303', 'C', { status: 'CANCELADA' });
+const DESCRICAO_LONGA = 'Caixa grande com vários volumes frágeis, deixada na portaria às pressas. Avisar o morador antes de entregar e conferir o lacre. Não empilhar nada por cima.';
+const d404 = encomenda('e5', '404', 'D', { porte: 'MEDIO', descricaoAdicional: DESCRICAO_LONGA });
 
 let rotas: Parameters<typeof simularApi>[0];
 let fetchMock: ReturnType<typeof simularApi>;
@@ -94,6 +96,89 @@ describe('Encomendas — listagem', () => {
         renderizarApp('/encomendas');
 
         expect((await screen.findByRole('alert')).textContent).toMatch(/Erro interno no servidor/);
+    });
+});
+
+describe('Encomendas — detalhes', () => {
+    beforeEach(() => {
+        rotas['GET /api/encomendas'] = { status: 200, corpo: pagina([a101, d404]) };
+    });
+
+    it('só as encomendas com descrição longa têm o botão Ver detalhes, e o texto fica resumido', async () => {
+        iniciarSessaoDeTeste('PORTEIRO');
+        renderizarApp('/encomendas');
+        const cartoes = await itens();
+
+        expect(within(cartoes[0]).queryByRole('button', { name: /Ver detalhes/ })).toBeNull();
+        expect(within(cartoes[1]).getByRole('button', { name: /Ver detalhes/ })).toBeTruthy();
+        expect(within(cartoes[1]).getByText(DESCRICAO_LONGA).className).toContain('line-clamp-2');
+        expect(within(cartoes[0]).getByText('Caixa de eletrodoméstico').className).not.toContain('line-clamp');
+    });
+
+    it.each(['MORADOR', 'PORTEIRO', 'SINDICO', 'ADMINISTRADOR'] as const)('%s abre os detalhes com a descrição completa', async (perfil) => {
+        iniciarSessaoDeTeste(perfil);
+        renderizarApp('/encomendas');
+        const cartoes = await itens();
+
+        await agir(() => fireEvent.click(within(cartoes[1]).getByRole('button', { name: /Ver detalhes/ })));
+
+        const dialogo = await screen.findByRole('dialog');
+        expect(within(dialogo).getByText('Encomenda da unidade 404 – Bloco D')).toBeTruthy();
+        expect(within(dialogo).getByText(`Recebida em ${formatarDataHora(d404.dataRecebimento)}`)).toBeTruthy();
+        expect(within(dialogo).getByText('Pendente')).toBeTruthy();
+        expect(within(dialogo).getByText('Porte médio')).toBeTruthy();
+        expect(within(dialogo).getByText(DESCRICAO_LONGA).className).not.toContain('line-clamp');
+    });
+
+    it('na descrição do diálogo, preserva as quebras de linha e quebra palavras longas dentro do container', async () => {
+        const codigo = 'BR1234567890123456789012345678901234567890BR';
+        rotas['GET /api/encomendas'] = {
+            status: 200,
+            corpo: pagina([encomenda('e7', '606', 'F', { descricaoAdicional: `Rastreio:\n${codigo}\n${DESCRICAO_LONGA}` })]),
+        };
+        iniciarSessaoDeTeste('MORADOR');
+        renderizarApp('/encomendas');
+        const [cartao] = await itens();
+        await agir(() => fireEvent.click(within(cartao).getByRole('button', { name: /Ver detalhes/ })));
+
+        const dialogo = await screen.findByRole('dialog');
+        const descricao = within(dialogo).getByText(/Rastreio:/);
+        expect(descricao.textContent).toContain(`Rastreio:\n${codigo}\n`);
+        expect(descricao.className).toContain('whitespace-pre-line');
+        expect(descricao.className).toContain('[overflow-wrap:anywhere]');
+        expect(descricao.parentElement!.className).toContain('min-w-0');
+    });
+
+    it('o botão Fechar encerra o diálogo de detalhes', async () => {
+        iniciarSessaoDeTeste('PORTEIRO');
+        renderizarApp('/encomendas');
+        const cartoes = await itens();
+        await agir(() => fireEvent.click(within(cartoes[1]).getByRole('button', { name: /Ver detalhes/ })));
+
+        const dialogo = await screen.findByRole('dialog');
+        await agir(() => fireEvent.click(within(dialogo).getAllByRole('button', { name: 'Fechar' })[0]));
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('o porteiro continua podendo entregar e cancelar a encomenda pendente de descrição longa', async () => {
+        iniciarSessaoDeTeste('PORTEIRO');
+        renderizarApp('/encomendas');
+        const cartoes = await itens();
+
+        expect(within(cartoes[1]).getByRole('button', { name: /Marcar como entregue/ })).toBeTruthy();
+        expect(within(cartoes[1]).getByRole('button', { name: /Cancelar a encomenda/ })).toBeTruthy();
+    });
+
+    it('descrição com muitas quebras de linha também ganha o botão', async () => {
+        rotas['GET /api/encomendas'] = {
+            status: 200, corpo: pagina([encomenda('e6', '505', 'E', { descricaoAdicional: 'linha 1\nlinha 2\nlinha 3' })]),
+        };
+        iniciarSessaoDeTeste('MORADOR');
+        renderizarApp('/encomendas');
+        const [cartao] = await itens();
+
+        expect(within(cartao).getByRole('button', { name: /Ver detalhes/ })).toBeTruthy();
     });
 });
 

@@ -24,11 +24,18 @@ import {
 
 const TAMANHO_PAGINA = 10;
 const MAX_DESCRICAO = 255;
+/** Acima disso (ou com muitas quebras de linha) a descrição fica resumida no cartão e ganha "Ver detalhes". */
+const LIMITE_DESCRICAO_RESUMIDA = 120;
+const LIMITE_LINHAS_RESUMIDAS = 2;
 
 const FILTROS_VAZIOS = { status: "" as StatusEncomenda | "", de: "", ate: "" };
 const NOVA_VAZIA = { unidadeId: "", porte: "" as PorteEncomenda | "", descricao: "" };
 
 const rotuloUnidade = (u: { nome: string; bloco: string }) => `${u.nome} – Bloco ${u.bloco}`;
+
+function descricaoLonga(descricao: string | null): boolean {
+  return Boolean(descricao) && (descricao!.length > LIMITE_DESCRICAO_RESUMIDA || descricao!.split("\n").length > LIMITE_LINHAS_RESUMIDAS);
+}
 
 function StatusBadge({ status }: { status: StatusEncomenda }) {
   const variante = status === "PENDENTE" ? "warning" : status === "ENTREGUE" ? "default" : "muted";
@@ -61,6 +68,9 @@ export default function ManterEncomendasPage() {
   const [nova, setNova] = useState(NOVA_VAZIA);
   const [erroRegistro, setErroRegistro] = useState("");
   const [enviando, setEnviando] = useState(false);
+
+  // Detalhes (todos os perfis)
+  const [detalhe, setDetalhe] = useState<Encomenda | null>(null);
 
   // Atualização de status (Porteiro e Administrador)
   const [acao, setAcao] = useState<{ encomenda: Encomenda; status: "ENTREGUE" | "CANCELADA" } | null>(null);
@@ -223,6 +233,8 @@ export default function ManterEncomendasPage() {
       <ul className="grid gap-3" aria-label="Lista de encomendas">
         {encomendas.map((e) => {
           const unidade = rotuloUnidade({ nome: e.unidadeDestinoNome, bloco: e.unidadeDestinoBloco });
+          const longa = descricaoLonga(e.descricaoAdicional);
+          const podeAlterar = podeGerir && e.status === "PENDENTE";
           return (
             <li key={e.id}>
               <Card className={e.status === "PENDENTE" ? undefined : "opacity-80"}>
@@ -233,20 +245,31 @@ export default function ManterEncomendasPage() {
                       <StatusBadge status={e.status} />
                       {e.porte && <Badge variant="muted">Porte {ROTULO_PORTE_ENCOMENDA[e.porte].toLowerCase()}</Badge>}
                     </div>
-                    {e.descricaoAdicional && <p className="whitespace-pre-line text-sm">{e.descricaoAdicional}</p>}
+                    {e.descricaoAdicional && (
+                      <p className={`whitespace-pre-line text-sm [overflow-wrap:anywhere]${longa ? " line-clamp-2" : ""}`}>{e.descricaoAdicional}</p>
+                    )}
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                       <span className="flex items-center gap-1.5"><CalendarDays size={14} />Recebida em {formatarDataHora(e.dataRecebimento)}</span>
                     </div>
                   </div>
-                  {podeGerir && e.status === "PENDENTE" && (
+                  {(longa || podeAlterar) && (
                     <div className="flex flex-wrap gap-2">
-                      <Button size="sm" onClick={() => abrirAcao(e, "ENTREGUE")} aria-label={`Marcar como entregue a encomenda da unidade ${unidade}`}>
-                        <PackageCheck />Marcar como entregue
-                      </Button>
-                      <Button variant="outline" size="sm" className="text-destructive" onClick={() => abrirAcao(e, "CANCELADA")}
-                        aria-label={`Cancelar a encomenda da unidade ${unidade}`}>
-                        <Ban />Cancelar
-                      </Button>
+                      {longa && (
+                        <Button variant="outline" size="sm" onClick={() => setDetalhe(e)} aria-label={`Ver detalhes da encomenda da unidade ${unidade}`}>
+                          Ver detalhes
+                        </Button>
+                      )}
+                      {podeAlterar && (
+                        <>
+                          <Button size="sm" onClick={() => abrirAcao(e, "ENTREGUE")} aria-label={`Marcar como entregue a encomenda da unidade ${unidade}`}>
+                            <PackageCheck />Marcar como entregue
+                          </Button>
+                          <Button variant="outline" size="sm" className="text-destructive" onClick={() => abrirAcao(e, "CANCELADA")}
+                            aria-label={`Cancelar a encomenda da unidade ${unidade}`}>
+                            <Ban />Cancelar
+                          </Button>
+                        </>
+                      )}
                     </div>
                   )}
                 </CardContent>
@@ -257,6 +280,27 @@ export default function ManterEncomendasPage() {
       </ul>
 
       {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
+
+      <Dialog open={Boolean(detalhe)} onOpenChange={(aberto) => { if (!aberto) setDetalhe(null); }}>
+        <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
+          <DialogTitle>
+            {detalhe ? `Encomenda da unidade ${rotuloUnidade({ nome: detalhe.unidadeDestinoNome, bloco: detalhe.unidadeDestinoBloco })}` : "Encomenda"}
+          </DialogTitle>
+          <DialogDescription>
+            {detalhe ? `Recebida em ${formatarDataHora(detalhe.dataRecebimento)}` : "Detalhes da encomenda."}
+          </DialogDescription>
+          {detalhe && (
+            <div className="min-w-0 space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge status={detalhe.status} />
+                {detalhe.porte && <Badge variant="muted">Porte {ROTULO_PORTE_ENCOMENDA[detalhe.porte].toLowerCase()}</Badge>}
+              </div>
+              {detalhe.descricaoAdicional && <p className="whitespace-pre-line text-sm [overflow-wrap:anywhere]">{detalhe.descricaoAdicional}</p>}
+            </div>
+          )}
+          <DialogFooter><Button variant="outline" onClick={() => setDetalhe(null)}>Fechar</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={registrando} onOpenChange={setRegistrando}>
         <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
