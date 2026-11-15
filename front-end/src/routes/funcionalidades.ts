@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarPlus, ClipboardList, House, Megaphone, Trees, Users, UserCog, Receipt, Wallet, type LucideIcon } from 'lucide-react';
+import { CalendarDays, CalendarPlus, ClipboardList, House, Megaphone, Package, Trees, Users, UserCog, Receipt, Wallet, type LucideIcon } from 'lucide-react';
 import type { Perfil } from '@/services/identidade/tipos';
 
 /**
@@ -76,6 +76,14 @@ export const FUNCIONALIDADES = {
         descricao: 'Registre os visitantes do condomínio, consulte os ativos e inative cadastros.',
         icone: Users,
         perfis: ['PORTEIRO', 'ADMINISTRADOR'],
+        grupo: 'PORTARIA',
+    },
+    encomendas: {
+        caminho: '/encomendas',
+        titulo: 'Encomendas',
+        descricao: 'Acompanhe as encomendas recebidas na portaria. Porteiro e Administrador também registram, entregam e cancelam.',
+        icone: Package,
+        perfis: ['MORADOR', 'PORTEIRO', 'SINDICO', 'ADMINISTRADOR'],
         grupo: 'PORTARIA',
     },
     usuarios: {
