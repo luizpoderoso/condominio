@@ -5,6 +5,7 @@ import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import br.com.gestao.condominio.core.interfaces.IFinancasIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioContext;
+import br.com.gestao.condominio.identidade.application.dtos.AtualizarUsuarioRequestDTO;
 import br.com.gestao.condominio.identidade.application.dtos.CadastrarUsuarioRequestDTO;
 import br.com.gestao.condominio.identidade.application.dtos.UsuarioDTO;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
@@ -22,6 +23,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -43,7 +45,7 @@ public class ManterUsuariosController {
     @PostMapping
     @Transactional
     @PreAuthorize("hasAnyRole('PORTEIRO','SINDICO','ADMINISTRADOR')")
-    public ResponseEntity<UsuarioDTO> cadastrarUsuario(@Valid @RequestBody CadastrarUsuarioRequestDTO requestDTO){
+    public ResponseEntity<UsuarioDTO> cadastrarUsuario(@Valid @RequestBody CadastrarUsuarioRequestDTO requestDTO) {
         boolean exists = usuarioRepository.existsByEmailOrCpf(requestDTO.email(), requestDTO.cpf());
         if (exists)
             throw new ConflitoException("O usuário já foi cadastrado.");
@@ -87,8 +89,7 @@ public class ManterUsuariosController {
     @Transactional
     @PreAuthorize("hasAnyRole('ADMINISTRADOR')")
     public void inativarUsuario(@PathVariable UUID id) {
-        Usuario usuario = usuarioRepository.findById(id)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado"));
+        Usuario usuario = encontrar(id);
 
         if (usuarioContext.obterUsuarioLogado().id().equals(usuario.getId())) // já lida com o RF10
             throw new RegraDeNegocioException("O usuário não pode inativar a própria conta por essa rota.");
@@ -108,5 +109,58 @@ public class ManterUsuariosController {
         usuario.setStatus(StatusUsuario.INATIVO);
 
         usuarioRepository.save(usuario);
+    }
+
+    @PatchMapping("/{id}")
+    @Transactional
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR')")
+    public ResponseEntity<UsuarioDTO> atualizarUsuario(
+            @PathVariable UUID id,
+            @Valid @RequestBody AtualizarUsuarioRequestDTO requestDTO) {
+        Usuario usuario = encontrar(id);
+
+        if (usuario.getStatus() == StatusUsuario.INATIVO)
+            throw new RegraDeNegocioException("Não é possível editar dados cadastrais de um usuário inativo.");
+
+        // Não pode atualizar os próprios dados por aqui
+        if (usuario.getId().equals(usuarioContext.obterUsuarioLogado().id()))
+            throw new RegraDeNegocioException("O usuário não pode editar os próprios dados por essa rota.");
+
+        // Se nenhum campo for alterado
+        if (requestDTO.nomeCompleto().isEmpty() && requestDTO.email().isEmpty()
+                && requestDTO.cpf().isEmpty() && requestDTO.dataNascimento().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Pelo menos um campo do usuário deve ser alterado.");
+        }
+
+        // Alteração dos campos (se presentes e diferentes dos valores atuais)
+        if (requestDTO.nomeCompleto().isPresent() && !requestDTO.nomeCompleto().get().equals(usuario.getNomeCompleto()))
+            usuario.setNomeCompleto(requestDTO.nomeCompleto().get());
+
+        if (requestDTO.dataNascimento().isPresent() && !requestDTO.dataNascimento().get().equals(usuario.getDataNascimento()))
+            usuario.setDataNascimento(requestDTO.dataNascimento().get());
+
+        if (requestDTO.email().isPresent() && !requestDTO.email().get().equals(usuario.getEmail())) {
+            boolean exists = usuarioRepository.existsByEmail(requestDTO.email().get());
+            if (exists)
+                throw new ConflitoException("Já existe um usuário com esse email.");
+
+            usuario.setEmail(requestDTO.email().get());
+        }
+
+        if (requestDTO.cpf().isPresent() && !requestDTO.cpf().get().equals(usuario.getCpf())) {
+            boolean exists = usuarioRepository.existsByCpf(requestDTO.cpf().get());
+            if (exists)
+                throw new ConflitoException("Já existe um usuário com esse CPF.");
+
+            usuario.setCpf(requestDTO.cpf().get());
+        }
+
+        usuarioRepository.save(usuario);
+
+        return ResponseEntity.ok(UsuarioDTO.de(usuario));
+    }
+
+    private Usuario encontrar(UUID id) {
+        return usuarioRepository.findById(id).orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado"));
     }
 }

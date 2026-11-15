@@ -7,7 +7,7 @@ import java.time.LocalDate;
 
 public record CadastrarUsuarioRequestDTO(
         @NotBlank(message = "O nome completo do usuário é obrigatório.")
-        @Size(max = 120, message = "O nome completo do usuário deve possuir até 120 caracteres")
+        @Size(max = 120, message = "O nome completo do usuário deve possuir até 120 caracteres.")
         String nomeCompleto,
 
         @NotBlank(message = "O email do usuário é obrigatório.")
@@ -16,7 +16,7 @@ public record CadastrarUsuarioRequestDTO(
 
         @NotBlank(message = "O CPF do usuário é obrigatório.")
         @Size(min = 11, max = 11, message = "O CPF deve possuir exatamente 11 caracteres.")
-        @CPF
+        @CPF(message = "O CPF é inválido.")
         String cpf,
 
         @NotNull(message = "A data de nascimento do usuário é obrigatória.")
