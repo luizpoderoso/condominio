@@ -68,12 +68,12 @@ public class ManterEncomendasController {
     ) {
         if (de != null) {
             if (de.isAfter(clock.instant())) {
-                throw new RegraDeNegocioException("Não é possivel buscar encomendas anteriores ao momento atual");
+                throw new RegraDeNegocioException("Não é possível buscar encomendas com data posterior ao momento atual");
             }
 
             if (ate != null) {
                 if (de.isAfter(ate)) {
-                    throw new RegraDeNegocioException("Não é possivel buscar encomendas anteriores ao termino do intervalo de busca");
+                    throw new RegraDeNegocioException("Não é possível buscar encomendas com data inicial posterior ao término do intervalo");
                 }
             }
 
