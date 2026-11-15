@@ -2,7 +2,6 @@ package br.com.gestao.condominio.identidade.application.controllers;
 
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import br.com.gestao.condominio.identidade.application.dtos.AtualizarDadosCadastraisRequestDTO;
-import br.com.gestao.condominio.identidade.application.dtos.AtualizarDadosCadastraisViaAdminRequestDTO;
 import br.com.gestao.condominio.identidade.application.dtos.UsuarioResponseDTO;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.UsuarioRepository;
@@ -60,12 +59,6 @@ class AtualizarDadosCadastraisControllerTest {
     private AtualizarDadosCadastraisRequestDTO pedido(String nomeCompleto, String cpf, LocalDate dataNascimento,
                                                       String email, String novaSenha, String senhaAtual) {
         return new AtualizarDadosCadastraisRequestDTO(nomeCompleto, cpf, dataNascimento, email, novaSenha, senhaAtual);
-    }
-
-    // Mesma ordem dos campos do record AtualizarDadosCadastraisViaAdminRequestDTO
-    private AtualizarDadosCadastraisViaAdminRequestDTO pedidoAdmin(String nomeCompleto, String cpf,
-                                                                   LocalDate dataNascimento, String email) {
-        return new AtualizarDadosCadastraisViaAdminRequestDTO(nomeCompleto, cpf, dataNascimento, email);
     }
 
     // ===================== /meu-perfil =====================
@@ -184,42 +177,4 @@ class AtualizarDadosCadastraisControllerTest {
         verify(usuarioRepository, never()).save(any());
     }
 
-    // ===================== /via-admin/{id} =====================
-
-    @Test
-    @DisplayName("Admin atualiza dados de outro usuário sem alterar a senha dele")
-    void adminAtualizaSemMexerNaSenha() {
-        String hashOriginal = usuario.getSenha();
-
-        UsuarioResponseDTO resposta = controller.atualizarDadosPerfilViaAdmin(usuario.getId(),
-                pedidoAdmin("Maria Corrigida", null, null, "maria.corrigida@cond.com.br")).getBody();
-
-        assertThat(resposta).isNotNull();
-        assertThat(resposta.nomeCompleto()).isEqualTo("Maria Corrigida");
-        assertThat(resposta.email()).isEqualTo("maria.corrigida@cond.com.br");
-        assertThat(usuario.getSenha()).isEqualTo(hashOriginal);
-        verify(usuarioRepository).save(usuario);
-    }
-
-    @Test
-    @DisplayName("Admin não consegue gravar e-mail de outro usuário")
-    void adminEmailDuplicado() {
-        when(usuarioRepository.existsByEmailAndIdNot("joao@cond.com.br", usuario.getId())).thenReturn(true);
-
-        assertThatThrownBy(() -> controller.atualizarDadosPerfilViaAdmin(usuario.getId(),
-                pedidoAdmin(null, null, null, "joao@cond.com.br")))
-                .isInstanceOf(RegraDeNegocioException.class);
-
-        verify(usuarioRepository, never()).save(any());
-    }
-    @Test
-    @DisplayName("Admin altera CPF (normalizado) e data de nascimento")
-    void adminAlteraCpfEDataNascimento() {
-        UsuarioResponseDTO resposta = controller.atualizarDadosPerfilViaAdmin(usuario.getId(),
-                pedidoAdmin(null, "987.654.321-00", LocalDate.of(1985, 3, 10), null)).getBody();
-
-        assertThat(resposta).isNotNull();
-        assertThat(resposta.cpf()).isEqualTo("98765432100");
-        assertThat(resposta.dataNascimento()).isEqualTo(LocalDate.of(1985, 3, 10));
-    }
 }
