@@ -61,7 +61,7 @@ public class Encomenda {
 
     public void atualizarStatus(StatusEncomenda status) {
         if (this.status != StatusEncomenda.PENDENTE) {
-            throw new RegraDeNegocioException("Não é permitida alteração de status de uma encomenda não pendente");
+            throw new RegraDeNegocioException(String.format("Não é permitida alteração de status de uma encomenda com status %s.", this.status));
         }
 
         this.setStatus(status);
