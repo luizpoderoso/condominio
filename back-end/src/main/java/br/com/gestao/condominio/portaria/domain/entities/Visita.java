@@ -37,5 +37,11 @@ public class Visita {
     @Column(name = "data_visita")
     private Instant dataEHoraVisita;
 
-
+    public static Visita registrar(Visitante visitante, UnidadeHabitacional unidadeDestino, Instant dataEHoraVisita) {
+        Visita novaVisita = new Visita();
+        novaVisita.setVisitante(visitante);
+        novaVisita.setUnidadeDestino(unidadeDestino);
+        novaVisita.setDataEHoraVisita(dataEHoraVisita);
+        return novaVisita;
+    }
 }
