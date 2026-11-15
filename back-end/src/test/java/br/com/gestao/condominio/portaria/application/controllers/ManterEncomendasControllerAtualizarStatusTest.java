@@ -151,7 +151,7 @@ class ManterEncomendasControllerAtualizarStatusTest {
 
         assertThatThrownBy(() -> controller.atualizarStatus(ID, novo))
                 .isInstanceOf(RegraDeNegocioException.class)
-                .hasMessage("Não é permitida alteração de status de uma encomenda não pendente");
+                .hasMessage(String.format("Não é permitida alteração de status de uma encomenda com status %s.", atual));
         assertThat(encomenda.getStatus()).isEqualTo(atual);
         verify(encomendaRepositoy, never()).save(any());
     }

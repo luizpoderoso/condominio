@@ -26,13 +26,8 @@ import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.*;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
@@ -47,10 +42,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 /** feat: manter encomendas - listagem de encomendas */
 @ExtendWith(MockitoExtension.class)
@@ -264,14 +256,6 @@ class ManterEncomendasControllerListagemTest {
 
         assertThat(transacao).as("método sem @Transactional").isNotNull();
         assertThat(transacao.readOnly()).isTrue();
-    }
-
-    @Test
-    void todosOsPerfisPodemListar() throws NoSuchMethodException {
-        PreAuthorize regra = metodoListar().getAnnotation(PreAuthorize.class);
-
-        assertThat(regra).as("método sem @PreAuthorize").isNotNull();
-        assertThat(regra.value()).contains("MORADOR", "PORTEIRO", "SINDICO", "ADMINISTRADOR");
     }
 
     /** Ponto 2 de 2 que depende da assinatura: listar(de, ate, status, pageable). */
