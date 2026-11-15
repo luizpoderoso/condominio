@@ -39,7 +39,7 @@ public class Encomenda {
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
-    @Column // existe a possibilidade de deixar not null
+    @Column 
     private PorteEncomenda porte;
 
     @Column(name = "data_recebimento")
