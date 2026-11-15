@@ -70,8 +70,9 @@ export default function GerenciarReservasPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-semibold">Reservas</h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-xs font-semibold uppercase tracking-widest text-primary">Espaços</p>
+          <h1 className="font-display text-3xl font-semibold">Reservas</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
             {ehMorador ? "Reservas das suas unidades habitacionais." : "Todas as reservas do condomínio."}
           </p>
         </div>
