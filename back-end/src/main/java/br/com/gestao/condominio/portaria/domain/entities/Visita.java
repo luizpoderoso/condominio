@@ -22,7 +22,7 @@ public class Visita {
     @Id
     @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
     @EqualsAndHashCode.Include
-    @Column(name = "id_encomenda")
+    @Column(name = "id_visita")
     private UUID id;
 
     @ManyToOne
