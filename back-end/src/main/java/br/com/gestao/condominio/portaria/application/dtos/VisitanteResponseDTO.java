@@ -9,7 +9,7 @@ public record VisitanteResponseDTO(
     String nome,
     String cpf
     ) {
-  public static VisitanteResponseDTO de(Visitante v) {  //Lembrar de mudar para retornar as visitas
+  public static VisitanteResponseDTO de(Visitante v) {
     return new VisitanteResponseDTO(v.getId(), v.getNome(), v.getCpf());
   }
 }
