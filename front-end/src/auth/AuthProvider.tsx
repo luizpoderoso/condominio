@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { encerrarSessao, iniciarSessao, selecionarPapel, inativarPropriaConta } from "@/services/identidade/authService";
-import type { LoginRequest, Perfil, PreAutenticacao, Sessao, UsuarioAutenticado } from "@/services/identidade/tipos";
+import { atualizarMeuPerfil } from "@/services/identidade/perfilService";
+import type { AtualizarDadosCadastraisRequest, LoginRequest, Perfil, PreAutenticacao, Sessao, UsuarioAutenticado } from "@/services/identidade/tipos";
 import { aoExpirarSessao, lerSessao, salvarSessao } from "./sessaoArmazenada";
 
 type Contexto = {
@@ -12,6 +13,8 @@ type Contexto = {
   sair: () => Promise<void>;
   /** Inativa a própria conta; em caso de sucesso encerra a sessão local (o servidor já revogou as sessões). */
   inativarConta: () => Promise<void>;
+  /** Atualiza os dados cadastrais do usuário logado e reflete a resposta na sessão local. */
+  atualizarDadosCadastrais: (dados: AtualizarDadosCadastraisRequest) => Promise<void>;
 };
 
 const Context = createContext<Contexto | null>(null);
@@ -54,7 +57,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       id: payload.sub,
       nomeCompleto: payload.nomeCompleto,
       email: payload.email,
-      cpf: payload.cpf
+      cpf: payload.cpf,
+      dataNascimento: payload.dataNascimento,
     };
 
     // 3. Monta a sessão local
@@ -84,8 +88,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     atualizar(null);
   }
 
+  async function atualizarDadosCadastrais(dados: AtualizarDadosCadastraisRequest) {
+    const usuario = await atualizarMeuPerfil(dados); // se falhar, o erro sobe para a tela
+    // O JWT continua com os claims antigos até o próximo login; a tela usa os dados da sessão local
+    const atual = lerSessao();
+    if (!atual) return;
+    atualizar({
+      ...atual,
+      usuario: {
+        id: usuario.id,
+        nomeCompleto: usuario.nomeCompleto,
+        email: usuario.email,
+        cpf: usuario.cpf,
+        dataNascimento: usuario.dataNascimento,
+      },
+    });
+  }
+
   return (
-    <Context.Provider value={{ sessao, perfilAtivo: sessao?.perfilAtivo ?? null, autenticar, selecionarPerfil, sair, avisoLogin, inativarConta }}>
+    <Context.Provider value={{ sessao, perfilAtivo: sessao?.perfilAtivo ?? null, autenticar, selecionarPerfil, sair, avisoLogin, inativarConta, atualizarDadosCadastrais }}>
       {children}
     </Context.Provider>
   );
