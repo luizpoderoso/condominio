@@ -8,7 +8,7 @@ import java.util.UUID;
 public record VisitaResponseDTO(
         UUID id,
         String nomeUnidade,
-        String blocoUniade,
+        String blocoUnidade,
         Instant dataEHoraVisita
 ) {
     public static VisitaResponseDTO de(Visita v) {
