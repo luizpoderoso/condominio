@@ -64,19 +64,19 @@ public class GerenciarPapelDoUsuarioController {
     private void assegurarAutorizacao(Papel papelAlvo) {
         // Autorização do papel
         switch (usuarioContext.obterUsuarioLogado().papel()) {
-            // Porteiro só pode adicionar papel de morador
+            // Porteiro só pode gerenciar papel de morador
             case PORTEIRO:
                 if (papelAlvo != Papel.MORADOR)
                     throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Porteiro só pode gerenciar papel de Morador.");
                 break;
 
-            // Síndico só pode adicionar papel de morador e porteiro
+            // Síndico só pode gerenciar papel de morador e porteiro
             case SINDICO:
                 if (papelAlvo == Papel.SINDICO || papelAlvo == Papel.ADMINISTRADOR)
                     throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Síndico não pode gerenciar papel de Administrador ou de Síndico.");
                 break;
 
-            // Morador não pode adicionar papel (redundância por segurança)
+            // Morador não pode gerenciar papel (redundância por segurança)
             case MORADOR:
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Morador não pode gerenciar papel.");
         }
