@@ -1,0 +1,206 @@
+import { act, fireEvent, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Pagina } from '@/services/comunicacao/tipos';
+import type { Cobranca } from '@/services/financas/tipos';
+import { iniciarSessaoDeTeste, renderizarApp, simularApi } from '@/test/utils';
+
+const cobranca = (
+    id: string, unidade: string, valor: number, vencimento: string,
+    status: Cobranca['status'] = 'PENDENTE', mes = '2026-11', pagamento: string | null = null,
+): Cobranca => ({
+    idCobranca: id, idUnidade: `unidade-${unidade}`, unidadeNome: unidade, unidadeBloco: 'A', idTransacao: null,
+    valorBase: valor, dataVencimento: vencimento, mesReferencia: mes, status, dataPagamento: pagamento,
+});
+
+const pagina = (content: Cobranca[]): Pagina<Cobranca> => ({
+    content, totalElements: content.length, totalPages: 1, number: 0, size: 10,
+});
+
+let rotas: Parameters<typeof simularApi>[0];
+let fetchMock: ReturnType<typeof simularApi>;
+
+/** Executa a interação e espera as respostas assíncronas da API. */
+const agir = (interacao: () => void) => act(async () => interacao());
+
+async function abrirTela(perfil: 'MORADOR' | 'SINDICO' | 'ADMINISTRADOR') {
+    iniciarSessaoDeTeste(perfil);
+    renderizarApp('/cobrancas');
+    return screen.findByRole('list', { name: 'Lista de cobranças' });
+}
+
+const urlsChamadas = () => fetchMock.mock.calls.map(([url]) => String(url));
+const ultimaConsultaDaLista = () => {
+    const url = urlsChamadas().filter((u) => u.startsWith('/api/cobrancas?')).pop()!;
+    return new URLSearchParams(url.split('?')[1]);
+};
+
+beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 10, 11, 10, 0)); // 11/11/2026 às 10:00
+    rotas = {
+        'GET /api/cobrancas': {
+            status: 200,
+            corpo: pagina([
+                cobranca('c1', '101', 333.33, '2026-11-25'),
+                cobranca('c3', '204', 333.33, '2026-11-05'),
+                cobranca('c2', '101', 300, '2026-10-25', 'PAGA', '2026-10', '2026-10-20'),
+            ]),
+        },
+        'GET /api/espacos/unidades-vinculadas': {
+            status: 200,
+            corpo: [{ id: 'unidade-101', nome: '101', bloco: 'A' }, { id: 'unidade-204', nome: '204', bloco: 'B' }],
+        },
+        'GET /api/cobrancas/valor-base': {
+            status: 200,
+            corpo: { mesReferencia: '2026-11', totalDespesas: 1000, quantidadeUnidades: 3, valorBase: 333.33 },
+        },
+        'POST /api/cobrancas': {
+            status: 201,
+            corpo: [cobranca('n1', '101', 333.33, '2026-11-21'), cobranca('n2', '102', 333.33, '2026-11-21'), cobranca('n3', '103', 333.33, '2026-11-21')],
+        },
+    };
+    fetchMock = simularApi(rotas);
+});
+
+afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    localStorage.clear();
+});
+
+describe('Cobranças — morador', () => {
+    it('lista as cobranças com valor, unidade, mês, vencimento e situação (paga, pendente ou vencida)', async () => {
+        const lista = await abrirTela('MORADOR');
+
+        const pendente = within(lista).getAllByText(/R\$\s*333,33/)[0].closest('li')!;
+        expect(within(pendente).getByText('Unidade 101 · Bloco A')).toBeTruthy();
+        expect(within(pendente).getByText('Vencimento: 25/11/2026')).toBeTruthy();
+        expect(within(pendente).getByText('Pendente')).toBeTruthy();
+
+        expect(within(lista).getByText('Vencida')).toBeTruthy();           // c3 venceu em 05/11
+        const paga = within(lista).getByText(/R\$\s*300,00/).closest('li')!;
+        expect(within(paga).getByText('Paga')).toBeTruthy();
+        expect(within(paga).getByText('Paga em 20/10/2026')).toBeTruthy();
+        expect(within(paga).getByText('outubro de 2026')).toBeTruthy();
+    });
+
+    it('não emite cobranças nem filtra por situação da unidade, mas filtra pelas próprias unidades', async () => {
+        await abrirTela('MORADOR');
+
+        expect(screen.queryByRole('button', { name: /Emitir cobranças/ })).toBeNull();
+        expect(screen.queryByLabelText('Situação da unidade')).toBeNull();
+
+        const filtroUnidade = await screen.findByLabelText('Unidade'); // aparece quando as unidades do morador carregam
+        await agir(() => fireEvent.change(filtroUnidade, { target: { value: 'unidade-204' } }));
+        expect(ultimaConsultaDaLista().get('idUnidade')).toBe('unidade-204');
+    });
+
+    it('envia o filtro de status e de mês à API', async () => {
+        await abrirTela('MORADOR');
+
+        await agir(() => fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'PENDENTE' } }));
+        await agir(() => fireEvent.change(screen.getByLabelText('Mês'), { target: { value: '2026-11' } }));
+
+        const consulta = ultimaConsultaDaLista();
+        expect(consulta.get('status')).toBe('PENDENTE');
+        expect(consulta.get('mesReferencia')).toBe('2026-11');
+    });
+
+    it('não consulta a API com um mês de ano inválido (mais de 4 dígitos)', async () => {
+        await abrirTela('MORADOR');
+        const antes = urlsChamadas().length;
+
+        await agir(() => fireEvent.change(screen.getByLabelText('Mês'), { target: { value: '11111-04' } }));
+
+        expect(urlsChamadas().slice(antes).some((u) => u.includes('mesReferencia=11111'))).toBe(false);
+    });
+
+    it('mostra a mensagem da API quando a listagem falha', async () => {
+        rotas['GET /api/cobrancas'] = { status: 404, corpo: { detail: 'Unidade habitacional não encontrada' } };
+        iniciarSessaoDeTeste('MORADOR');
+        renderizarApp('/cobrancas');
+
+        expect(await screen.findByText('Unidade habitacional não encontrada')).toBeTruthy();
+    });
+});
+
+describe('Cobranças — síndico', () => {
+    it('consulta todas as cobranças, filtra por situação da unidade e não emite', async () => {
+        await abrirTela('SINDICO');
+
+        expect(screen.queryByRole('button', { name: /Emitir cobranças/ })).toBeNull();
+        expect(screen.queryByLabelText('Unidade')).toBeNull();
+
+        await agir(() => fireEvent.change(screen.getByLabelText('Situação da unidade'), { target: { value: 'INADIMPLENTE' } }));
+        expect(ultimaConsultaDaLista().get('statusInadimplencia')).toBe('INADIMPLENTE');
+    });
+});
+
+describe('Cobranças — administrador', () => {
+    async function abrirEmissao() {
+        await abrirTela('ADMINISTRADOR');
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: /Emitir cobranças/ })));
+        return screen.findByRole('dialog');
+    }
+
+    it('mostra o cálculo da cota do mês antes de emitir', async () => {
+        const dialogo = await abrirEmissao();
+
+        const calculo = await within(dialogo).findByLabelText('Cálculo da cobrança');
+        expect(within(calculo).getByText(/R\$\s*1\.000,00/)).toBeTruthy();
+        expect(within(calculo).getByText('3')).toBeTruthy();
+        expect(within(calculo).getByText(/R\$\s*333,33/)).toBeTruthy();
+        expect(urlsChamadas().some((u) => u === '/api/cobrancas/valor-base?mesReferencia=2026-11')).toBe(true);
+    });
+
+    it('emite as cobranças com o mês e o vencimento escolhidos e avisa quantas foram emitidas', async () => {
+        const dialogo = await abrirEmissao();
+        await within(dialogo).findByLabelText('Cálculo da cobrança');
+
+        expect((within(dialogo).getByLabelText('Data de vencimento') as HTMLInputElement).value).toBe('2026-11-21'); // hoje + 10 dias
+        await agir(() => fireEvent.click(within(dialogo).getByRole('button', { name: 'Emitir cobranças' })));
+
+        expect(await screen.findByText('3 cobranças emitidas para novembro de 2026.')).toBeTruthy();
+        const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')!;
+        expect(JSON.parse(String(post[1]!.body))).toEqual({ mesReferencia: '2026-11', dataVencimento: '2026-11-21' });
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('bloqueia a emissão e mostra o motivo quando o mês não tem despesas ativas', async () => {
+        rotas['GET /api/cobrancas/valor-base'] = { status: 422, corpo: { detail: 'Não existem despesas ativas no mês de referência informado.' } };
+        const dialogo = await abrirEmissao();
+
+        expect((await within(dialogo).findByRole('alert')).textContent).toBe('Não existem despesas ativas no mês de referência informado.');
+        expect((within(dialogo).getByRole('button', { name: 'Emitir cobranças' }) as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it('não deixa emitir com vencimento anterior a hoje', async () => {
+        const dialogo = await abrirEmissao();
+        await within(dialogo).findByLabelText('Cálculo da cobrança');
+
+        await agir(() => fireEvent.change(within(dialogo).getByLabelText('Data de vencimento'), { target: { value: '2026-11-01' } }));
+
+        expect((within(dialogo).getByRole('button', { name: 'Emitir cobranças' }) as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it('mostra a mensagem da API quando a emissão é recusada', async () => {
+        rotas['POST /api/cobrancas'] = { status: 422, corpo: { detail: 'Já existe uma cobrança registrada para a unidade 101 neste mês de referência.' } };
+        const dialogo = await abrirEmissao();
+        await within(dialogo).findByLabelText('Cálculo da cobrança');
+
+        await agir(() => fireEvent.click(within(dialogo).getByRole('button', { name: 'Emitir cobranças' })));
+
+        expect((await within(dialogo).findAllByRole('alert')).some((a) => /Já existe uma cobrança/.test(a.textContent ?? ''))).toBe(true);
+    });
+});
+
+describe('Cobranças — outros perfis', () => {
+    it('bloqueia a rota para o porteiro sem consultar a API', async () => {
+        iniciarSessaoDeTeste('PORTEIRO');
+        renderizarApp('/cobrancas');
+
+        expect(await screen.findByText('Acesso não permitido')).toBeTruthy();
+        expect(screen.queryByRole('list', { name: 'Lista de cobranças' })).toBeNull();
+        expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith('/api/cobrancas'))).toBe(false);
+    });
+});

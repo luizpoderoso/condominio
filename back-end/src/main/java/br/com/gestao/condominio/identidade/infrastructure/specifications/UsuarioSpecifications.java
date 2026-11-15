@@ -1,0 +1,27 @@
+package br.com.gestao.condominio.identidade.infrastructure.specifications;
+
+import br.com.gestao.condominio.identidade.domain.entities.Usuario;
+import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
+import org.springframework.data.jpa.domain.Specification;
+
+import java.util.Locale;
+
+// Filtragem RF13
+public final class UsuarioSpecifications {
+    private UsuarioSpecifications() {
+    }
+
+    // Nome completo, sem diferenciar maiúsculas de minúsculas
+    public static Specification<Usuario> nomeCompletoContem(String termo) {
+        String padrao = "%" + termo.trim().toLowerCase(Locale.ROOT) + "%";
+
+        return (usuario, query, cb) ->
+                cb.like(cb.lower(usuario.get("nomeCompleto")), padrao);
+    }
+
+    // todo: decidir se fica pois não está previsto nos requisitos
+    public static Specification<Usuario> comStatus(StatusUsuario status) {
+        return (usuario, query, cb) ->
+                cb.equal(usuario.get("status"), status);
+    }
+}
