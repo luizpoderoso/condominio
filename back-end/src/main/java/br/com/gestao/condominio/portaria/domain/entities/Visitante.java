@@ -1,23 +1,22 @@
 package br.com.gestao.condominio.portaria.domain.entities;
 
-import java.util.UUID;
-
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.annotations.UuidGenerator;
-import org.hibernate.type.SqlTypes;
-
 import br.com.gestao.condominio.core.exception.ConflitoException;
+import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
+import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import br.com.gestao.condominio.portaria.domain.enums.StatusVisitante;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.UuidGenerator;
+import org.hibernate.type.SqlTypes;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 
 @Entity
 @Table(name = "visitante")
@@ -44,11 +43,27 @@ public class Visitante {
   @Column(nullable = false)
   private StatusVisitante status = StatusVisitante.ATIVO;
 
+  @OneToMany(mappedBy = "visitante", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+  private List<Visita> visitas = new ArrayList<>();
+
   public static Visitante registrar(String nome, String cpf) {
     Visitante visitante = new Visitante();
     visitante.setNome(nome);
     visitante.setCpf(cpf);
     return visitante;
+  }
+
+  public Visita registrarVisita(UnidadeHabitacional unidadeDestino, Instant dataEHoraVisita) {
+    if (this.status == StatusVisitante.INATIVO) {
+      throw new RegraDeNegocioException("Não é possivel registrar a visita de um visitante inativo");
+    }
+
+    Visita novaVisita = new Visita();
+    novaVisita.setVisitante(this);
+    novaVisita.setUnidadeDestino(unidadeDestino);
+    novaVisita.setDataEHoraVisita(dataEHoraVisita);
+    this.visitas.add(novaVisita);
+    return novaVisita;
   }
 
   public void inativar() {
