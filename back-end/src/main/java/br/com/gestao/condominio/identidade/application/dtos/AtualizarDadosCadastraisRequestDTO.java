@@ -18,9 +18,9 @@ public record AtualizarDadosCadastraisRequestDTO(
         LocalDate dataNascimento,
         @Email(message = "Formato de email inválido.")
         String email,
-        @Size(min = 6, message = "A novaSenha deve ter no míno 6 caracteres.")
+        @Size(min = 6, message = "A Senha deve ter no míno 6 caracteres.")
         String novaSenha,
-        @NotBlank(message = "É necessário confirmar a novaSenha atual para realizar as mudanças. ")
+        @NotBlank(message = "É necessário confirmar a Senha atual para realizar as mudanças. ")
         String senhaAtual
 ) {
 
