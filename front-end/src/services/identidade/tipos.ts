@@ -80,3 +80,6 @@ export interface CadastrarUsuarioRequest {
     dataNascimento: string;
     senha: string;
 }
+
+/** AtualizarUsuarioRequestDTO — PATCH: só os campos informados são alterados (a senha não é editável aqui). */
+export type AtualizarUsuarioRequest = Partial<Omit<CadastrarUsuarioRequest, 'senha'>>;

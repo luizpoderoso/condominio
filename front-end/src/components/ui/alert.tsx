@@ -4,7 +4,8 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const alertVariants = cva(
-  "relative w-full rounded-lg border px-4 py-3 text-sm [&>svg+div]:translate-y-[-3px] [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg]:text-foreground [&>svg~*]:pl-7",
+  // Com ícone: grid de duas colunas; o ícone ocupa as linhas do título e da descrição e fica centralizado verticalmente
+  "relative w-full rounded-lg border px-4 py-3 text-sm has-[>svg]:grid has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-3 [&>svg]:row-span-2 [&>svg]:self-center [&>svg]:text-foreground [&>svg~*]:col-start-2",
   {
     variants: {
       variant: {
@@ -12,6 +13,7 @@ const alertVariants = cva(
         destructive:
           "border-destructive/50 text-destructive dark:border-destructive [&>svg]:text-destructive",
         warning: "border-warning bg-warning text-warning-foreground [&>svg]:text-warning-foreground",
+        success: "border-success bg-success text-success-foreground [&>svg]:text-success-foreground",
       },
     },
     defaultVariants: {

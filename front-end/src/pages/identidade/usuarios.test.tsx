@@ -32,6 +32,7 @@ beforeEach(() => {
         'GET /api/usuarios/usuario-1': { status: 200, corpo: { ...eu, papeis: [{ id: 'p3', papel: 'ADMINISTRADOR' }] } },
         'GET /api/usuarios/u3': { status: 200, corpo: { ...ana, papeis: [] } },
         'POST /api/usuarios': { status: 201, corpo: usuario('u4', 'Carlos Dias') },
+        'PATCH /api/usuarios/u2': { status: 200, corpo: { ...joao, nomeCompleto: 'João Pedro Lima' } },
         'GET /api/usuarios/u4': { status: 200, corpo: usuario('u4', 'Carlos Dias', { papeis: [] }) },
         'POST /api/papeis': { status: 200 },
         'DELETE /api/papeis/p1': { status: 200 },
@@ -285,6 +286,118 @@ describe('Inativar usuário', () => {
 
         expect((await screen.findByRole('alert')).textContent).toContain('pendências financeiras');
         expect(screen.getByText('Inativar usuário?')).toBeTruthy();
+    });
+});
+
+/** Corpo da última chamada PATCH /api/usuarios/u2. */
+const corpoDoPatch = () => {
+    const chamada = fetchMock.mock.calls.filter(([url, init]) => url === '/api/usuarios/u2' && init?.method === 'PATCH').at(-1)!;
+    return JSON.parse(String(chamada[1]!.body));
+};
+
+const botaoSalvar = () => screen.getByRole('button', { name: 'Salvar' }) as HTMLButtonElement;
+
+describe('Editar usuário', () => {
+    it('só o administrador vê a edição, e nunca para si mesmo ou para inativos', async () => {
+        iniciarSessaoDeTeste('ADMINISTRADOR');
+        renderizarApp('/usuarios');
+
+        const itens = within(await lista()).getAllByRole('listitem');
+        expect(within(itens[0]).queryByRole('button', { name: /Editar/ })).toBeNull(); // o próprio usuário
+        expect(within(itens[1]).getByRole('button', { name: 'Editar João Lima' })).toBeTruthy();
+        expect(within(itens[2]).queryByRole('button', { name: /Editar/ })).toBeNull(); // inativo
+    });
+
+    it('síndico não vê a edição', async () => {
+        iniciarSessaoDeTeste('SINDICO');
+        renderizarApp('/usuarios');
+        await lista();
+        expect(screen.queryByRole('button', { name: /Editar/ })).toBeNull();
+
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Ver detalhes de João Lima' })));
+        expect(within(screen.getByRole('dialog')).queryByRole('button', { name: /Editar/ })).toBeNull();
+    });
+
+    it('edita pela listagem enviando só os campos alterados e volta para a listagem', async () => {
+        iniciarSessaoDeTeste('ADMINISTRADOR');
+        renderizarApp('/usuarios');
+        await lista();
+
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Editar João Lima' })));
+        expect((screen.getByLabelText('Nome completo') as HTMLInputElement).value).toBe('João Lima');
+        expect((screen.getByLabelText('CPF') as HTMLInputElement).value).toBe('123.456.789-01');
+        expect(screen.queryByLabelText('Senha')).toBeNull();
+        expect(botaoSalvar().disabled).toBe(true); // nada mudou ainda
+
+        await agir(() => fireEvent.change(screen.getByLabelText('Nome completo'), { target: { value: ' João Pedro Lima ' } }));
+        expect(botaoSalvar().disabled).toBe(false);
+        await agir(() => fireEvent.click(botaoSalvar()));
+
+        expect(corpoDoPatch()).toEqual({ nomeCompleto: 'João Pedro Lima' });
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(await screen.findByText('Dados do usuário João Pedro Lima atualizados com sucesso.')).toBeTruthy();
+        expect(screen.getByText('Dados atualizados')).toBeTruthy();
+    });
+
+    it('edita pelos detalhes e volta para os detalhes atualizados, mantendo os papéis', async () => {
+        rotas['PATCH /api/usuarios/u2'] = { status: 200, corpo: { ...joao, email: 'joao.lima@condominio.com' } };
+        iniciarSessaoDeTeste('ADMINISTRADOR');
+        renderizarApp('/usuarios');
+        await lista();
+
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Ver detalhes de João Lima' })));
+        await agir(() => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Editar/ })));
+        expect(screen.getByText('Editar usuário')).toBeTruthy();
+
+        await agir(() => fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'joao.lima@condominio.com' } }));
+        await agir(() => fireEvent.click(botaoSalvar()));
+
+        expect(corpoDoPatch()).toEqual({ email: 'joao.lima@condominio.com' });
+        const dialogo = screen.getByRole('dialog');
+        expect(within(dialogo).getByText('Dados do usuário João Lima atualizados com sucesso.')).toBeTruthy();
+        expect(within(dialogo).getByText('Dados atualizados')).toBeTruthy();
+        expect(within(dialogo).getByText('joao.lima@condominio.com')).toBeTruthy();
+        const papeis = within(within(dialogo).getByRole('list', { name: 'Papéis do usuário' })).getAllByRole('listitem');
+        expect(papeis.map((p) => p.textContent)).toEqual(['Morador', 'Síndico']);
+    });
+
+    it('cancelar a edição aberta pelos detalhes volta para os detalhes', async () => {
+        iniciarSessaoDeTeste('ADMINISTRADOR');
+        renderizarApp('/usuarios');
+        await lista();
+
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Ver detalhes de João Lima' })));
+        await agir(() => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Editar/ })));
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Cancelar' })));
+
+        expect(within(screen.getByRole('dialog')).getByRole('list', { name: 'Papéis do usuário' })).toBeTruthy();
+        expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(false);
+    });
+
+    it('não deixa salvar com o nome em branco', async () => {
+        iniciarSessaoDeTeste('ADMINISTRADOR');
+        renderizarApp('/usuarios');
+        await lista();
+
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Editar João Lima' })));
+        await agir(() => fireEvent.change(screen.getByLabelText('Nome completo'), { target: { value: '   ' } }));
+
+        expect(botaoSalvar().disabled).toBe(true);
+    });
+
+    it('mostra o conflito de e-mail ou CPF no formulário', async () => {
+        rotas['PATCH /api/usuarios/u2'] = { status: 409, corpo: { detail: 'Já existe um usuário com esse CPF.' } };
+        iniciarSessaoDeTeste('ADMINISTRADOR');
+        renderizarApp('/usuarios');
+        await lista();
+
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Editar João Lima' })));
+        await agir(() => fireEvent.change(screen.getByLabelText('CPF'), { target: { value: '98765432100' } }));
+        await agir(() => fireEvent.click(botaoSalvar()));
+
+        expect(corpoDoPatch()).toEqual({ cpf: '98765432100' });
+        expect(within(screen.getByRole('dialog')).getByRole('alert').textContent).toBe('Já existe um usuário com esse CPF.');
+        expect(botaoSalvar().disabled).toBe(false); // pode corrigir e tentar de novo
     });
 });
 

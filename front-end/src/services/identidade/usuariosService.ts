@@ -1,6 +1,6 @@
 /** Serviço de Usuários: cada função chama uma rota da API do módulo de Identidade (ManterUsuariosController). */
 import { apiRequest, montarConsulta } from '@/services/api';
-import type { CadastrarUsuarioRequest, FiltrosUsuarios, Usuario } from './tipos';
+import type { AtualizarUsuarioRequest, CadastrarUsuarioRequest, FiltrosUsuarios, Usuario } from './tipos';
 
 /** GET /usuarios?busca=&status= — Porteiro, Síndico e Administrador. Ordenado pelo nome. */
 export function listarUsuarios(filtros: FiltrosUsuarios = {}): Promise<Usuario[]> {
@@ -20,6 +20,19 @@ export function cadastrarUsuario(dados: CadastrarUsuarioRequest): Promise<Usuari
 export function buscarUsuario(id: string): Promise<Usuario> {
     return apiRequest(`/usuarios/${encodeURIComponent(id)}`, {
         mensagens: { 404: 'Usuário não encontrado.' },
+    });
+}
+
+/**
+ * PATCH /usuarios/{id} — só Administrador. Envia apenas os campos alterados.
+ * Falha para usuário inativo, para a própria conta e se o e-mail ou o CPF já pertencerem a outro usuário (409).
+ * A resposta não traz os papéis.
+ */
+export function atualizarUsuario(id: string, dados: AtualizarUsuarioRequest): Promise<Usuario> {
+    return apiRequest(`/usuarios/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: dados,
+        mensagens: { 404: 'Usuário não encontrado.', 409: 'Já existe um usuário com esse e-mail ou CPF.' },
     });
 }
 

@@ -34,15 +34,10 @@ import org.hibernate.type.SqlTypes;
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class Usuario {
     public Usuario(String nomeCompleto, String email, String cpf, LocalDate dataNascimento, String senha) {
-        // RD02: Limite de Capacidade Civil
-        if (dataNascimento == null || dataNascimento.plusYears(18).isAfter(LocalDate.now())) {
-            throw new RegraDeNegocioException("O usuário deve ter pelo menos 18 anos.");
-        }
-
         this.nomeCompleto = nomeCompleto;
         this.email = email;
         this.cpf = cpf;
-        this.dataNascimento = dataNascimento;
+        setDataNascimento(dataNascimento); // Garantir RD02
         this.senha = senha;
     }
 
@@ -95,6 +90,14 @@ public class Usuario {
         }
 
         this.status = statusNovo;
+    }
+
+    public void setDataNascimento(LocalDate dataNascimento) {
+        // RD02: Limite de Capacidade Civil
+        if (dataNascimento == null || dataNascimento.plusYears(18).isAfter(LocalDate.now())) {
+            throw new RegraDeNegocioException("O usuário deve ter pelo menos 18 anos.");
+        }
+        this.dataNascimento = dataNascimento;
     }
 
     public void adicionarPapel(Papel papel) {
