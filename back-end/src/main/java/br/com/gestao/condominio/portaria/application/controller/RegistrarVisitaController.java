@@ -9,8 +9,6 @@ import br.com.gestao.condominio.portaria.application.dtos.VisitaRequestDTO;
 import br.com.gestao.condominio.portaria.application.dtos.VisitaResponseDTO;
 import br.com.gestao.condominio.portaria.domain.entities.Visita;
 import br.com.gestao.condominio.portaria.domain.entities.Visitante;
-import br.com.gestao.condominio.portaria.domain.enums.StatusVisitante;
-import br.com.gestao.condominio.portaria.infrastructure.repositories.VisitaRepository;
 import br.com.gestao.condominio.portaria.infrastructure.repositories.VisitanteRepository;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -30,7 +28,6 @@ import java.time.Clock;
 @RequiredArgsConstructor
 public class RegistrarVisitaController {
 
-    private final VisitaRepository visitaRepository;
     private final VisitanteRepository visitanteRepository;
     private final IEspacosIntegrationService iEspacosIntegrationService;
     private final Clock clock;
@@ -40,11 +37,8 @@ public class RegistrarVisitaController {
     @PreAuthorize("hasAnyRole('PORTEIRO','ADMINISTRADOR')")
     public ResponseEntity<VisitaResponseDTO> registrar(@Valid @RequestBody VisitaRequestDTO req) {
 
-        Visitante visitante = visitanteRepository.findById(req.idVisitante()).orElseThrow(() -> new RecursoNaoEncontradoException("Visitante não encontrado"));
-
-        if (visitante.getStatus() == StatusVisitante.INATIVO) {
-            throw new RegraDeNegocioException("Não é possivel registrar a visita de um visitante inativo");
-        }
+        Visitante visitante = visitanteRepository.findById(req.idVisitante())
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Visitante não encontrado"));
 
         UnidadeHabitacional unidadeDestino = iEspacosIntegrationService.buscarUnidadePorId(req.idUnidadeDestino());
 
@@ -52,10 +46,9 @@ public class RegistrarVisitaController {
             throw new RegraDeNegocioException("Não é possivel registrar a visita de uma Unidade Habitacional inativa");
         }
 
-        Visita novaVisita = Visita.registrar(visitante, unidadeDestino, clock.instant());
-        visitaRepository.save(novaVisita);
+        Visita novaVisita = visitante.registrarVisita(unidadeDestino, clock.instant());
+        visitanteRepository.save(visitante);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(VisitaResponseDTO.de(novaVisita));
     }
-
 }

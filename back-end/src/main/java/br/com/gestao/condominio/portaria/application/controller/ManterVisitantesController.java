@@ -5,12 +5,13 @@ import br.com.gestao.condominio.portaria.application.dtos.VisitaResponseDTO;
 import br.com.gestao.condominio.portaria.application.dtos.VisitanteRequestDTO;
 import br.com.gestao.condominio.portaria.application.dtos.VisitanteResponseDTO;
 import br.com.gestao.condominio.portaria.application.specs.VisitanteSpecs;
+import br.com.gestao.condominio.portaria.domain.entities.Visita;
 import br.com.gestao.condominio.portaria.domain.entities.Visitante;
-import br.com.gestao.condominio.portaria.infrastructure.repositories.VisitaRepository;
 import br.com.gestao.condominio.portaria.infrastructure.repositories.VisitanteRepository;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -21,6 +22,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Comparator;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -29,7 +32,6 @@ import java.util.UUID;
 public class ManterVisitantesController {
 
   private final VisitanteRepository visitanteRepository;
-  private final VisitaRepository visitaRepository;
 
   @GetMapping
   @Transactional(readOnly = true)
@@ -72,18 +74,30 @@ public class ManterVisitantesController {
     return ResponseEntity.status(HttpStatus.OK).body(VisitanteResponseDTO.de(visitante));
   }
 
-  @GetMapping("/{id}/visita")
+  @GetMapping(value = {"/{id}/visita", "/{id}/visitas"})
   @Transactional(readOnly = true)
   @PreAuthorize("hasAnyRole('PORTEIRO','ADMINISTRADOR')")
-  public Page<VisitaResponseDTO> listarVisitas (@PathVariable UUID id, Pageable pageable) {
+  public Page<VisitaResponseDTO> listarVisitas(@PathVariable UUID id, Pageable pageable) {
 
-    boolean existeVisitante = visitanteRepository.existsById(id);
-    if (!existeVisitante) {
-      throw new RecursoNaoEncontradoException("Visitante não encontrado");
-    }
+    Visitante visitante = visitanteRepository.findById(id)
+        .orElseThrow(() -> new RecursoNaoEncontradoException("Visitante não encontrado"));
 
-    Pageable paginacao = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(Sort.Direction.DESC, "dataEHoraVisita").and(Sort.by(Sort.Direction.DESC, "id")));
+    List<Visita> todasVisitas = visitante.getVisitas();
 
-    return visitaRepository.findAllByVisitanteId(id, paginacao).map(VisitaResponseDTO::de);
+    List<Visita> ordenadas = todasVisitas.stream()
+        .sorted(Comparator.comparing(Visita::getDataEHoraVisita, Comparator.nullsLast(Comparator.reverseOrder()))
+            .thenComparing(Visita::getId, Comparator.nullsLast(Comparator.reverseOrder())))
+        .toList();
+
+    Pageable paginacao = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
+
+    int inicio = (int) paginacao.getOffset();
+    int fim = Math.min(inicio + paginacao.getPageSize(), ordenadas.size());
+
+    List<VisitaResponseDTO> conteudo = inicio >= ordenadas.size()
+        ? List.of()
+        : ordenadas.subList(inicio, fim).stream().map(VisitaResponseDTO::de).toList();
+
+    return new PageImpl<>(conteudo, paginacao, ordenadas.size());
   }
 }

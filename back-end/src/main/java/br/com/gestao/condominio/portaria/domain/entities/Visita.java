@@ -25,23 +25,14 @@ public class Visita {
     @Column(name = "id_visita")
     private UUID id;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_visitante", nullable = false)
     private Visitante visitante;
 
-
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_unidade", nullable = false)
     private UnidadeHabitacional unidadeDestino;
 
-    @Column(name = "data_visita")
+    @Column(name = "data_visita", nullable = false)
     private Instant dataEHoraVisita;
-
-    public static Visita registrar(Visitante visitante, UnidadeHabitacional unidadeDestino, Instant dataEHoraVisita) {
-        Visita novaVisita = new Visita();
-        novaVisita.setVisitante(visitante);
-        novaVisita.setUnidadeDestino(unidadeDestino);
-        novaVisita.setDataEHoraVisita(dataEHoraVisita);
-        return novaVisita;
-    }
 }
