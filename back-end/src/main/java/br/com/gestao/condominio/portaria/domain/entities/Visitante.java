@@ -40,7 +40,7 @@ public class Visitante {
   @Column(nullable = false)
   private StatusVisitante status = StatusVisitante.ATIVO;
 
-  @OneToMany(mappedBy = "visita", fetch = FetchType.LAZY)
+  @OneToMany(mappedBy = "visitante", fetch = FetchType.LAZY)
   private List<Visita> visitas = new ArrayList<>();
 
   public static Visitante registrar(String nome, String cpf) {
