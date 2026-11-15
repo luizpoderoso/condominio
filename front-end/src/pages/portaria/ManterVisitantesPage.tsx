@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Ban, CircleCheck, Filter, Plus, Search, TriangleAlert, User } from "lucide-react";
+import { Ban, CircleCheck, Eye, Filter, Plus, Search, TriangleAlert, User } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { mensagemDeErro as mensagem } from "@/services/api";
 import type { Pagina } from "@/services/comunicacao/tipos";
 import type { Visitante } from "@/services/portaria/tipos";
 import { inativarVisitante, listarVisitantes, registrarVisitante } from "@/services/portaria/visitantesService";
+import { VisitasDoVisitanteDialog } from "./VisitasDoVisitanteDialog";
 
 const TAMANHO_PAGINA = 12;
 /** Tamanhos do cadastro: nome VARCHAR(120) e CPF CHAR(11) (só dígitos). */
@@ -36,6 +37,8 @@ export default function ManterVisitantesPage() {
   const [novo, setNovo] = useState({ nome: "", cpf: "" });
   const [erroRegistro, setErroRegistro] = useState("");
   const [enviando, setEnviando] = useState(false);
+
+  const [paraDetalhar, setParaDetalhar] = useState<Visitante | null>(null);
 
   const [paraInativar, setParaInativar] = useState<Visitante | null>(null);
   const [erroInativacao, setErroInativacao] = useState("");
@@ -153,7 +156,10 @@ export default function ManterVisitantesPage() {
                 <div className="flex flex-wrap gap-2">
                   <Badge><CircleCheck />Ativo</Badge>
                 </div>
-                <div className="mt-auto flex justify-end pt-1">
+                <div className="mt-auto flex flex-wrap justify-end gap-2 pt-1">
+                  <Button variant="outline" size="sm" onClick={() => setParaDetalhar(v)} aria-label={`Detalhes do visitante ${v.nome}`}>
+                    <Eye />Detalhes
+                  </Button>
                   <Button variant="outline" size="sm" className="text-destructive" onClick={() => abrirInativacao(v)}
                     aria-label={`Inativar visitante ${v.nome}`}>
                     <Ban />Inativar
@@ -192,6 +198,8 @@ export default function ManterVisitantesPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <VisitasDoVisitanteDialog visitante={paraDetalhar} onFechar={() => setParaDetalhar(null)} />
 
       <Dialog open={Boolean(paraInativar)} onOpenChange={(aberto) => { if (!aberto) setParaInativar(null); }}>
         <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
