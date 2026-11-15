@@ -8,7 +8,7 @@ import org.hibernate.validator.constraints.br.CPF;
 
 import java.time.LocalDate;
 
-public record AtualizarDadosRequestDTO(
+public record AtualizarDadosCadastraisRequestDTO(
 
         @Size(max = 120, message = "Limite de caracteres atingido.")
         String nomeCompleto,
@@ -18,9 +18,9 @@ public record AtualizarDadosRequestDTO(
         LocalDate dataNascimento,
         @Email(message = "Formato de email inválido.")
         String email,
-        @Size(min = 6, message = "A senha deve ter no míno 6 caracteres.")
-        String senha,
-        @NotBlank(message = "É necessário confirmar a senha atual para realizar as mudanças. ")
+        @Size(min = 6, message = "A novaSenha deve ter no míno 6 caracteres.")
+        String novaSenha,
+        @NotBlank(message = "É necessário confirmar a novaSenha atual para realizar as mudanças. ")
         String senhaAtual
 ) {
 

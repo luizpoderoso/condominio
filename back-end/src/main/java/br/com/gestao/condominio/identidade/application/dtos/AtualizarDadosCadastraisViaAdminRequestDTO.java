@@ -1,14 +1,13 @@
 package br.com.gestao.condominio.identidade.application.dtos;
 
 import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Size;
 import org.hibernate.validator.constraints.br.CPF;
 
 import java.time.LocalDate;
 
-public record AtualizarDadosViaAdminRequestDTO (
+public record AtualizarDadosCadastraisViaAdminRequestDTO(
         @Size(max = 120, message = "Limite de caracteres atingido.")
         String nomeCompleto,
         @CPF(message = "Cpf incorreto.")
