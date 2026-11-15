@@ -59,7 +59,6 @@ public class ManterEncomendasController {
 
     @GetMapping
     @Transactional(readOnly = true)
-    @PreAuthorize("hasAnyRole('MORADOR' ,'PORTEIRO','SINDICO','ADMINISTRADOR')")
     public Page<EncomendaResponseDTO> listar(
             @RequestParam(required = false) Instant de,
             @RequestParam(required = false) Instant ate,
