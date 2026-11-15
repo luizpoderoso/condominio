@@ -1,0 +1,185 @@
+package br.com.gestao.condominio.identidade.application.controllers;
+
+import br.com.gestao.condominio.identidade.application.dtos.UsuarioDTO;
+import br.com.gestao.condominio.identidade.domain.entities.Usuario;
+import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
+import br.com.gestao.condominio.core.interfaces.IFinancasIntegrationService;
+import br.com.gestao.condominio.core.security.UsuarioContext;
+import br.com.gestao.condominio.identidade.infrastructure.repositories.SessaoRepository;
+import br.com.gestao.condominio.identidade.infrastructure.repositories.UsuarioRepository;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Path;
+import jakarta.persistence.criteria.Root;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
+/** feat: manter usuários - listagem de usuários (GET /usuarios) */
+@ExtendWith(MockitoExtension.class)
+@SuppressWarnings({"unchecked", "rawtypes"})
+class ManterUsuariosControllerListagemTest {
+
+    @Mock UsuarioRepository usuarioRepository;
+    @Mock UsuarioContext usuarioContext;
+    @Mock SessaoRepository sessaoRepository;
+    @Mock IFinancasIntegrationService financasIntegrationService;
+    @Mock PasswordEncoder encoder;
+    @Captor ArgumentCaptor<Specification<Usuario>> specCaptor;
+    @Captor ArgumentCaptor<Sort> sortCaptor;
+
+    ManterUsuariosController controller;
+
+    // Critérios falsos para executar a Specification enviada ao repositório
+    Root<Usuario> root;
+    CriteriaBuilder cb;
+    Path<Object> caminhoNome;
+    Path<Object> caminhoStatus;
+
+    @BeforeEach
+    void preparar() {
+        controller = new ManterUsuariosController(usuarioContext, usuarioRepository, sessaoRepository, financasIntegrationService, encoder);
+        lenient().when(usuarioRepository.findAll(any(Specification.class), any(Sort.class))).thenReturn(List.of());
+
+        root = mock(Root.class);
+        cb = mock(CriteriaBuilder.class);
+        caminhoNome = mock(Path.class);
+        caminhoStatus = mock(Path.class);
+        lenient().when(root.get("nomeCompleto")).thenReturn(caminhoNome);
+        lenient().when(root.get("status")).thenReturn(caminhoStatus);
+    }
+
+    private Usuario usuario(String nome) {
+        Usuario usuario = new Usuario(nome, nome.toLowerCase().replace(" ", ".") + "@email.com",
+                "12345678909", LocalDate.of(1990, 5, 20), "hash");
+        usuario.setId(UUID.randomUUID());
+        return usuario;
+    }
+
+    /** Captura a Specification enviada ao repositório e a executa contra os critérios falsos. */
+    private void executarSpecificationEnviada() {
+        verify(usuarioRepository).findAll(specCaptor.capture(), sortCaptor.capture());
+        specCaptor.getValue().toPredicate(root, mock(CriteriaQuery.class), cb);
+    }
+
+    private void assertFiltrouPorNome(String padraoEsperado) {
+        verify(cb).like(any(), eq(padraoEsperado));
+    }
+
+    private void assertNaoFiltrouPorNome() {
+        verify(cb, never()).like(any(), anyString());
+    }
+
+    private void assertFiltrouPorStatus(StatusUsuario status) {
+        verify(cb).equal(caminhoStatus, status);
+    }
+
+    private void assertNaoFiltrouPorStatus() {
+        verify(cb, never()).equal(eq(caminhoStatus), any(Object.class));
+    }
+
+    @Test
+    @DisplayName("Deve ordenar a listagem por nome completo")
+    void deveOrdenarPorNomeCompleto() {
+        controller.listarUsuarios(null, null);
+
+        verify(usuarioRepository).findAll(any(Specification.class), sortCaptor.capture());
+        assertThat(sortCaptor.getValue()).isEqualTo(Sort.by("nomeCompleto"));
+    }
+
+    @Test
+    @DisplayName("Sem parâmetros, não deve aplicar nenhum filtro")
+    void semParametrosNaoAplicaFiltros() {
+        controller.listarUsuarios(null, null);
+
+        executarSpecificationEnviada();
+        assertNaoFiltrouPorNome();
+        assertNaoFiltrouPorStatus();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   "})
+    @DisplayName("Busca vazia ou só com espaços deve ser ignorada")
+    void buscaEmBrancoEhIgnorada(String busca) {
+        controller.listarUsuarios(busca, null);
+
+        executarSpecificationEnviada();
+        assertNaoFiltrouPorNome();
+    }
+
+    @Test
+    @DisplayName("Deve filtrar por nome quando a busca for informada")
+    void deveFiltrarPorNome() {
+        controller.listarUsuarios("Maria", null);
+
+        executarSpecificationEnviada();
+        assertFiltrouPorNome("%maria%");
+        assertNaoFiltrouPorStatus();
+    }
+
+    @ParameterizedTest
+    @EnumSource(StatusUsuario.class)
+    @DisplayName("Deve filtrar por status quando o status for informado")
+    void deveFiltrarPorStatus(StatusUsuario status) {
+        controller.listarUsuarios(null, status);
+
+        executarSpecificationEnviada();
+        assertFiltrouPorStatus(status);
+        assertNaoFiltrouPorNome();
+    }
+
+    @Test
+    @DisplayName("Deve aplicar busca e status juntos")
+    void deveAplicarBuscaEStatusJuntos() {
+        controller.listarUsuarios("Maria", StatusUsuario.ATIVO);
+
+        executarSpecificationEnviada();
+        assertFiltrouPorNome("%maria%");
+        assertFiltrouPorStatus(StatusUsuario.ATIVO);
+    }
+
+    @Test
+    @DisplayName("Deve devolver os usuários na ordem do repositório, sem os papéis")
+    void deveConverterUsuariosParaDTOSemPapeis() {
+        Usuario ana = usuario("Ana Souza");
+        Usuario bruno = usuario("Bruno Lima");
+        when(usuarioRepository.findAll(any(Specification.class), any(Sort.class))).thenReturn(List.of(ana, bruno));
+
+        List<UsuarioDTO> resposta = controller.listarUsuarios(null, null);
+
+        assertThat(resposta).extracting(UsuarioDTO::id).containsExactly(ana.getId(), bruno.getId());
+        assertThat(resposta.get(0).nomeCompleto()).isEqualTo("Ana Souza");
+        assertThat(resposta.get(0).email()).isEqualTo(ana.getEmail());
+        assertThat(resposta.get(0).cpf()).isEqualTo(ana.getCpf());
+        assertThat(resposta.get(0).dataNascimento()).isEqualTo(ana.getDataNascimento());
+        assertThat(resposta).allSatisfy(dto -> assertThat(dto.papeis()).isEqualTo(Optional.empty()));
+    }
+
+    @Test
+    @DisplayName("Deve devolver lista vazia quando nenhum usuário for encontrado")
+    void deveDevolverListaVazia() {
+        assertThat(controller.listarUsuarios("Inexistente", null)).isEmpty();
+    }
+}

@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarPlus, ClipboardList, House, Megaphone, Trees, type LucideIcon } from 'lucide-react';
+import { CalendarDays, CalendarPlus, ClipboardList, House, Megaphone, Package, Trees, Users, UserCog, Receipt, Wallet, type LucideIcon } from 'lucide-react';
 import type { Perfil } from '@/services/identidade/tipos';
 
 /**
@@ -18,7 +18,7 @@ export interface Funcionalidade {
     /** Perfis que podem acessar (Tabela 19 da documentação). */
     perfis: Perfil[];
     /** Grupo do menu lateral, normalmente o módulo. */
-    grupo: 'ESPAÇOS' | 'COMUNICAÇÃO';
+    grupo: 'ESPAÇOS' | 'COMUNICAÇÃO' | 'PORTARIA' | 'FINANÇAS' | 'IDENTIDADE';
 }
 
 export const FUNCIONALIDADES = {
@@ -69,6 +69,46 @@ export const FUNCIONALIDADES = {
         icone: ClipboardList,
         perfis: ['MORADOR', 'PORTEIRO', 'SINDICO', 'ADMINISTRADOR'],
         grupo: 'COMUNICAÇÃO',
+    },
+    visitantes: {
+        caminho: '/visitantes',
+        titulo: 'Visitantes',
+        descricao: 'Registre os visitantes do condomínio, consulte os ativos e inative cadastros.',
+        icone: Users,
+        perfis: ['PORTEIRO', 'ADMINISTRADOR'],
+        grupo: 'PORTARIA',
+    },
+    encomendas: {
+        caminho: '/encomendas',
+        titulo: 'Encomendas',
+        descricao: 'Acompanhe as encomendas recebidas na portaria. Porteiro e Administrador também registram, entregam e cancelam.',
+        icone: Package,
+        perfis: ['MORADOR', 'PORTEIRO', 'SINDICO', 'ADMINISTRADOR'],
+        grupo: 'PORTARIA',
+    },
+    usuarios: {
+        caminho: '/usuarios',
+        titulo: 'Usuários',
+        descricao: 'Consulte os usuários do sistema. O Administrador também inativa contas.',
+        icone: UserCog,
+        perfis: ['PORTEIRO', 'SINDICO', 'ADMINISTRADOR'],
+        grupo: 'IDENTIDADE',
+    },
+    despesas: {
+        caminho: '/despesas',
+        titulo: 'Despesas',
+        descricao: 'Consulte as despesas do condomínio. O Administrador também registra, atualiza e inativa.',
+        icone: Receipt,
+        perfis: ['SINDICO', 'ADMINISTRADOR'],
+        grupo: 'FINANÇAS',
+    },
+    cobrancas: {
+        caminho: '/cobrancas',
+        titulo: 'Cobranças',
+        descricao: 'Consulte as cobranças do condomínio. O Administrador também emite as cobranças do mês.',
+        icone: Wallet,
+        perfis: ['MORADOR', 'SINDICO', 'ADMINISTRADOR'],
+        grupo: 'FINANÇAS',
     },
 } satisfies Record<string, Funcionalidade>;
 

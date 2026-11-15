@@ -152,8 +152,9 @@ export default function SolicitarReservaPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-2xl font-semibold">Solicitar reserva</h1>
-        <p className="text-sm text-muted-foreground">Escolha o espaço, a data e o turno desejados.</p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-primary">Espaços</p>
+        <h1 className="font-display text-3xl font-semibold">Solicitar reserva</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Escolha o espaço, a data e o turno desejados.</p>
       </div>
 
       <Card>
