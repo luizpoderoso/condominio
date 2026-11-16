@@ -64,8 +64,8 @@ public class DatabaseSeederConfig {
 
             if (!unidadeRepository.existsByIdAndVinculos_Usuario_Id(unidade.getId(), admin.getId())) {
                 VinculoHabitacional vinculo = new VinculoHabitacional();
-                vinculo.setUsuario(admin);
-                vinculo.setUnidade(unidade);
+                vinculo.setIdUsuario(admin.getId());
+                vinculo.setIdUnidade(unidade.getId());
                 unidade.getVinculos().add(vinculo);
                 unidadeRepository.save(unidade);
             }
