@@ -71,11 +71,11 @@ public class Usuario {
     @JoinColumn(name = "id_usuario", nullable = false)
     private final List<PapelUsuario> papeis = new ArrayList<>();
 
-    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "id_usuario", insertable = false, updatable = false)
     private final List<Sessao> sessoes = new ArrayList<>();
 
-    @OneToMany(mappedBy = "usuario")
+    @OneToMany(fetch = FetchType.LAZY, mappedBy = "usuario")
     private List<VinculoHabitacional> vinculos = new ArrayList<>();
 
     public void setStatus(StatusUsuario statusNovo) {

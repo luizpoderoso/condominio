@@ -3,6 +3,7 @@ package br.com.gestao.condominio.identidade.infrastructure.repositories;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
+import org.jspecify.annotations.NonNull;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -17,6 +18,10 @@ import java.util.UUID;
 public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
     @EntityGraph(attributePaths = {"papeis"})
     Optional<Usuario> findByEmail(String email);
+
+    @EntityGraph(attributePaths = {"papeis", "vinculos"})
+    @NonNull
+    Optional<Usuario> findById(@NonNull UUID id);
 
     @EntityGraph(attributePaths = {"papeis"})
     Optional<Usuario> findByPapeisId(UUID idPapel);

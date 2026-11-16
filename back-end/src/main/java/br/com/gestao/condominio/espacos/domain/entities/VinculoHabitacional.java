@@ -29,11 +29,17 @@ public class VinculoHabitacional {
     @Column(name = "id_vinculo")
     private UUID id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_usuario", nullable = false)
-    private Usuario usuario;
+    @Column(name = "id_usuario", insertable = false, updatable = false)
+    private UUID idUsuario;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_unidade", nullable = false)
+    @JoinColumn(name = "id_usuario", insertable = false, updatable = false)
+    private Usuario usuario;
+
+    @Column(name = "id_unidade", insertable = false, updatable = false)
+    private UUID idUnidade;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_unidade", insertable = false, updatable = false)
     private UnidadeHabitacional unidade;
 }

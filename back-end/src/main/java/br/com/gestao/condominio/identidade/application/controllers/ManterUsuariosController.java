@@ -82,7 +82,7 @@ public class ManterUsuariosController {
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado"));
 
-        return UsuarioDTO.de(usuario, usuario.getPapeis());
+        return UsuarioDTO.de(usuario, usuario.getPapeis(), usuario.getVinculos());
     }
 
     @DeleteMapping("/{id}")
