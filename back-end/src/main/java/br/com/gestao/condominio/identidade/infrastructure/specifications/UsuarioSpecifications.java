@@ -28,7 +28,7 @@ public final class UsuarioSpecifications {
 
     // Filtra usuários que possuem o papel informado
     public static Specification<Usuario> comPapel(Papel papel) {
-    return (root, query, cb) -> 
-        cb.equal(root.join("papeis").get("papel"), papel);
+        return (root, query, cb) ->
+                cb.equal(root.join("papeis").get("papel"), papel);
     }
 }

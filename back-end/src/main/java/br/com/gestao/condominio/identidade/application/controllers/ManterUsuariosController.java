@@ -72,7 +72,7 @@ public class ManterUsuariosController {
         if (busca != null && !busca.isBlank()) filtros.add(UsuarioSpecifications.nomeCompletoContem(busca));
         if (status != null) filtros.add(UsuarioSpecifications.comStatus(status));
 
-        if (usuarioContext.obterUsuarioLogado().papel() == Papel.PORTEIRO) { 
+        if (usuarioContext.obterUsuarioLogado().papel() == Papel.PORTEIRO) {
             // Porteiros só podem listar moradores
             filtros.add(UsuarioSpecifications.comPapel(Papel.MORADOR));
         }
@@ -89,14 +89,14 @@ public class ManterUsuariosController {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado"));
 
         boolean porteiroConsultandoNaoMorador =
-        usuarioContext.obterUsuarioLogado().papel() == Papel.PORTEIRO
-        && usuario.getPapeis().stream()
-                .noneMatch(papelUsuario -> papelUsuario.getPapel() == Papel.MORADOR);
+                usuarioContext.obterUsuarioLogado().papel() == Papel.PORTEIRO
+                        && usuario.getPapeis().stream()
+                        .noneMatch(papelUsuario -> papelUsuario.getPapel() == Papel.MORADOR);
 
         if (porteiroConsultandoNaoMorador) {
             // Mesma resposta para não revelar se o usuário existe
             throw new RecursoNaoEncontradoException("Usuário não encontrado");
-}
+        }
 
         return UsuarioDTO.de(usuario, usuario.getPapeis());
     }
