@@ -70,6 +70,7 @@ export interface Usuario {
 export interface FiltrosUsuarios {
     busca?: string;
     status?: StatusUsuario;
+    papel?: Perfil;
 }
 
 /** CadastrarUsuarioRequestDTO — `cpf` só com dígitos; `dataNascimento` no formato `AAAA-MM-DD`. */
