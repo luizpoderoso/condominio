@@ -55,7 +55,14 @@ export interface PapelUsuario {
     papel: Perfil;
 }
 
-/** UsuarioDTO — `dataNascimento` no formato `AAAA-MM-DD`; `papeis` só vem na busca detalhada. */
+/** VinculoHabitacionalDTO */
+export interface VinculoHabitacional {
+    id: string;
+    idUsuario: string;
+    idUnidade: string;
+}
+
+/** UsuarioDTO — `dataNascimento` no formato `AAAA-MM-DD`; `papeis` e `vinculos` só vêm na busca detalhada. */
 export interface Usuario {
     id: string;
     status: StatusUsuario;
@@ -64,6 +71,7 @@ export interface Usuario {
     cpf: string;
     dataNascimento: string;
     papeis: PapelUsuario[] | null;
+    vinculos: VinculoHabitacional[] | null;
 }
 
 /** Filtros do GET /usuarios */

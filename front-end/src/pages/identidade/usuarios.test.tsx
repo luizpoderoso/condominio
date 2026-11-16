@@ -5,7 +5,7 @@ import { iniciarSessaoDeTeste, renderizarApp, simularApi } from '@/test/utils';
 
 const usuario = (id: string, nomeCompleto: string, alteracoes: Partial<Usuario> = {}): Usuario => ({
     id, nomeCompleto, status: 'ATIVO', email: `${id}@condominio.com`, cpf: '12345678901',
-    dataNascimento: '1990-05-20', papeis: null, ...alteracoes,
+    dataNascimento: '1990-05-20', papeis: null, vinculos: null, ...alteracoes,
 });
 
 // 'usuario-1' é o id do usuário logado em iniciarSessaoDeTeste

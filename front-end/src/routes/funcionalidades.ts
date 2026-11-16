@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarPlus, ClipboardList, House, Megaphone, Package, Trees, Users, UserCog, Receipt, Wallet, type LucideIcon } from 'lucide-react';
+import { CalendarDays, CalendarPlus, ClipboardList, House, Link2, Megaphone, Package, Trees, Users, UserCog, Receipt, Wallet, type LucideIcon } from 'lucide-react';
 import type { Perfil } from '@/services/identidade/tipos';
 
 /**
@@ -91,6 +91,14 @@ export const FUNCIONALIDADES = {
         titulo: 'Usuários',
         descricao: 'Consulte os usuários do sistema. O Administrador também inativa contas.',
         icone: UserCog,
+        perfis: ['PORTEIRO', 'SINDICO', 'ADMINISTRADOR'],
+        grupo: 'IDENTIDADE',
+    },
+    vinculos: {
+        caminho: '/vinculos',
+        titulo: 'Vínculos habitacionais',
+        descricao: 'Vincule os moradores às suas unidades habitacionais.',
+        icone: Link2,
         perfis: ['PORTEIRO', 'SINDICO', 'ADMINISTRADOR'],
         grupo: 'IDENTIDADE',
     },
