@@ -26,6 +26,9 @@ public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
     @EntityGraph(attributePaths = {"papeis"})
     Optional<Usuario> findByPapeisId(UUID idPapel);
 
+    @EntityGraph(attributePaths = {"vinculos"})
+    Optional<Usuario> findByVinculosId(UUID idVinculo);
+
     @EntityGraph(attributePaths = {"papeis"})
     Integer countByPapeisPapelAndStatus(Papel papel, StatusUsuario status);
 

@@ -45,6 +45,7 @@ public class GerenciarPapelDoUsuarioController {
         Usuario usuario = usuarioRepository.findByPapeisId(idPapel)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não foi encontrado."));
 
+        // Redundância
         PapelUsuario papelAlvo = usuario.getPapeis().stream().filter(p -> p.getId().equals(idPapel)).findFirst()
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Papel não foi encontrado."));
 

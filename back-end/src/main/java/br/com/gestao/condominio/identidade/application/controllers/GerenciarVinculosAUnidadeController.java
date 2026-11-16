@@ -10,6 +10,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.UUID;
+
 @RestController
 @RequestMapping("/vinculos")
 @RequiredArgsConstructor
@@ -24,5 +26,16 @@ public class GerenciarVinculosAUnidadeController {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não foi encontrado."));
 
         usuario.adicionarVinculo(requestDTO.idUnidade());
+    }
+
+    @DeleteMapping("/{id}")
+    @Transactional
+    @PreAuthorize("hasAnyRole('PORTEIRO', 'SINDICO', 'ADMINISTRADOR')")
+    public void removerVinculo(@PathVariable UUID id) {
+        Usuario usuario = usuarioRepository.findByVinculosId(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não foi encontrado."));
+
+        usuario.removerVinculo(id);
+        usuarioRepository.save(usuario);
     }
 }

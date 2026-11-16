@@ -1,6 +1,7 @@
 package br.com.gestao.condominio.identidade.domain.entities;
 
 import br.com.gestao.condominio.core.exception.ConflitoException;
+import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
@@ -132,5 +133,15 @@ public class Usuario {
         vinculo.setIdUsuario(id);
         vinculo.setIdUnidade(idUnidade);
         vinculos.add(vinculo);
+    }
+
+    public void removerVinculo(UUID idVinculo) {
+        if (status == StatusUsuario.INATIVO)
+            throw new RegraDeNegocioException("Não é possível gerenciar vínculos habitacionais de um usuário inativo.");
+
+        if (vinculos.stream().noneMatch(v -> v.getId().equals(idVinculo)))
+            throw new RecursoNaoEncontradoException("O vínculo não foi encontrado.");
+
+        vinculos.removeIf(v -> v.getId().equals(idVinculo));
     }
 }
