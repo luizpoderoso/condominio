@@ -9,6 +9,7 @@ import br.com.gestao.condominio.identidade.application.dtos.AtualizarUsuarioRequ
 import br.com.gestao.condominio.identidade.application.dtos.CadastrarUsuarioRequestDTO;
 import br.com.gestao.condominio.identidade.application.dtos.UsuarioDTO;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
+import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.SessaoRepository;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.UsuarioRepository;
@@ -66,10 +67,12 @@ public class ManterUsuariosController {
     @Transactional(readOnly = true)
     @PreAuthorize("hasAnyRole('PORTEIRO','SINDICO','ADMINISTRADOR')")
     public List<UsuarioDTO> listarUsuarios(@RequestParam(required = false) String busca,
-                                           @RequestParam(required = false) StatusUsuario status) {
+                                           @RequestParam(required = false) StatusUsuario status,
+                                           @RequestParam(required = false) Papel papel) {
         List<Specification<Usuario>> filtros = new ArrayList<>();
         if (busca != null && !busca.isBlank()) filtros.add(UsuarioSpecifications.nomeCompletoContem(busca));
         if (status != null) filtros.add(UsuarioSpecifications.comStatus(status));
+        if (papel != null) filtros.add(UsuarioSpecifications.comPapel(papel));
 
         return usuarioRepository.findAll(Specification.allOf(filtros), ORDEM_LISTAGEM)
                 .stream().map(UsuarioDTO::de).toList();

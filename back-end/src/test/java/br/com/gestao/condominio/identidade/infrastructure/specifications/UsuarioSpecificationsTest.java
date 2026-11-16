@@ -1,10 +1,12 @@
 package br.com.gestao.condominio.identidade.infrastructure.specifications;
 
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
+import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
@@ -80,5 +82,21 @@ class UsuarioSpecificationsTest {
         Predicate predicado = UsuarioSpecifications.comStatus(status).toPredicate(root, query, cb);
 
         assertThat(predicado).isSameAs(esperado);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Papel.class)
+    void comPapelFazJoinComPapeisEFiltraPeloPapelInformado(Papel papel) {
+        Join joinPapeis = mock(Join.class);
+        Path caminhoPapel = mock(Path.class);
+        Predicate esperado = mock(Predicate.class);
+        when(root.join("papeis")).thenReturn(joinPapeis);
+        when(joinPapeis.get("papel")).thenReturn(caminhoPapel);
+        when(cb.equal(caminhoPapel, papel)).thenReturn(esperado);
+
+        Predicate predicado = UsuarioSpecifications.comPapel(papel).toPredicate(root, query, cb);
+
+        assertThat(predicado).isSameAs(esperado);
+        verify(root).join("papeis");
     }
 }
