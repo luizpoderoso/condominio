@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/vinculos")
 @RequiredArgsConstructor
-public class GerenciarVinculosAUnidade {
+public class GerenciarVinculosAUnidadeController {
     private final UsuarioRepository usuarioRepository;
 
     @PostMapping
