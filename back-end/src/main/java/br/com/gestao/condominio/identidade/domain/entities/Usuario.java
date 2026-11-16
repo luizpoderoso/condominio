@@ -96,8 +96,8 @@ public class Usuario {
 
     public void atualizarDadosCadastrais (String nomeCompleto, String cpf, LocalDate dataNascimento){
 
-        if (nomeCompleto != null){
-            this.nomeCompleto = nomeCompleto;
+        if (nomeCompleto != null && !nomeCompleto.isBlank()) {
+                this.nomeCompleto = nomeCompleto.trim();
         }
         if (cpf != null){
             this.cpf = cpf;

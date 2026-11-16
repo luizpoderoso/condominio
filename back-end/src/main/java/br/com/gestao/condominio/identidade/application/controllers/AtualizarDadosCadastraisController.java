@@ -1,15 +1,15 @@
 package br.com.gestao.condominio.identidade.application.controllers;
 
+import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
+import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.identidade.application.dtos.AtualizarDadosCadastraisRequestDTO;
 import br.com.gestao.condominio.identidade.application.dtos.UsuarioResponseDTO;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.UsuarioRepository;
-import io.jsonwebtoken.Claims;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,18 +21,20 @@ import java.util.UUID;
 public class AtualizarDadosCadastraisController {
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
+    private final UsuarioContext usuarioContext;
 
-    public AtualizarDadosCadastraisController(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder){
+    public AtualizarDadosCadastraisController(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder, UsuarioContext usuarioContext){
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
+        this.usuarioContext = usuarioContext;
     }
 
     @Transactional
     @PatchMapping("/meu-perfil")
-    public ResponseEntity<UsuarioResponseDTO> atualizarDadosPerfil (@AuthenticationPrincipal Claims claims, @Valid @RequestBody AtualizarDadosCadastraisRequestDTO requestDTO){
+    public ResponseEntity<UsuarioResponseDTO> atualizarDadosPerfil(@Valid @RequestBody AtualizarDadosCadastraisRequestDTO requestDTO){
 
-        UUID id = UUID.fromString(claims.getSubject());
-        Usuario usuario = usuarioRepository.findById(id).orElseThrow(()-> new RegraDeNegocioException("Usuário não encontrado"));
+        UUID id = usuarioContext.obterUsuarioLogado().id();
+        Usuario usuario = usuarioRepository.findById(id).orElseThrow(()-> new RecursoNaoEncontradoException("Usuário não encontrado"));
 
         if(!passwordEncoder.matches(requestDTO.senhaAtual(), usuario.getSenha())){
             throw new RegraDeNegocioException("A senha atual não confere");

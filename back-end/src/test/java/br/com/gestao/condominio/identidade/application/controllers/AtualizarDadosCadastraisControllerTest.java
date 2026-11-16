@@ -1,11 +1,14 @@
 package br.com.gestao.condominio.identidade.application.controllers;
 
+import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import br.com.gestao.condominio.identidade.application.dtos.AtualizarDadosCadastraisRequestDTO;
 import br.com.gestao.condominio.identidade.application.dtos.UsuarioResponseDTO;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.UsuarioRepository;
-import io.jsonwebtoken.Claims;
+import br.com.gestao.condominio.core.security.UsuarioAutenticado;
+import br.com.gestao.condominio.core.security.UsuarioContext;
+import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -33,22 +36,23 @@ class AtualizarDadosCadastraisControllerTest {
     UsuarioRepository usuarioRepository;
     AtualizarDadosCadastraisController controller;
     Usuario usuario;
-    Claims claims;
+    UsuarioContext usuarioContext;
 
     @BeforeEach
     void preparar() {
         // Repositório falso: não toca no banco, só responde o que mandarmos
         usuarioRepository = mock(UsuarioRepository.class);
-        controller = new AtualizarDadosCadastraisController(usuarioRepository, ENCODER);
+        usuarioContext = mock(UsuarioContext.class);
+        controller = new AtualizarDadosCadastraisController(usuarioRepository, ENCODER, usuarioContext);
 
         // Usuário "salvo no banco" antes de cada teste
         usuario = new Usuario("Maria Souza", "maria@cond.com.br", "12345678909",
                 LocalDate.of(1990, 1, 1), ENCODER.encode(SENHA));
         usuario.setId(UUID.randomUUID());
 
-        // Simula o token: o controller só lê o subject (id do usuário)
-        claims = mock(Claims.class);
-        when(claims.getSubject()).thenReturn(usuario.getId().toString());
+        // Simula o usuário logado: o controller só lê o id do UsuarioContext
+        when(usuarioContext.obterUsuarioLogado())
+                .thenReturn(new UsuarioAutenticado(usuario.getId(), Papel.MORADOR));
 
         when(usuarioRepository.findById(usuario.getId())).thenReturn(Optional.of(usuario));
         // O mock devolveria null no save; aqui ele devolve o próprio usuário recebido
@@ -71,7 +75,7 @@ class AtualizarDadosCadastraisControllerTest {
                 "  Maria.Nova@Cond.com.br ", null, SENHA);
 
         // Act
-        UsuarioResponseDTO resposta = controller.atualizarDadosPerfil(claims, dto).getBody();
+        UsuarioResponseDTO resposta = controller.atualizarDadosPerfil(dto).getBody();
 
         // Assert
         assertThat(resposta).isNotNull();
@@ -85,7 +89,7 @@ class AtualizarDadosCadastraisControllerTest {
     @Test
     @DisplayName("Troca a senha quando a nova senha é enviada")
     void trocaASenha() {
-        controller.atualizarDadosPerfil(claims, pedido(null, null, null, null, "novaSenha456", SENHA));
+        controller.atualizarDadosPerfil(pedido(null, null, null, null, "novaSenha456", SENHA));
 
         assertThat(ENCODER.matches("novaSenha456", usuario.getSenha())).isTrue();
         assertThat(ENCODER.matches(SENHA, usuario.getSenha())).isFalse();
@@ -96,7 +100,7 @@ class AtualizarDadosCadastraisControllerTest {
     void camposNullNaoAlteramNada() {
         String hashOriginal = usuario.getSenha();
 
-        controller.atualizarDadosPerfil(claims, pedido("Maria Nova", null, null, null, null, SENHA));
+        controller.atualizarDadosPerfil(pedido("Maria Nova", null, null, null, null, SENHA));
 
         assertThat(usuario.getNomeCompleto()).isEqualTo("Maria Nova");
         assertThat(usuario.getCpf()).isEqualTo("12345678909");
@@ -110,7 +114,7 @@ class AtualizarDadosCadastraisControllerTest {
     void senhaAtualErrada() {
         var dto = pedido("Outro Nome", null, null, null, null, "senhaErrada");
 
-        assertThatThrownBy(() -> controller.atualizarDadosPerfil(claims, dto))
+        assertThatThrownBy(() -> controller.atualizarDadosPerfil(dto))
                 .isInstanceOf(RegraDeNegocioException.class);
 
         assertThat(usuario.getNomeCompleto()).isEqualTo("Maria Souza");
@@ -122,7 +126,7 @@ class AtualizarDadosCadastraisControllerTest {
     void emailDuplicado() {
         when(usuarioRepository.existsByEmailAndIdNot("joao@cond.com.br", usuario.getId())).thenReturn(true);
 
-        assertThatThrownBy(() -> controller.atualizarDadosPerfil(claims,
+        assertThatThrownBy(() -> controller.atualizarDadosPerfil(
                 pedido(null, null, null, "Joao@Cond.com.br", null, SENHA)))
                 .isInstanceOf(RegraDeNegocioException.class);
 
@@ -134,7 +138,7 @@ class AtualizarDadosCadastraisControllerTest {
     void cpfDuplicado() {
         when(usuarioRepository.existsByCpfAndIdNot("98765432100", usuario.getId())).thenReturn(true);
 
-        assertThatThrownBy(() -> controller.atualizarDadosPerfil(claims,
+        assertThatThrownBy(() -> controller.atualizarDadosPerfil(
                 pedido(null, "987.654.321-00", null, null, null, SENHA)))
                 .isInstanceOf(RegraDeNegocioException.class);
 
@@ -144,7 +148,7 @@ class AtualizarDadosCadastraisControllerTest {
     @Test
     @DisplayName("Rejeita CPF que não tem 11 dígitos")
     void cpfInvalido() {
-        assertThatThrownBy(() -> controller.atualizarDadosPerfil(claims,
+        assertThatThrownBy(() -> controller.atualizarDadosPerfil(
                 pedido(null, "abc", null, null, null, SENHA)))
                 .isInstanceOf(RegraDeNegocioException.class)
                 .hasMessage("CPF inválido.");
@@ -157,7 +161,7 @@ class AtualizarDadosCadastraisControllerTest {
     void menorDeIdade() {
         var dataDeMenor = LocalDate.now().minusYears(17);
 
-        assertThatThrownBy(() -> controller.atualizarDadosPerfil(claims,
+        assertThatThrownBy(() -> controller.atualizarDadosPerfil(
                 pedido(null, null, dataDeMenor, null, null, SENHA)))
                 .isInstanceOf(RegraDeNegocioException.class);
 
@@ -170,9 +174,9 @@ class AtualizarDadosCadastraisControllerTest {
     void usuarioNaoEncontrado() {
         when(usuarioRepository.findById(usuario.getId())).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> controller.atualizarDadosPerfil(claims,
+        assertThatThrownBy(() -> controller.atualizarDadosPerfil(
                 pedido("Qualquer", null, null, null, null, SENHA)))
-                .isInstanceOf(RegraDeNegocioException.class);
+                .isInstanceOf(RecursoNaoEncontradoException.class);
 
         verify(usuarioRepository, never()).save(any());
     }
