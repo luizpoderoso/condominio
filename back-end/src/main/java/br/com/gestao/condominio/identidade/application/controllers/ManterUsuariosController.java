@@ -9,6 +9,7 @@ import br.com.gestao.condominio.identidade.application.dtos.AtualizarUsuarioRequ
 import br.com.gestao.condominio.identidade.application.dtos.CadastrarUsuarioRequestDTO;
 import br.com.gestao.condominio.identidade.application.dtos.UsuarioDTO;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
+import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.SessaoRepository;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.UsuarioRepository;
@@ -71,6 +72,11 @@ public class ManterUsuariosController {
         if (busca != null && !busca.isBlank()) filtros.add(UsuarioSpecifications.nomeCompletoContem(busca));
         if (status != null) filtros.add(UsuarioSpecifications.comStatus(status));
 
+        if (usuarioContext.obterUsuarioLogado().papel() == Papel.PORTEIRO) {
+            // Porteiros só podem listar moradores
+            filtros.add(UsuarioSpecifications.comPapel(Papel.MORADOR));
+        }
+
         return usuarioRepository.findAll(Specification.allOf(filtros), ORDEM_LISTAGEM)
                 .stream().map(UsuarioDTO::de).toList();
     }
@@ -81,6 +87,16 @@ public class ManterUsuariosController {
     public UsuarioDTO verDetalhes(@PathVariable UUID id) {
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado"));
+
+        boolean porteiroConsultandoNaoMorador =
+                usuarioContext.obterUsuarioLogado().papel() == Papel.PORTEIRO
+                        && usuario.getPapeis().stream()
+                        .noneMatch(papelUsuario -> papelUsuario.getPapel() == Papel.MORADOR);
+
+        if (porteiroConsultandoNaoMorador) {
+            // Mesma resposta para não revelar se o usuário existe
+            throw new RecursoNaoEncontradoException("Usuário não encontrado");
+        }
 
         return UsuarioDTO.de(usuario, usuario.getPapeis());
     }

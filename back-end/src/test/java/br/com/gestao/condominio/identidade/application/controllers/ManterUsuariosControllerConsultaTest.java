@@ -8,6 +8,7 @@ import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.core.interfaces.IFinancasIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioContext;
+import br.com.gestao.condominio.core.security.UsuarioAutenticado;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.SessaoRepository;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,7 +25,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 /** feat: manter usuários - consulta de detalhes do usuário (GET /usuarios/{id}) */
 @ExtendWith(MockitoExtension.class)
@@ -44,6 +45,8 @@ class ManterUsuariosControllerConsultaTest {
     @BeforeEach
     void preparar() {
         controller = new ManterUsuariosController(usuarioContext, usuarioRepository, sessaoRepository, financasIntegrationService, encoder);
+        lenient().when(usuarioContext.obterUsuarioLogado())
+                .thenReturn(new UsuarioAutenticado(UUID.randomUUID(), Papel.SINDICO));
 
         usuario = new Usuario("Maria da Silva", "maria@email.com", "12345678909",
                 LocalDate.of(1990, 5, 20), "hash");
@@ -104,5 +107,29 @@ class ManterUsuariosControllerConsultaTest {
 
         assertThatThrownBy(() -> controller.verDetalhes(ID))
                 .isInstanceOf(RecursoNaoEncontradoException.class);
+    }
+
+    @Test
+    @DisplayName("Porteiro não deve consultar usuário sem papel de morador")
+    void porteiroNaoDeveConsultarUsuarioSemPapelMorador() {
+        when(usuarioContext.obterUsuarioLogado())
+                .thenReturn(new UsuarioAutenticado(UUID.randomUUID(), Papel.PORTEIRO));
+        when(usuarioRepository.findById(ID)).thenReturn(Optional.of(usuario));
+
+        assertThatThrownBy(() -> controller.verDetalhes(ID))
+                .isInstanceOf(RecursoNaoEncontradoException.class);
+    }
+
+    @Test
+    @DisplayName("Porteiro pode consultar usuário com papel de morador")
+    void porteiroPodeConsultarUsuarioComPapelMorador() {
+        vincularPapel(Papel.MORADOR);
+        when(usuarioContext.obterUsuarioLogado())
+                .thenReturn(new UsuarioAutenticado(UUID.randomUUID(), Papel.PORTEIRO));
+        when(usuarioRepository.findById(ID)).thenReturn(Optional.of(usuario));
+
+        UsuarioDTO resposta = controller.verDetalhes(ID);
+
+        assertThat(resposta.id()).isEqualTo(ID);
     }
 }

@@ -1,6 +1,7 @@
 package br.com.gestao.condominio.identidade.infrastructure.specifications;
 
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
+import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -23,5 +24,11 @@ public final class UsuarioSpecifications {
     public static Specification<Usuario> comStatus(StatusUsuario status) {
         return (usuario, query, cb) ->
                 cb.equal(usuario.get("status"), status);
+    }
+
+    // Filtra usuários que possuem o papel informado
+    public static Specification<Usuario> comPapel(Papel papel) {
+        return (root, query, cb) ->
+                cb.equal(root.join("papeis").get("papel"), papel);
     }
 }
