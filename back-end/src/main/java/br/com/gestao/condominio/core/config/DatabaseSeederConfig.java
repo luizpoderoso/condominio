@@ -1,7 +1,7 @@
 package br.com.gestao.condominio.core.config;
 
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
-import br.com.gestao.condominio.espacos.domain.entities.VinculoHabitacional;
+import br.com.gestao.condominio.identidade.domain.entities.VinculoHabitacional;
 import br.com.gestao.condominio.espacos.domain.enums.StatusAtividade;
 import br.com.gestao.condominio.espacos.domain.enums.StatusInadimplencia;
 import br.com.gestao.condominio.espacos.infrastructure.repository.UnidadeHabitacionalRepository;

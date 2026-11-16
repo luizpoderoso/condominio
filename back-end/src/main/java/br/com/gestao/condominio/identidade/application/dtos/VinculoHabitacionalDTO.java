@@ -1,6 +1,6 @@
 package br.com.gestao.condominio.identidade.application.dtos;
 
-import br.com.gestao.condominio.espacos.domain.entities.VinculoHabitacional;
+import br.com.gestao.condominio.identidade.domain.entities.VinculoHabitacional;
 
 import java.util.UUID;
 
