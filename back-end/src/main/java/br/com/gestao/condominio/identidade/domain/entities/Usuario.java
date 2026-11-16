@@ -5,9 +5,11 @@ import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
+import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import jakarta.persistence.*;
 
 import java.time.LocalDate;
+import java.time.Period;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -90,6 +92,34 @@ public class Usuario {
         }
 
         this.status = statusNovo;
+    }
+
+    public void atualizarDadosCadastrais (String nomeCompleto, String cpf, LocalDate dataNascimento){
+
+        if (nomeCompleto != null && !nomeCompleto.isBlank()) {
+                this.nomeCompleto = nomeCompleto.trim();
+        }
+        if (cpf != null){
+            this.cpf = cpf;
+        }
+        if (dataNascimento != null){
+            if (Period.between(dataNascimento, LocalDate.now()).getYears() < 18) {
+                throw new RegraDeNegocioException("Não é possível cadastrar usuários menores de 18 anos");
+            }
+            else{
+                this.dataNascimento = dataNascimento;
+            }
+        }
+
+    }
+
+    public void atualizarCredenciais (String email, String senha){
+        if(email != null){
+            this.email = email;
+        }
+        if(senha != null){
+            this.senha = senha;
+        }
     }
 
     public void setDataNascimento(LocalDate dataNascimento) {

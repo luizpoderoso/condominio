@@ -71,3 +71,87 @@ describe('Minha conta — inativar a própria conta', () => {
         expect(lerSessao()).not.toBeNull();
     });
 });
+
+describe('Minha conta — atualizar dados cadastrais', () => {
+    const preencher = (rotulo: string, valor: string) =>
+        fireEvent.change(within(screen.getByRole('dialog')).getByLabelText(rotulo), { target: { value: valor } });
+
+    async function abrirEdicao() {
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: /Editar dados/ })));
+    }
+
+    async function salvar() {
+        await agir(() => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Salvar alterações' })));
+    }
+
+    it('envia só os campos alterados e mostra os dados novos', async () => {
+        iniciarSessaoDeTeste();
+        const fetchMock = simularApi({
+            'PATCH /api/perfil-usuario/meu-perfil': {
+                status: 200,
+                corpo: {
+                    id: 'usuario-1',
+                    nomeCompleto: 'Maria Souza Lima',
+                    cpf: '00000000000',
+                    email: 'maria.lima@condominio.com',
+                    dataNascimento: '1990-05-20',
+                    status: 'ATIVO',
+                    papeis: ['MORADOR'],
+                },
+            },
+        });
+        renderizarApp('/minha-conta');
+
+        await abrirEdicao();
+        preencher('Nome completo', 'Maria Souza Lima');
+        preencher('E-mail', ' Maria.Lima@condominio.com ');
+        preencher('Senha atual', 'senha123');
+        await salvar();
+
+        const [, init] = fetchMock.mock.calls[0];
+        expect(init?.method).toBe('PATCH');
+        expect(JSON.parse(String(init?.body))).toEqual({
+            nomeCompleto: 'Maria Souza Lima',
+            email: 'maria.lima@condominio.com',
+            senhaAtual: 'senha123',
+        });
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(screen.getByText('Dados atualizados com sucesso.')).toBeTruthy();
+        expect(screen.getByText('maria.lima@condominio.com')).toBeTruthy();
+        expect(screen.getByText('20/05/1990')).toBeTruthy();
+        expect(lerSessao()?.usuario.nomeCompleto).toBe('Maria Souza Lima');
+    });
+
+    it('mantém o modal aberto e mostra o erro quando a senha atual não confere', async () => {
+        iniciarSessaoDeTeste();
+        simularApi({
+            'PATCH /api/perfil-usuario/meu-perfil': { status: 422, corpo: { detail: 'A senha atual não confere' } },
+        });
+        renderizarApp('/minha-conta');
+
+        await abrirEdicao();
+        preencher('Nome completo', 'Outro Nome');
+        preencher('Senha atual', 'errada');
+        await salvar();
+
+        const modal = screen.getByRole('dialog');
+        expect(within(modal).getByRole('alert').textContent).toBe('A senha atual não confere');
+        expect(lerSessao()?.usuario.nomeCompleto).toBe('Maria Souza');
+    });
+
+    it('não chama a API quando a confirmação da nova senha é diferente', async () => {
+        iniciarSessaoDeTeste();
+        const fetchMock = simularApi({});
+        renderizarApp('/minha-conta');
+
+        await abrirEdicao();
+        preencher('Nova senha', 'novaSenha1');
+        preencher('Confirmar nova senha', 'outraSenha');
+        preencher('Senha atual', 'senha123');
+        await salvar();
+
+        expect(within(screen.getByRole('dialog')).getByRole('alert').textContent).toContain('confirmação não confere');
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+});

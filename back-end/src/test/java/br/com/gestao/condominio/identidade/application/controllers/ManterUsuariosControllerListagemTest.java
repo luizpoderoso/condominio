@@ -5,6 +5,7 @@ import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
 import br.com.gestao.condominio.core.interfaces.IFinancasIntegrationService;
+import br.com.gestao.condominio.core.security.UsuarioAutenticado;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.SessaoRepository;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.UsuarioRepository;
@@ -65,12 +66,15 @@ class ManterUsuariosControllerListagemTest {
     @BeforeEach
     void preparar() {
         controller = new ManterUsuariosController(usuarioContext, usuarioRepository, sessaoRepository, financasIntegrationService, encoder);
+        lenient().when(usuarioContext.obterUsuarioLogado())
+                .thenReturn(new UsuarioAutenticado(UUID.randomUUID(), Papel.SINDICO));
         lenient().when(usuarioRepository.findAll(any(Specification.class), any(Sort.class))).thenReturn(List.of());
 
         root = mock(Root.class);
         cb = mock(CriteriaBuilder.class);
         caminhoNome = mock(Path.class);
         caminhoStatus = mock(Path.class);
+        caminhoPapel = mock(Path.class);
         lenient().when(root.get("nomeCompleto")).thenReturn(caminhoNome);
         lenient().when(root.get("status")).thenReturn(caminhoStatus);
 
@@ -224,5 +228,20 @@ class ManterUsuariosControllerListagemTest {
     @DisplayName("Deve devolver lista vazia quando nenhum usuário for encontrado")
     void deveDevolverListaVazia() {
         assertThat(controller.listarUsuarios("Inexistente", null, null)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Porteiro deve filtrar a listagem pelo papel de morador")
+    void porteiroFiltraListagemPorPapelMorador() {
+        when(usuarioContext.obterUsuarioLogado())
+                .thenReturn(new UsuarioAutenticado(UUID.randomUUID(), Papel.PORTEIRO));
+        Join joinPapeis = mock(Join.class);
+        when(root.join("papeis")).thenReturn(joinPapeis);
+        when(joinPapeis.get("papel")).thenReturn(caminhoPapel);
+
+        controller.listarUsuarios(null, null, null);
+        executarSpecificationEnviada();
+
+        verify(cb).equal(caminhoPapel, Papel.MORADOR);
     }
 }
