@@ -1,0 +1,243 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { Filter, Home, Link2, Plus, Search, TriangleAlert, X } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
+import { Input, NativeSelect } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { iniciais } from "@/lib/utils";
+import { mensagemDeErro as mensagem } from "@/services/api";
+import { listarUnidades } from "@/services/espacos/unidadesService";
+import type { UnidadeHabitacionalDetalhe } from "@/services/espacos/tipos";
+import { buscarUsuario, listarUsuarios } from "@/services/identidade/usuariosService";
+import { adicionarVinculo, removerVinculo } from "@/services/identidade/vinculosService";
+import type { Usuario, VinculoHabitacional } from "@/services/identidade/tipos";
+
+const rotuloUnidade = (u: UnidadeHabitacionalDetalhe) => `${u.nome} – Bloco ${u.bloco}`;
+
+/** UC — Gerenciar Vínculos a Unidade Habitacional: lista os moradores ativos e adiciona ou remove seus vínculos. */
+export default function VinculosHabitacionaisPage() {
+  const [moradores, setMoradores] = useState<Usuario[] | null>(null);
+  const [busca, setBusca] = useState("");
+  const [erroLista, setErroLista] = useState("");
+
+  const [unidades, setUnidades] = useState<UnidadeHabitacionalDetalhe[]>([]);
+  const [erroUnidades, setErroUnidades] = useState("");
+
+  const [gerenciando, setGerenciando] = useState<Usuario | null>(null);
+  const [detalhe, setDetalhe] = useState<Usuario | null>(null);
+  const [erroDetalhe, setErroDetalhe] = useState("");
+  const [novaUnidade, setNovaUnidade] = useState("");
+  const [removendo, setRemovendo] = useState<VinculoHabitacional | null>(null);
+  const [erroVinculo, setErroVinculo] = useState("");
+  const [enviando, setEnviando] = useState(false);
+
+  useEffect(() => {
+    let atual = true;
+    listarUsuarios({ busca: busca.trim(), status: "ATIVO", papel: "MORADOR" })
+      .then((lista) => { if (atual) { setErroLista(""); setMoradores(lista); } })
+      .catch((e) => { if (atual) { setMoradores(null); setErroLista(mensagem(e)); } });
+    return () => { atual = false; };
+  }, [busca]);
+
+  useEffect(() => {
+    listarUnidades()
+      .then(setUnidades)
+      .catch((e) => setErroUnidades(mensagem(e)));
+  }, []);
+
+  const unidadePorId = new Map(unidades.map((u) => [u.id, u]));
+  const vinculos = detalhe?.vinculos ?? [];
+  const unidadesDisponiveis = unidades
+    .filter((u) => u.statusAtividade === "ATIVO" && !vinculos.some((v) => v.idUnidade === u.id))
+    .sort((a, b) => rotuloUnidade(a).localeCompare(rotuloUnidade(b), "pt-BR", { numeric: true }));
+  const selecionadaInadimplente = unidadePorId.get(novaUnidade)?.statusInadimplencia === "INADIMPLENTE";
+
+  async function abrirGerenciamento(morador: Usuario) {
+    setGerenciando(morador);
+    setDetalhe(null);
+    setErroDetalhe("");
+    setNovaUnidade("");
+    setRemovendo(null);
+    setErroVinculo("");
+    try {
+      setDetalhe(await buscarUsuario(morador.id));
+    } catch (e) {
+      setErroDetalhe(mensagem(e));
+    }
+  }
+
+  async function alterarVinculo(operacao: () => Promise<void>) {
+    if (!detalhe) return;
+    setErroVinculo("");
+    setEnviando(true);
+    try {
+      await operacao();
+      setDetalhe(await buscarUsuario(detalhe.id));
+      setNovaUnidade("");
+      setRemovendo(null);
+    } catch (e) {
+      setErroVinculo(mensagem(e));
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  function confirmarAdicao(evento: FormEvent) {
+    evento.preventDefault();
+    if (!detalhe || !novaUnidade) return;
+    const idUnidade = novaUnidade;
+    void alterarVinculo(() => adicionarVinculo(detalhe.id, idUnidade));
+  }
+
+  function confirmarRemocao() {
+    if (!removendo) return;
+    const { id } = removendo;
+    void alterarVinculo(() => removerVinculo(id));
+  }
+
+  const unidadeDoVinculo = (v: VinculoHabitacional) => unidadePorId.get(v.idUnidade);
+  const nomeDoVinculo = (v: VinculoHabitacional) => {
+    const unidade = unidadeDoVinculo(v);
+    return unidade ? rotuloUnidade(unidade) : "Unidade não identificada";
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="font-display text-2xl font-semibold">Vínculos habitacionais</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Gerencie as unidades habitacionais a que cada morador ativo está vinculado.</p>
+      </div>
+
+      <div className="flex flex-wrap items-end gap-4 border-b border-border pb-6">
+        <span className="flex items-center gap-2 pb-2 text-sm text-muted-foreground"><Filter size={16} />Filtros</span>
+        <div className="space-y-1.5">
+          <Label htmlFor="filtro-busca" className="text-xs text-muted-foreground">Nome</Label>
+          <div className="relative">
+            <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Input id="filtro-busca" className="w-56 pl-8" placeholder="Ex.: Maria" value={busca}
+              onChange={(e) => setBusca(e.target.value)} />
+          </div>
+        </div>
+      </div>
+
+      {erroLista && <Alert variant="destructive"><TriangleAlert className="size-4" /><AlertDescription>{erroLista}</AlertDescription></Alert>}
+
+      {moradores && moradores.length === 0 && (
+        <p className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">Nenhum morador ativo encontrado.</p>
+      )}
+
+      <ul className="grid gap-3 sm:grid-cols-2" aria-label="Lista de moradores">
+        {moradores?.map((m) => (
+          <li key={m.id}>
+            <Card className="h-full">
+              <CardContent className="flex h-full flex-wrap items-center gap-3 p-4 sm:p-5">
+                <div className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground">
+                  {iniciais(m.nomeCompleto)}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <strong className="block truncate text-base">{m.nomeCompleto}</strong>
+                  <span className="block truncate text-sm text-muted-foreground">{m.email}</span>
+                </div>
+                <Button variant="outline" size="sm" onClick={() => abrirGerenciamento(m)}
+                  aria-label={`Gerenciar vínculos de ${m.nomeCompleto}`}>
+                  <Link2 />Gerenciar vínculos
+                </Button>
+              </CardContent>
+            </Card>
+          </li>
+        ))}
+      </ul>
+
+      <Dialog open={Boolean(gerenciando)} onOpenChange={(aberto) => { if (!aberto && !enviando) setGerenciando(null); }}>
+        <DialogContent className="max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
+          <DialogTitle>Vínculos de {gerenciando?.nomeCompleto}</DialogTitle>
+          <DialogDescription>Unidades habitacionais a que o morador está vinculado.</DialogDescription>
+
+          {erroDetalhe && <p role="alert" className="text-sm text-destructive">{erroDetalhe}</p>}
+          {erroUnidades && <p role="alert" className="text-sm text-destructive">{erroUnidades}</p>}
+          {!detalhe && !erroDetalhe && <p className="text-sm text-muted-foreground">Carregando…</p>}
+
+          {detalhe && (
+            <div className="space-y-4">
+              {vinculos.length > 0 ? (
+                <ul className="grid gap-2" aria-label="Vínculos do morador">
+                  {vinculos.map((v) => {
+                    const unidade = unidadeDoVinculo(v);
+                    return (
+                      <li key={v.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm">
+                        <Home size={16} className="text-muted-foreground" />
+                        <span className="font-medium">{nomeDoVinculo(v)}</span>
+                        {unidade?.statusAtividade === "INATIVO" && <Badge variant="muted">Inativa</Badge>}
+                        {unidade?.statusInadimplencia === "INADIMPLENTE" && <Badge variant="warning">Inadimplente</Badge>}
+                        <button type="button" className="ml-auto rounded p-1 text-muted-foreground hover:bg-muted hover:text-destructive disabled:opacity-50"
+                          aria-label={`Remover vínculo com ${nomeDoVinculo(v)}`} disabled={enviando}
+                          onClick={() => { setErroVinculo(""); setRemovendo(v); }}>
+                          <X className="size-4" />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">Nenhum vínculo habitacional.</p>
+              )}
+
+              {removendo && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/50 p-3 text-sm">
+                  <span>Remover o vínculo de {detalhe.nomeCompleto} com <strong>{nomeDoVinculo(removendo)}</strong>?</span>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={() => setRemovendo(null)} disabled={enviando}>Não</Button>
+                    <Button variant="destructive" size="sm" onClick={confirmarRemocao} disabled={enviando}>
+                      {enviando ? "Removendo…" : "Sim, remover"}
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {!erroUnidades && unidadesDisponiveis.length === 0 && (
+                <p className="text-sm text-muted-foreground">Não há outras unidades habitacionais ativas para vincular.</p>
+              )}
+
+              {unidadesDisponiveis.length > 0 && (
+                <form onSubmit={confirmarAdicao} className="flex flex-wrap items-end gap-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="nova-unidade" className="text-xs text-muted-foreground">Adicionar unidade</Label>
+                    <NativeSelect id="nova-unidade" className="w-56" value={novaUnidade}
+                      onChange={(e) => setNovaUnidade(e.target.value)}>
+                      <option value="">Selecione…</option>
+                      {unidadesDisponiveis.map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {rotuloUnidade(u)}{u.statusInadimplencia === "INADIMPLENTE" ? " (inadimplente)" : ""}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  </div>
+                  <Button type="submit" variant="outline" disabled={!novaUnidade || enviando}>
+                    <Plus />{enviando && !removendo ? "Adicionando…" : "Adicionar"}
+                  </Button>
+                </form>
+              )}
+
+              {selecionadaInadimplente && (
+                <Alert variant="warning">
+                  <TriangleAlert className="size-4" />
+                  <AlertTitle>Unidade inadimplente</AlertTitle>
+                  <AlertDescription>Esta unidade habitacional possui pendências financeiras.</AlertDescription>
+                </Alert>
+              )}
+
+              {erroVinculo && <p role="alert" className="text-sm text-destructive">{erroVinculo}</p>}
+            </div>
+          )}
+
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setGerenciando(null)} disabled={enviando}>Fechar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

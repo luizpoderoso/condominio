@@ -3,6 +3,7 @@ package br.com.gestao.condominio.espacos.domain.entities;
 import br.com.gestao.condominio.core.exception.ConflitoException;
 import br.com.gestao.condominio.espacos.domain.enums.StatusAtividade;
 import br.com.gestao.condominio.espacos.domain.enums.StatusInadimplencia;
+import br.com.gestao.condominio.identidade.domain.entities.VinculoHabitacional;
 import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;

@@ -5,7 +5,7 @@ import { iniciarSessaoDeTeste, renderizarApp, simularApi } from '@/test/utils';
 
 const usuario = (id: string, nomeCompleto: string, alteracoes: Partial<Usuario> = {}): Usuario => ({
     id, nomeCompleto, status: 'ATIVO', email: `${id}@condominio.com`, cpf: '12345678901',
-    dataNascimento: '1990-05-20', papeis: null, ...alteracoes,
+    dataNascimento: '1990-05-20', papeis: null, vinculos: null, ...alteracoes,
 });
 
 // 'usuario-1' é o id do usuário logado em iniciarSessaoDeTeste
@@ -68,6 +68,7 @@ describe('Listar usuários', () => {
 
         expect((screen.getByLabelText('Status') as HTMLSelectElement).value).toBe('ATIVO');
         expect(String(fetchMock.mock.calls[0][0])).toContain('status=ATIVO');
+        expect(String(fetchMock.mock.calls[0][0])).not.toContain('papel=');
 
         await agir(() => fireEvent.change(screen.getByLabelText('Status'), { target: { value: '' } }));
         await agir(() => fireEvent.change(screen.getByLabelText('Nome'), { target: { value: ' Jo ' } }));
@@ -75,6 +76,12 @@ describe('Listar usuários', () => {
         const ultimaUrl = String(fetchMock.mock.calls.at(-1)![0]);
         expect(ultimaUrl).not.toContain('status=');
         expect(ultimaUrl).toContain('busca=Jo');
+
+        await agir(() => fireEvent.change(screen.getByLabelText('Papel'), { target: { value: 'SINDICO' } }));
+        expect(String(fetchMock.mock.calls.at(-1)![0])).toContain('papel=SINDICO');
+
+        await agir(() => fireEvent.change(screen.getByLabelText('Papel'), { target: { value: '' } }));
+        expect(String(fetchMock.mock.calls.at(-1)![0])).not.toContain('papel=');
     });
 
     it('informa quando nenhum usuário é encontrado', async () => {

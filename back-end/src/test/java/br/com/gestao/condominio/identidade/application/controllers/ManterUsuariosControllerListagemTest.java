@@ -60,6 +60,7 @@ class ManterUsuariosControllerListagemTest {
     CriteriaBuilder cb;
     Path<Object> caminhoNome;
     Path<Object> caminhoStatus;
+    Join<Object, Object> joinPapeis;
     Path<Object> caminhoPapel;
 
     @BeforeEach
@@ -76,6 +77,11 @@ class ManterUsuariosControllerListagemTest {
         caminhoPapel = mock(Path.class);
         lenient().when(root.get("nomeCompleto")).thenReturn(caminhoNome);
         lenient().when(root.get("status")).thenReturn(caminhoStatus);
+
+        joinPapeis = mock(Join.class);
+        caminhoPapel = mock(Path.class);
+        lenient().when(root.join("papeis")).thenReturn((Join) joinPapeis);
+        lenient().when(joinPapeis.get("papel")).thenReturn(caminhoPapel);
     }
 
     private Usuario usuario(String nome) {
@@ -107,10 +113,19 @@ class ManterUsuariosControllerListagemTest {
         verify(cb, never()).equal(eq(caminhoStatus), any(Object.class));
     }
 
+    private void assertFiltrouPorPapel(Papel papel) {
+        verify(cb).equal(caminhoPapel, papel);
+    }
+
+    private void assertNaoFiltrouPorPapel() {
+        verify(root, never()).join(anyString());
+        verify(cb, never()).equal(eq(caminhoPapel), any(Object.class));
+    }
+
     @Test
     @DisplayName("Deve ordenar a listagem por nome completo")
     void deveOrdenarPorNomeCompleto() {
-        controller.listarUsuarios(null, null);
+        controller.listarUsuarios(null, null, null);
 
         verify(usuarioRepository).findAll(any(Specification.class), sortCaptor.capture());
         assertThat(sortCaptor.getValue()).isEqualTo(Sort.by("nomeCompleto"));
@@ -119,18 +134,19 @@ class ManterUsuariosControllerListagemTest {
     @Test
     @DisplayName("Sem parâmetros, não deve aplicar nenhum filtro")
     void semParametrosNaoAplicaFiltros() {
-        controller.listarUsuarios(null, null);
+        controller.listarUsuarios(null, null, null);
 
         executarSpecificationEnviada();
         assertNaoFiltrouPorNome();
         assertNaoFiltrouPorStatus();
+        assertNaoFiltrouPorPapel();
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"", "   "})
     @DisplayName("Busca vazia ou só com espaços deve ser ignorada")
     void buscaEmBrancoEhIgnorada(String busca) {
-        controller.listarUsuarios(busca, null);
+        controller.listarUsuarios(busca, null, null);
 
         executarSpecificationEnviada();
         assertNaoFiltrouPorNome();
@@ -139,7 +155,7 @@ class ManterUsuariosControllerListagemTest {
     @Test
     @DisplayName("Deve filtrar por nome quando a busca for informada")
     void deveFiltrarPorNome() {
-        controller.listarUsuarios("Maria", null);
+        controller.listarUsuarios("Maria", null, null);
 
         executarSpecificationEnviada();
         assertFiltrouPorNome("%maria%");
@@ -150,7 +166,7 @@ class ManterUsuariosControllerListagemTest {
     @EnumSource(StatusUsuario.class)
     @DisplayName("Deve filtrar por status quando o status for informado")
     void deveFiltrarPorStatus(StatusUsuario status) {
-        controller.listarUsuarios(null, status);
+        controller.listarUsuarios(null, status, null);
 
         executarSpecificationEnviada();
         assertFiltrouPorStatus(status);
@@ -160,11 +176,35 @@ class ManterUsuariosControllerListagemTest {
     @Test
     @DisplayName("Deve aplicar busca e status juntos")
     void deveAplicarBuscaEStatusJuntos() {
-        controller.listarUsuarios("Maria", StatusUsuario.ATIVO);
+        controller.listarUsuarios("Maria", StatusUsuario.ATIVO, null);
 
         executarSpecificationEnviada();
         assertFiltrouPorNome("%maria%");
         assertFiltrouPorStatus(StatusUsuario.ATIVO);
+        assertNaoFiltrouPorPapel();
+    }
+
+    @ParameterizedTest
+    @EnumSource(Papel.class)
+    @DisplayName("Deve filtrar por papel quando o papel for informado")
+    void deveFiltrarPorPapel(Papel papel) {
+        controller.listarUsuarios(null, null, papel);
+
+        executarSpecificationEnviada();
+        assertFiltrouPorPapel(papel);
+        assertNaoFiltrouPorNome();
+        assertNaoFiltrouPorStatus();
+    }
+
+    @Test
+    @DisplayName("Deve aplicar busca, status e papel juntos")
+    void deveAplicarBuscaStatusEPapelJuntos() {
+        controller.listarUsuarios("Maria", StatusUsuario.ATIVO, Papel.MORADOR);
+
+        executarSpecificationEnviada();
+        assertFiltrouPorNome("%maria%");
+        assertFiltrouPorStatus(StatusUsuario.ATIVO);
+        assertFiltrouPorPapel(Papel.MORADOR);
     }
 
     @Test
@@ -174,7 +214,7 @@ class ManterUsuariosControllerListagemTest {
         Usuario bruno = usuario("Bruno Lima");
         when(usuarioRepository.findAll(any(Specification.class), any(Sort.class))).thenReturn(List.of(ana, bruno));
 
-        List<UsuarioDTO> resposta = controller.listarUsuarios(null, null);
+        List<UsuarioDTO> resposta = controller.listarUsuarios(null, null, null);
 
         assertThat(resposta).extracting(UsuarioDTO::id).containsExactly(ana.getId(), bruno.getId());
         assertThat(resposta.get(0).nomeCompleto()).isEqualTo("Ana Souza");
@@ -187,7 +227,7 @@ class ManterUsuariosControllerListagemTest {
     @Test
     @DisplayName("Deve devolver lista vazia quando nenhum usuário for encontrado")
     void deveDevolverListaVazia() {
-        assertThat(controller.listarUsuarios("Inexistente", null)).isEmpty();
+        assertThat(controller.listarUsuarios("Inexistente", null, null)).isEmpty();
     }
 
     @Test
@@ -199,7 +239,7 @@ class ManterUsuariosControllerListagemTest {
         when(root.join("papeis")).thenReturn(joinPapeis);
         when(joinPapeis.get("papel")).thenReturn(caminhoPapel);
 
-        controller.listarUsuarios(null, null);
+        controller.listarUsuarios(null, null, null);
         executarSpecificationEnviada();
 
         verify(cb).equal(caminhoPapel, Papel.MORADOR);

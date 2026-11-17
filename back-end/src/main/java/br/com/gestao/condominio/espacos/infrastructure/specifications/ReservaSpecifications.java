@@ -1,7 +1,7 @@
 package br.com.gestao.condominio.espacos.infrastructure.specifications;
 
 import br.com.gestao.condominio.espacos.domain.entities.Reserva;
-import br.com.gestao.condominio.espacos.domain.entities.VinculoHabitacional;
+import br.com.gestao.condominio.identidade.domain.entities.VinculoHabitacional;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.jpa.domain.Specification;

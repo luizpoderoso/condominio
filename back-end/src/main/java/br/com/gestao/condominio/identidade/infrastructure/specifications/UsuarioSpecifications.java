@@ -26,9 +26,9 @@ public final class UsuarioSpecifications {
                 cb.equal(usuario.get("status"), status);
     }
 
-    // Filtra usuários que possuem o papel informado
+    // Usuários que possuem o papel informado.
     public static Specification<Usuario> comPapel(Papel papel) {
-        return (root, query, cb) ->
-                cb.equal(root.join("papeis").get("papel"), papel);
+        return (usuario, query, cb) ->
+                cb.equal(usuario.join("papeis").get("papel"), papel);
     }
 }

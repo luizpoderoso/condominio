@@ -54,7 +54,7 @@ export default function ManterUsuariosPage() {
   const idLogado = sessao?.usuario.id;
 
   const [usuarios, setUsuarios] = useState<Usuario[] | null>(null);
-  const [filtros, setFiltros] = useState({ busca: "", status: "ATIVO" as StatusUsuario | "" });
+  const [filtros, setFiltros] = useState({ busca: "", status: "ATIVO" as StatusUsuario | "", papel: "" as Perfil | "" });
   const [recarga, setRecarga] = useState(0); // muda a cada cadastro/edição/inativação para refazer a consulta
   const [erroLista, setErroLista] = useState("");
   const [sucesso, setSucesso] = useState<Aviso | null>(null);
@@ -85,7 +85,7 @@ export default function ManterUsuariosPage() {
 
   useEffect(() => {
     let atual = true; // descarta respostas de consultas antigas enquanto o usuário digita
-    listarUsuarios({ busca: filtros.busca.trim(), status: filtros.status || undefined })
+    listarUsuarios({ busca: filtros.busca.trim(), status: filtros.status || undefined, papel: filtros.papel || undefined })
       .then((lista) => { if (atual) { setErroLista(""); setUsuarios(lista); } })
       .catch((e) => { if (atual) { setUsuarios(null); setErroLista(mensagem(e)); } });
     return () => { atual = false; };
@@ -283,6 +283,14 @@ export default function ManterUsuariosPage() {
             <option value="">Todos</option>
             <option value="ATIVO">Ativos</option>
             <option value="INATIVO">Inativos</option>
+          </NativeSelect>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="filtro-papel" className="text-xs text-muted-foreground">Papel</Label>
+          <NativeSelect id="filtro-papel" className="w-40" value={filtros.papel}
+            onChange={(e) => setFiltros({ ...filtros, papel: e.target.value as Perfil | "" })}>
+            <option value="">Todos</option>
+            {(Object.keys(ROTULO_PERFIL) as Perfil[]).map((papel) => <option key={papel} value={papel}>{ROTULO_PERFIL[papel]}</option>)}
           </NativeSelect>
         </div>
       </div>
