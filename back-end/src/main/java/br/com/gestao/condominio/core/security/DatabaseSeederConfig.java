@@ -1,4 +1,4 @@
-package br.com.gestao.condominio.core.config;
+package br.com.gestao.condominio.core.security;
 
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import br.com.gestao.condominio.identidade.domain.entities.VinculoHabitacional;

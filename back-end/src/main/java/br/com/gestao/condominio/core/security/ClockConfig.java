@@ -1,4 +1,4 @@
-package br.com.gestao.condominio.core.config;
+package br.com.gestao.condominio.core.security;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
