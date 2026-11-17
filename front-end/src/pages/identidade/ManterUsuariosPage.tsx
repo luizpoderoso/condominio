@@ -392,7 +392,7 @@ export default function ManterUsuariosPage() {
       </Dialog>
 
       <Dialog open={detalhando} onOpenChange={setDetalhando}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent className="w-[calc(100%-2rem)] rounded-lg sm:max-w-xl">
           <DialogTitle>{detalhe?.nomeCompleto ?? "Usuário"}</DialogTitle>
           <DialogDescription>{detalhe ? detalhe.email : "Detalhes do usuário."}</DialogDescription>
 
