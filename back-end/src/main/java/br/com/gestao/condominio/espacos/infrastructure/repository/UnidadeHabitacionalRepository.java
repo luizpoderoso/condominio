@@ -33,12 +33,12 @@ public interface UnidadeHabitacionalRepository extends JpaRepository<UnidadeHabi
     // Quantidade de unidades distintas que atendem aos mesmos critérios
     long countDistinctByStatusAtividadeAndVinculos_Usuario_Status(StatusAtividade statusAtividade, StatusUsuario statusUsuario);
 
-    // Lista as unidades habitacionais ativas e ocupadas (nome usado no plano de projeto)
+    // Lista as unidades habitacionais ativas e ocupadas
     default List<UnidadeHabitacional> findAtivasEOcupadas(StatusAtividade statusAtividade, StatusUsuario statusUsuario) {
         return findDistinctByStatusAtividadeAndVinculos_Usuario_Status(statusAtividade, statusUsuario);
     }
 
-    // Conta as unidades habitacionais ativas e ocupadas (nome usado no plano de projeto)
+    // Conta as unidades habitacionais ativas e ocupadas
     default int countAtivasEOcupadas(StatusAtividade statusAtividade, StatusUsuario statusUsuario) {
         return Math.toIntExact(countDistinctByStatusAtividadeAndVinculos_Usuario_Status(statusAtividade, statusUsuario));
     }
