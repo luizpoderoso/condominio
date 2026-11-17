@@ -173,7 +173,7 @@ export default function VinculosHabitacionaisPage() {
                         <span className="font-medium">{nomeDoVinculo(v)}</span>
                         {unidade?.statusAtividade === "INATIVO" && <Badge variant="muted">Inativa</Badge>}
                         {unidade?.statusInadimplencia === "INADIMPLENTE" && <Badge variant="warning">Inadimplente</Badge>}
-                        <button type="button" className="ml-auto rounded p-1 text-muted-foreground hover:bg-muted hover:text-destructive disabled:opacity-50"
+                        <button type="button" className="cursor-pointer ml-auto rounded p-1 text-muted-foreground hover:bg-muted hover:text-destructive disabled:cursor-not-allowed disabled:opacity-50"
                           aria-label={`Remover vínculo com ${nomeDoVinculo(v)}`} disabled={enviando}
                           onClick={() => { setErroVinculo(""); setRemovendo(v); }}>
                           <X className="size-4" />

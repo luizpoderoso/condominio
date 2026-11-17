@@ -436,7 +436,7 @@ export default function ManterUsuariosPage() {
                           <Badge variant="muted" className={podeGerenciarPapel(detalhe, p.papel) ? "pr-1" : undefined}>
                             {rotulo}
                             {podeGerenciarPapel(detalhe, p.papel) && (
-                              <button type="button" className="rounded p-0.5 hover:bg-background hover:text-destructive disabled:opacity-50"
+                              <button type="button" className="cursor-pointer rounded p-0.5 hover:bg-background hover:text-destructive disabled:cursor-not-allowed disabled:opacity-50"
                                 aria-label={`Remover papel ${rotulo}`} disabled={enviandoPapel}
                                 onClick={() => { setErroPapel(""); setRemovendoPapel(p); }}>
                                 <X />
