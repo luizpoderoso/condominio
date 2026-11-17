@@ -14,6 +14,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDate;
 
@@ -24,8 +25,11 @@ public class DatabaseSeederConfig {
     CommandLineRunner initDatabase(
             UsuarioRepository usuarioRepository,
             UnidadeHabitacionalRepository unidadeRepository,
-            PasswordEncoder encoder) {
-        return args -> {
+            PasswordEncoder encoder,
+            TransactionTemplate transacao) {
+        // Tudo numa transação: as entidades buscadas continuam ligadas à sessão,
+        // e as listas carregadas sob demanda (papéis, vínculos) podem ser lidas e alteradas
+        return args -> transacao.executeWithoutResult(status -> {
             String emailAdmin = "admin@cond.com.br";
 
             Usuario admin = usuarioRepository.findByEmail(emailAdmin).orElseGet(() -> {
@@ -71,6 +75,6 @@ public class DatabaseSeederConfig {
             }
 
             System.out.println("✅ SEEDER: Usuário de teste disponível! (Login: " + emailAdmin + " | Senha: admin123)");
-        };
+        });
     }
 }
