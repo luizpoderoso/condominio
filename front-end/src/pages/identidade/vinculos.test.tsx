@@ -23,6 +23,18 @@ let fetchMock: ReturnType<typeof simularApi>;
 
 const agir = (interacao: () => void) => act(async () => interacao());
 
+/** Digita na busca de unidade do diálogo e devolve o texto das sugestões. */
+async function buscarUnidade(dialogo: HTMLElement, busca: string) {
+    await agir(() => fireEvent.change(within(dialogo).getByLabelText('Adicionar unidade'), { target: { value: busca } }));
+    return within(dialogo).queryAllByRole('option').map((o) => o.textContent);
+}
+
+/** Digita na busca de unidade do diálogo e escolhe a sugestão. */
+async function escolherUnidade(dialogo: HTMLElement, busca: string, rotulo: string) {
+    await buscarUnidade(dialogo, busca);
+    await agir(() => fireEvent.click(within(dialogo).getByRole('option', { name: new RegExp(rotulo) })));
+}
+
 async function abrirVinculosDoJoao() {
     const lista = await screen.findByRole('list', { name: 'Lista de moradores' });
     await agir(() => fireEvent.click(within(lista).getByRole('button', { name: 'Gerenciar vínculos de João Lima' })));
@@ -85,9 +97,8 @@ describe('Gerenciar vínculos habitacionais', () => {
         const vinculos = await within(dialogo).findByRole('list', { name: 'Vínculos do morador' });
         expect(within(vinculos).getByText('101 – Bloco A')).toBeTruthy();
 
-        const opcoes = within(within(dialogo).getByLabelText('Adicionar unidade') as HTMLElement)
-            .getAllByRole('option').map((o) => o.textContent);
-        expect(opcoes).toEqual(['Selecione…', '102 – Bloco A (inadimplente)', '201 – Bloco B']);
+        // 101 já está vinculada e 103 está inativa: só 102 e 201 são sugeridas, e a 102 vem marcada como inadimplente
+        expect(await buscarUnidade(dialogo, '1')).toEqual(['102 – Bloco AInadimplente', '201 – Bloco B']);
     });
 
     it('avisa quando a unidade selecionada está inadimplente', async () => {
@@ -97,7 +108,7 @@ describe('Gerenciar vínculos habitacionais', () => {
         await within(dialogo).findByRole('list', { name: 'Vínculos do morador' });
 
         expect(within(dialogo).queryByText('Unidade inadimplente')).toBeNull();
-        await agir(() => fireEvent.change(within(dialogo).getByLabelText('Adicionar unidade'), { target: { value: 'un102' } }));
+        await escolherUnidade(dialogo, '102', '102 – Bloco A');
         expect(within(dialogo).getByText('Unidade inadimplente')).toBeTruthy();
     });
 
@@ -108,7 +119,7 @@ describe('Gerenciar vínculos habitacionais', () => {
         await within(dialogo).findByRole('list', { name: 'Vínculos do morador' });
 
         rotas['GET /api/usuarios/u2'] = { status: 200, corpo: morador('u2', 'João Lima', [vinculo('v1', 'un101'), vinculo('v2', 'un201')]) };
-        await agir(() => fireEvent.change(within(dialogo).getByLabelText('Adicionar unidade'), { target: { value: 'un201' } }));
+        await escolherUnidade(dialogo, '201', '201 – Bloco B');
         await agir(() => fireEvent.click(within(dialogo).getByRole('button', { name: /Adicionar$/ })));
 
         const post = fetchMock.mock.calls.find(([url, init]) => url === '/api/vinculos' && init?.method === 'POST')!;
@@ -123,7 +134,7 @@ describe('Gerenciar vínculos habitacionais', () => {
         const dialogo = await abrirVinculosDoJoao();
         await within(dialogo).findByRole('list', { name: 'Vínculos do morador' });
 
-        await agir(() => fireEvent.change(within(dialogo).getByLabelText('Adicionar unidade'), { target: { value: 'un201' } }));
+        await escolherUnidade(dialogo, '201', '201 – Bloco B');
         await agir(() => fireEvent.click(within(dialogo).getByRole('button', { name: /Adicionar$/ })));
 
         expect(within(dialogo).getByRole('alert').textContent).toContain('já está vinculado');

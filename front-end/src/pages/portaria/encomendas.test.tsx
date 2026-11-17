@@ -31,6 +31,12 @@ let fetchMock: ReturnType<typeof simularApi>;
 /** Executa a interação e espera as respostas assíncronas da API. */
 const agir = (interacao: () => void) => act(async () => interacao());
 
+/** Digita na busca de unidade e escolhe a sugestão. */
+async function escolherUnidade(campo: HTMLElement, busca: string, rotulo: string) {
+    await agir(() => fireEvent.change(campo, { target: { value: busca } }));
+    await agir(() => fireEvent.click(screen.getByRole('option', { name: rotulo })));
+}
+
 const lista = () => screen.findByRole('list', { name: 'Lista de encomendas' });
 const itens = async () => within(await lista()).getAllByRole('listitem');
 
@@ -268,7 +274,7 @@ describe('Encomendas — registro', () => {
 
         expect(String(chamadas('GET', '/api/espacos/unidades')[0][0])).toContain('status=ATIVO');
         expect((screen.getByRole('button', { name: 'Registrar encomenda' }) as HTMLButtonElement).disabled).toBe(true);
-        await agir(() => fireEvent.change(screen.getByLabelText('Unidade habitacional'), { target: { value: 'u1' } }));
+        await escolherUnidade(screen.getByLabelText('Unidade habitacional'), '101 a', '101 – Bloco A');
         expect((screen.getByRole('button', { name: 'Registrar encomenda' }) as HTMLButtonElement).disabled).toBe(false);
     });
 
@@ -277,7 +283,7 @@ describe('Encomendas — registro', () => {
         renderizarApp('/encomendas');
         await lista();
         await abrirRegistro();
-        await agir(() => fireEvent.change(screen.getByLabelText('Unidade habitacional'), { target: { value: 'u1' } }));
+        await escolherUnidade(screen.getByLabelText('Unidade habitacional'), '101 a', '101 – Bloco A');
         await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Registrar encomenda' })));
 
         expect(await screen.findByText('Encomenda registrada para a unidade 101 – Bloco A.')).toBeTruthy();
@@ -290,7 +296,7 @@ describe('Encomendas — registro', () => {
         renderizarApp('/encomendas');
         await lista();
         await abrirRegistro();
-        await agir(() => fireEvent.change(screen.getByLabelText('Unidade habitacional'), { target: { value: 'u2' } }));
+        await escolherUnidade(screen.getByLabelText('Unidade habitacional'), '202', '202 – Bloco B');
         await agir(() => fireEvent.change(screen.getByLabelText('Porte (opcional)'), { target: { value: 'GRANDE' } }));
         await agir(() => fireEvent.change(screen.getByLabelText('Descrição adicional (opcional)'), { target: { value: '  Caixa grande  ' } }));
         await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Registrar encomenda' })));
@@ -307,7 +313,7 @@ describe('Encomendas — registro', () => {
         renderizarApp('/encomendas');
         await lista();
         await abrirRegistro();
-        await agir(() => fireEvent.change(screen.getByLabelText('Unidade habitacional'), { target: { value: 'u1' } }));
+        await escolherUnidade(screen.getByLabelText('Unidade habitacional'), '101 a', '101 – Bloco A');
         await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Registrar encomenda' })));
 
         expect((await screen.findByRole('alert')).textContent).toBe('Unidade habitacional não encontrada.');

@@ -10,8 +10,10 @@ import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Paginacao } from "@/components/ui/paginacao";
 import { Textarea } from "@/components/ui/textarea";
+import { BuscaDeUnidade, manterDialogoComListaAberta } from "@/components/espacos/BuscaDeUnidade";
 import { dataDeHoje, formatarDataHora } from "@/lib/datas";
 import { fimDoDia, inicioDoDia } from "@/lib/instantes";
+import { rotuloUnidade } from "@/lib/unidades";
 import { mensagemDeErro as mensagem } from "@/services/api";
 import type { Pagina } from "@/services/comunicacao/tipos";
 import { listarUnidades } from "@/services/espacos/unidadesService";
@@ -31,7 +33,6 @@ const LIMITE_LINHAS_RESUMIDAS = 2;
 const FILTROS_VAZIOS = { status: "" as StatusEncomenda | "", de: "", ate: "" };
 const NOVA_VAZIA = { unidadeId: "", porte: "" as PorteEncomenda | "", descricao: "" };
 
-const rotuloUnidade = (u: { nome: string; bloco: string }) => `${u.nome} – Bloco ${u.bloco}`;
 
 function descricaoLonga(descricao: string | null): boolean {
   return Boolean(descricao) && (descricao!.length > LIMITE_DESCRICAO_RESUMIDA || descricao!.split("\n").length > LIMITE_LINHAS_RESUMIDAS);
@@ -303,7 +304,7 @@ export default function ManterEncomendasPage() {
       </Dialog>
 
       <Dialog open={registrando} onOpenChange={setRegistrando}>
-        <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
+        <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg" onEscapeKeyDown={manterDialogoComListaAberta}>
           <DialogTitle>Nova encomenda</DialogTitle>
           <DialogDescription>A encomenda é registrada como pendente, com a data e a hora atuais.</DialogDescription>
 
@@ -315,10 +316,8 @@ export default function ManterEncomendasPage() {
             <form onSubmit={registrar} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="unidade-encomenda">Unidade habitacional</Label>
-                <NativeSelect id="unidade-encomenda" value={nova.unidadeId} onChange={(e) => setNova({ ...nova, unidadeId: e.target.value })}>
-                  <option value="">Selecione…</option>
-                  {unidades.map((u) => <option key={u.id} value={u.id}>{rotuloUnidade(u)}</option>)}
-                </NativeSelect>
+                <BuscaDeUnidade id="unidade-encomenda" unidades={unidades} valor={nova.unidadeId}
+                  aoSelecionar={(id) => setNova((atual) => ({ ...atual, unidadeId: id }))} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="porte-encomenda">Porte (opcional)</Label>
