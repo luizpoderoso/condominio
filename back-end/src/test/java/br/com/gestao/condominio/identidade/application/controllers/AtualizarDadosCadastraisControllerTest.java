@@ -29,7 +29,7 @@ import static org.mockito.Mockito.when;
 
 class AtualizarDadosCadastraisControllerTest {
 
-    // Encoder de verdade (custo 4 para ficar rápido), igual ao IniciarSessaoControllerTest
+    // Codificador de senha de verdade (custo 4 para ficar rápido), igual ao IniciarSessaoControllerTest
     static final PasswordEncoder ENCODER = new BCryptPasswordEncoder(4);
     static final String SENHA = "senha123";
 
@@ -55,7 +55,7 @@ class AtualizarDadosCadastraisControllerTest {
                 .thenReturn(new UsuarioAutenticado(usuario.getId(), Papel.MORADOR));
 
         when(usuarioRepository.findById(usuario.getId())).thenReturn(Optional.of(usuario));
-        // O mock devolveria null no save; aqui ele devolve o próprio usuário recebido
+        // A simulação devolveria null no save; aqui ela devolve o próprio usuário recebido
         when(usuarioRepository.save(any(Usuario.class))).thenAnswer(invocacao -> invocacao.getArgument(0));
     }
 
@@ -70,14 +70,14 @@ class AtualizarDadosCadastraisControllerTest {
     @Test
     @DisplayName("Atualiza os dados e grava CPF e e-mail normalizados")
     void atualizaDadosComSucesso() {
-        // Arrange
+        // Preparação
         var dto = pedido("Maria S. Lima", "987.654.321-00", LocalDate.of(1991, 5, 20),
                 "  Maria.Nova@Cond.com.br ", null, SENHA);
 
-        // Act
+        // Execução
         UsuarioResponseDTO resposta = controller.atualizarDadosPerfil(dto).getBody();
 
-        // Assert
+        // Verificação
         assertThat(resposta).isNotNull();
         assertThat(resposta.nomeCompleto()).isEqualTo("Maria S. Lima");
         assertThat(resposta.email()).isEqualTo("maria.nova@cond.com.br");
@@ -157,7 +157,7 @@ class AtualizarDadosCadastraisControllerTest {
     }
 
     @Test
-    @DisplayName("Rejeita data de nascimento de menor de 18 anos (RD02)")
+    @DisplayName("Rejeita data de nascimento de menor de 18 anos")
     void menorDeIdade() {
         var dataDeMenor = LocalDate.now().minusYears(17);
 

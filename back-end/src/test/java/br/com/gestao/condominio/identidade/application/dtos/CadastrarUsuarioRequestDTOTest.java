@@ -14,7 +14,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** feat: manter usuários - validação do corpo da requisição de cadastro. */
+/** Manter usuários: validação do corpo da requisição de cadastro. */
 class CadastrarUsuarioRequestDTOTest {
 
     private static final String NOME = "Maria da Silva";

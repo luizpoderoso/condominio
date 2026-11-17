@@ -40,7 +40,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
-/** feat: manter usuários - listagem de usuários (GET /usuarios) */
+/** Manter usuários: listagem de usuários (GET /usuarios) */
 @ExtendWith(MockitoExtension.class)
 @SuppressWarnings({"unchecked", "rawtypes"})
 class ManterUsuariosControllerListagemTest {

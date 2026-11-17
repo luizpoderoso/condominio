@@ -51,7 +51,7 @@ public class GerenciarPapelDoUsuarioController {
 
         assegurarAutorizacao(papelAlvo.getPapel());
 
-        // RF11
+        // O único Administrador ativo não pode perder o papel de Administrador
         if (papelAlvo.getPapel() == Papel.ADMINISTRADOR) {
             Integer qtdAdminsAtivos = usuarioRepository.countByPapeisPapelAndStatus(Papel.ADMINISTRADOR, StatusUsuario.ATIVO);
             if (qtdAdminsAtivos == 1)

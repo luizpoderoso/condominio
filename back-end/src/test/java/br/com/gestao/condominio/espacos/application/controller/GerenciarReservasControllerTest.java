@@ -31,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Testes de integração do caso de uso "Gerenciar Reservas" (UC05).
+ * Testes de integração do caso de uso "Gerenciar Reservas".
  * Usa Postgres real (Testcontainers) e um relógio fixo em 11/11/2026 às 10:00 (America/Sao_Paulo).
  */
 @SpringBootTest
@@ -300,7 +300,7 @@ class GerenciarReservasControllerTest {
         }
     }
 
-    // ---------- helpers de massa de dados ----------
+    // ---------- auxiliares de massa de dados ----------
 
     private void inserirUsuario(UUID id, String email, String cpf) {
         jdbc.update("""

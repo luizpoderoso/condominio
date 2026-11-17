@@ -19,7 +19,7 @@ import VinculosHabitacionaisPage from "@/pages/identidade/VinculosHabitacionaisP
 import { CAMINHO_MINHA_CONTA, FUNCIONALIDADES } from "@/routes/funcionalidades";
 import { PermitidoPara, RequerPerfilAtivo, RequerSessao } from "@/routes/RotasProtegidas";
 
-/** Rotas da aplicação. Telas de funcionalidade ficam dentro do layout e checam o perfil (RF12). */
+/** Rotas da aplicação. Telas de funcionalidade ficam dentro do layout e checam o perfil. */
 export function Rotas() {
   const { reservas, solicitarReserva, espacos, unidades, comunicados, chamados, visitantes, encomendas, despesas, cobrancas, usuarios, vinculos } = FUNCIONALIDADES;
   return (

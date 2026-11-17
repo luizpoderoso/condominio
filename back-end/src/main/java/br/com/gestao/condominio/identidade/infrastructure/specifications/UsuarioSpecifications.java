@@ -7,7 +7,7 @@ import org.springframework.data.jpa.domain.Specification;
 
 import java.util.Locale;
 
-// Filtragem RF13
+// Filtros da listagem de usuários
 public final class UsuarioSpecifications {
     private UsuarioSpecifications() {
     }

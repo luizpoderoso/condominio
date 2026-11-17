@@ -21,7 +21,7 @@ export function salvarSessao(sessao: Sessao | null) {
     else localStorage.removeItem(CHAVE);
 }
 
-// ---------- aviso de sessão expirada (RNF04) ----------
+// ---------- aviso de sessão expirada ----------
 
 type Ouvinte = () => void;
 const ouvintes = new Set<Ouvinte>();

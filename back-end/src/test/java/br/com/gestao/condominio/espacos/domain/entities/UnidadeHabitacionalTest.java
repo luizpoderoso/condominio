@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Regras de domínio de Manter Unidades Habitacionais (RF25 e RF26). */
+/** Regras de domínio de Manter Unidades Habitacionais. */
 class UnidadeHabitacionalTest {
 
     @Test

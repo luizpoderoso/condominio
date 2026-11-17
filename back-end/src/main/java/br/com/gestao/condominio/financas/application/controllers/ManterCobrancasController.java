@@ -58,9 +58,9 @@ public class ManterCobrancasController {
     private final IIdentidadeIntegrationService identidadeService;
 
 
-    // Listagem de cobranças com filtros (RF45)
+    // Listagem de cobranças com filtros
     // Filtro por unidade, status da cobrança, status de adimplência da unidade, mês de referência e vencimento.
-    // Morador só enxerga as unidades às quais está vinculado: o escopo vem do token, nunca da URL (RD01).
+    // Morador só enxerga as unidades às quais está vinculado: o escopo vem do token, nunca da URL.
 
     @GetMapping 
     @PreAuthorize("hasAnyRole('MORADOR','SINDICO','ADMINISTRADOR')")
@@ -75,14 +75,14 @@ public class ManterCobrancasController {
         {
             Set<UUID> unidadesDoMorador = identidadeService.buscarIdsUnidadesDoUsuario(usuario.id());
 
-            // Unidade de outra pessoa responde como inexistente, sem revelar que ela existe (RD01)
+            // Unidade de outra pessoa responde como inexistente, sem revelar que ela existe
             if (filtro.idUnidade() != null && !unidadesDoMorador.contains(filtro.idUnidade()))
             {
                 throw new RecursoNaoEncontradoException("Unidade habitacional não encontrada");
             }
             filtros.add(CobrancaSpecs.dasUnidades(unidadesDoMorador));
         }
-        // Síndico e Administrador consultam qualquer unidade (RF45)
+        // Síndico e Administrador consultam qualquer unidade
 
         if (filtro.idUnidade() != null) filtros.add(CobrancaSpecs.daUnidade(filtro.idUnidade()));
         if (filtro.status() != null) filtros.add(CobrancaSpecs.comStatus(filtro.status()));
@@ -90,7 +90,7 @@ public class ManterCobrancasController {
         if (filtro.mesReferencia() != null) filtros.add(CobrancaSpecs.doMesReferencia(filtro.mesReferencia()));
         if (filtro.dataInicioVencimento() != null) filtros.add(CobrancaSpecs.vencendoAPartirDe(filtro.dataInicioVencimento()));
 
-        // A ordenação é fixa: o sort enviado pelo cliente é ignorado
+        // A ordenação é fixa: a enviada pelo cliente é ignorada
         Pageable paginacao = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), ORDEM_LISTAGEM);
         return cobrancaRepo.findAll(Specification.allOf(filtros), paginacao).map(CobrancaResponseDTO::de);
     }
@@ -139,7 +139,7 @@ public class ManterCobrancasController {
                     throw new RegraDeNegocioException("Não existem unidades habitacionais ativas e ocupadas para a geração de cobranças no momento.");
                 }
 
-                // O valor é sempre calculado pelo sistema: despesas ativas do mês ÷ unidades ativas e ocupadas (RF40)
+                // O valor é sempre calculado pelo sistema: despesas ativas do mês ÷ unidades ativas e ocupadas
                 BigDecimal valorBase = calcularValorBase(somarDespesasAtivasDoMes(dto.mesReferencia()), unidades.size());
 
                 List<Cobranca> novasCobrancas = new ArrayList<>();

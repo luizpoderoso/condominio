@@ -37,7 +37,7 @@ const MENSAGENS_PADRAO: MensagensPorStatus = {
  * Faz uma requisição à API e devolve o corpo já convertido de JSON.
  *
  * Em toda requisição com sessão ativa, envia:
- * - `Authorization: Bearer <token>` — o token recebido no login (UC01);
+ * - `Authorization: Bearer <token>` — o token recebido no login;
  *
  * Se a API responder 401 numa requisição autenticada, a sessão é encerrada e o usuário volta ao login.
  */
@@ -94,7 +94,7 @@ export function mensagemDeErro(erro: unknown): string {
 }
 
 /**
- * Monta a query string (`?a=1&b=2`) de uma consulta, ignorando valores vazios.
+ * Monta os parâmetros da URL (`?a=1&b=2`) de uma consulta, ignorando valores vazios.
  * `false` também é ignorado, então um filtro booleano desligado não vai para a URL.
  */
 export function montarConsulta(parametros: object): string {

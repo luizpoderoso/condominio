@@ -33,7 +33,7 @@ export function renderizarApp(caminho = '/') {
 type Resposta = { status: number; corpo?: unknown };
 
 /**
- * Simula a API: cada chave é "MÉTODO /api/caminho" (sem a query string).
+ * Simula a API: cada chave é "MÉTODO /api/caminho" (sem os parâmetros da URL).
  * Rotas não simuladas fazem o teste falhar.
  */
 export function simularApi(rotas: Record<string, Resposta>) {

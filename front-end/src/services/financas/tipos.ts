@@ -43,7 +43,7 @@ export interface Cobranca {
     dataPagamento: string | null;
 }
 
-/** ValorBaseCobrancaResponseDTO: a cota que cada unidade pagará no mês (RF40). */
+/** ValorBaseCobrancaResponseDTO: a cota que cada unidade pagará no mês. */
 export interface ValorBaseCobranca {
     mesReferencia: string;
     totalDespesas: number;

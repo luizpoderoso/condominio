@@ -38,7 +38,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** feat: adicionar fluxo de listagem de comunicados */
+/** Fluxo de listagem de comunicados */
 @ExtendWith(MockitoExtension.class)
 @SuppressWarnings({"unchecked", "rawtypes"})
 class ManterComunicadosControllerListagemTest {

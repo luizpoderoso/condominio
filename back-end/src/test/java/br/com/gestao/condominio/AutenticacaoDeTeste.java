@@ -15,7 +15,7 @@ import java.util.UUID;
 /**
  * Gera tokens JWT assinados com a mesma chave da aplicação, para os testes passarem
  * pelo SecurityFilter de verdade (como o front faz depois do login).
- * Uso: {@code mockMvc.perform(get(...).with(autenticacao.como(idUsuario, "MORADOR")))}
+ * Uso: mockMvc.perform(get(...).with(autenticacao.como(idUsuario, "MORADOR")))
  */
 @TestComponent
 public class AutenticacaoDeTeste {

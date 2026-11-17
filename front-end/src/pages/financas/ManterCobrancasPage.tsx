@@ -35,7 +35,7 @@ function StatusBadge({ cobranca }: { cobranca: Cobranca }) {
 }
 
 /**
- * UC08/UC09 — Manter Cobranças (RF40 a RF45).
+ * Manter Cobranças.
  * Morador vê as cobranças das suas unidades; Síndico e Administrador veem todas; só o Administrador emite.
  * O valor de cada cobrança é calculado pelo sistema (despesas ativas do mês ÷ unidades ativas e ocupadas).
  */

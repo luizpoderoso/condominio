@@ -23,7 +23,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * feat: manter encomendas - listagem de encomendas
+ * Manter encomendas: listagem de encomendas
  * Verifica que os parâmetros viram predicados (sem banco).
  */
 @SuppressWarnings({"unchecked", "rawtypes"})

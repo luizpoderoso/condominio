@@ -34,9 +34,9 @@ function StatusBadge({ status }: { status: StatusChamado }) {
 }
 
 /**
- * UC — Gerenciar Chamados (listagem, consulta e atualização de status).
- * O Morador vê só os chamados das suas unidades, consulta e abre chamados novos (RNC14).
- * Porteiro, Síndico e Administrador veem todos e alteram o status (RNC16 a RNC22).
+ * Gerenciar Chamados (listagem, consulta e atualização de status).
+ * O Morador vê só os chamados das suas unidades, consulta e abre chamados novos.
+ * Porteiro, Síndico e Administrador veem todos e alteram o status.
  */
 export default function GerenciarChamadosPage() {
   const { perfilAtivo } = useAuth();

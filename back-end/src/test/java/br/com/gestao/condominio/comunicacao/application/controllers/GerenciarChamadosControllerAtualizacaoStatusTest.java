@@ -31,7 +31,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** feat: adicionar fluxo de atualização de status do chamado */
+/** Fluxo de atualização de status do chamado */
 @ExtendWith(MockitoExtension.class)
 class GerenciarChamadosControllerAtualizacaoStatusTest {
 

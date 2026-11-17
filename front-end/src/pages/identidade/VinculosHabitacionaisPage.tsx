@@ -17,7 +17,7 @@ import type { Usuario, VinculoHabitacional } from "@/services/identidade/tipos";
 
 const rotuloUnidade = (u: UnidadeHabitacionalDetalhe) => `${u.nome} – Bloco ${u.bloco}`;
 
-/** UC — Gerenciar Vínculos a Unidade Habitacional: lista os moradores ativos e adiciona ou remove seus vínculos. */
+/** Gerenciar Vínculos a Unidade Habitacional: lista os moradores ativos e adiciona ou remove seus vínculos. */
 export default function VinculosHabitacionaisPage() {
   const [moradores, setMoradores] = useState<Usuario[] | null>(null);
   const [busca, setBusca] = useState("");

@@ -314,7 +314,7 @@ class SolicitarReservaControllerTest {
         }
     }
 
-    // --------- helpers ----------
+    // --------- auxiliares ----------
 
     private void inserirUsuario(UUID id, String email, String cpf) {
         jdbc.update("""

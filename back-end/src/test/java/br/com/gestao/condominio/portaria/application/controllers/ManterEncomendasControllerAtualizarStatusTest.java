@@ -45,7 +45,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/** feat: manter encomendas - atualização de status da encomenda */
+/** Manter encomendas: atualização de status da encomenda */
 @ExtendWith(MockitoExtension.class)
 class ManterEncomendasControllerAtualizarStatusTest {
 

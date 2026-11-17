@@ -55,7 +55,7 @@ public class EspacoDeLazer {
     @OneToMany(mappedBy = "espaco", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Turno> turnos = new ArrayList<>();
 
-    /** Horário de um turno informado no cadastro ou na edição. {@code id} nulo indica um turno novo. */
+    /** Horário de um turno informado no cadastro ou na edição. Um id nulo indica um turno novo. */
     public record DadosTurno(UUID id, LocalTime inicio, LocalTime termino) {
     }
 
@@ -72,8 +72,8 @@ public class EspacoDeLazer {
     }
 
     /**
-     * Atualiza os dados do espaço e seus turnos: turnos com {@code id} são mantidos (e alterados, se o horário mudou),
-     * turnos sem {@code id} são criados e os turnos atuais que não foram informados são removidos.
+     * Atualiza os dados do espaço e seus turnos: turnos com id são mantidos (e alterados, se o horário mudou),
+     * turnos sem id são criados e os turnos atuais que não foram informados são removidos.
      * Um turno que já tem reservas não pode ser removido nem ter o horário alterado, para preservar o histórico.
      */
     public void atualizar(String nome, int capacidadeMaxima, List<DadosTurno> novosTurnos, Predicate<UUID> turnoTemReserva) {

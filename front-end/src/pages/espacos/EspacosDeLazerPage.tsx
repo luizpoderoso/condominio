@@ -35,7 +35,7 @@ const turnoForm = (t?: Turno): TurnoForm => ({
 const descreverTurno = (t: Turno) => `${formatarHorario(t.horarioInicio)} – ${formatarHorario(t.horarioTermino)}`;
 
 /**
- * UC — Manter Espaços de Lazer e Visualizar Espaços de Lazer.
+ * Manter Espaços de Lazer e Visualizar Espaços de Lazer.
  * Todos os perfis consultam os espaços (ativos e inativos), seus turnos e a disponibilidade por data;
  * só Síndico e Administrador cadastram, editam, inativam e reativam.
  */

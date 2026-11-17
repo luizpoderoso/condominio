@@ -31,7 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
-/** feat: manter visitantes - registro de visitante */
+/** Manter visitantes: registro de visitante */
 @ExtendWith(MockitoExtension.class)
 class ManterVisitantesControllerRegistroTest {
 
@@ -104,9 +104,9 @@ class ManterVisitantesControllerRegistroTest {
 
     /**
      * O controlador importa
-     * {@code io.swagger.v3.oas.annotations.parameters.RequestBody} (só
+     * io.swagger.v3.oas.annotations.parameters.RequestBody (só
      * documentação).
-     * Sem o {@code org.springframework.web.bind.annotation.RequestBody} o Spring
+     * Sem o org.springframework.web.bind.annotation.RequestBody o Spring
      * não lê o JSON do corpo.
      */
     @Test

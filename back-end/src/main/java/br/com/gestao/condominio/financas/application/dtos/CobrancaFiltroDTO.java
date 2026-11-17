@@ -9,7 +9,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.UUID;
 
-/** Filtros da listagem de cobranças (RF45). Todos opcionais. */
+/** Filtros da listagem de cobranças. Todos opcionais. */
 public record CobrancaFiltroDTO(
         UUID idUnidade,
         StatusCobranca status,

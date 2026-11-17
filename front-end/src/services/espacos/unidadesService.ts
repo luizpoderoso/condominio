@@ -4,14 +4,14 @@ import type { CadastrarUnidadeRequest, FiltrosUnidades, UnidadeHabitacionalDetal
 
 const NAO_ENCONTRADA = 'Unidade habitacional não encontrada.';
 
-// ---------- Visualizar Unidades Habitacionais (RF27) ----------
+// ---------- Visualizar Unidades Habitacionais ----------
 
 /** GET /espacos/unidades?busca=&status= — Porteiro, Síndico e Administrador. */
 export function listarUnidades(filtros: FiltrosUnidades = {}): Promise<UnidadeHabitacionalDetalhe[]> {
     return apiRequest(`/espacos/unidades${montarConsulta(filtros)}`);
 }
 
-// ---------- Manter Unidades Habitacionais (RF25, RF26) ----------
+// ---------- Manter Unidades Habitacionais ----------
 
 /** POST /espacos/unidades — Síndico e Administrador. */
 export function cadastrarUnidade(dados: CadastrarUnidadeRequest): Promise<UnidadeHabitacionalDetalhe> {

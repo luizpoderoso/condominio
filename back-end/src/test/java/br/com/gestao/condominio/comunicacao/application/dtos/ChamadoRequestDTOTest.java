@@ -14,7 +14,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** feat: adicionar fluxo de emissão de chamado — validação do corpo da requisição. */
+/** Fluxo de emissão de chamado — validação do corpo da requisição. */
 class ChamadoRequestDTOTest {
 
     private static Validator validator;

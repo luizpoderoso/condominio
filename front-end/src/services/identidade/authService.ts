@@ -1,5 +1,5 @@
 /**
-- UC01 — Iniciar Sessão (e Encerrar Sessão).
+- Iniciar Sessão (e Encerrar Sessão).
 - O login tem duas etapas: credenciais → escolha do papel.
  */
 import { apiRequest } from '@/services/api';
@@ -17,7 +17,7 @@ export function iniciarSessao(credenciais: LoginRequest): Promise<PreAutenticaca
     });
 }
 
-/** POST /api/auth/selecionar-papel — etapa 2: troca o pré-auth pelo token de acesso no papel escolhido. */
+/** POST /api/auth/selecionar-papel — etapa 2: troca a pré-autenticação pelo token de acesso no papel escolhido. */
 export function selecionarPapel(requisicao: SelecionarPapelRequest): Promise<SessaoAutorizada> {
     return apiRequest('/auth/selecionar-papel', {
         method: 'POST',

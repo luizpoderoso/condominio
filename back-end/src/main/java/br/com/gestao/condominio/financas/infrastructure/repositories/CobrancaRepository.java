@@ -22,7 +22,7 @@ public interface CobrancaRepository extends JpaRepository<Cobranca, UUID>, JpaSp
 
     boolean existsByUnidadeIdAndMesReferencia(UUID idUnidade, LocalDate mesReferencia);
 
-    /** Cobranças não pagas das unidades às quais o usuário está vinculado (usado na inativação de conta, RD03). */
+    /** Cobranças não pagas das unidades às quais o usuário está vinculado (usado na inativação de conta). */
     @Query("SELECT DISTINCT COUNT(c.id) FROM Cobranca c " +
             "JOIN UnidadeHabitacional u ON c.unidade = u " +
             "JOIN VinculoHabitacional v ON u = v.unidade " +

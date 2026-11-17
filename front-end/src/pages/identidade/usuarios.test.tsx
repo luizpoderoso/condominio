@@ -92,7 +92,7 @@ describe('Listar usuários', () => {
         expect(await screen.findByText('Nenhum usuário encontrado.')).toBeTruthy();
     });
 
-    it('bloqueia o morador (RF12)', async () => {
+    it('bloqueia o morador', async () => {
         iniciarSessaoDeTeste('MORADOR');
         renderizarApp('/usuarios');
 
@@ -483,7 +483,7 @@ describe('Gerenciar papéis do usuário', () => {
         expect(papeis.map((p) => p.textContent)).toEqual(['Síndico']);
     });
 
-    it('mostra o erro do servidor ao remover o papel do único Administrador (RF11)', async () => {
+    it('mostra o erro do servidor ao remover o papel do único Administrador', async () => {
         rotas['DELETE /api/papeis/p3'] = {
             status: 422,
             corpo: { detail: 'Não é possível desvincular o papel de Administrador do único Administrador ativo no sistema.' },

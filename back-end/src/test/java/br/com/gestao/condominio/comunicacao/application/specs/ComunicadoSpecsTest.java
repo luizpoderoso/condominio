@@ -19,7 +19,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * feat: adicionar fluxo de listagem de comunicados
+ * Fluxo de listagem de comunicados
  * Verifica que filtro vira predicado (sem banco): complementa os testes de integração das Specifications.
  */
 @SuppressWarnings({"unchecked", "rawtypes"})

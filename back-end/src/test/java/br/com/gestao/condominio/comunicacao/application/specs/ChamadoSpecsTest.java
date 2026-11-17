@@ -22,7 +22,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * feat: adicionar fluxo de listagem de chamados
+ * Fluxo de listagem de chamados
  * Confere o que a Specification monta, sem banco: restrição por unidade e ordenação.
  */
 @SuppressWarnings({"unchecked", "rawtypes"})

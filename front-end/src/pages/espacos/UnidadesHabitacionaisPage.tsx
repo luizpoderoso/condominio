@@ -12,16 +12,16 @@ import { mensagemDeErro as mensagem } from "@/services/api";
 import { ativarUnidade, cadastrarUnidade, inativarUnidade, listarUnidades } from "@/services/espacos/unidadesService";
 import type { StatusAtividade, UnidadeHabitacionalDetalhe } from "@/services/espacos/tipos";
 
-/** Tamanhos máximos da Tabela 22 (Dicionário de Dados da Unidade Habitacional). */
+/** Tamanhos máximos dos campos da Unidade Habitacional. */
 const MAX_NOME = 10;
 const MAX_BLOCO = 20;
 
 type Alteracao = { unidade: UnidadeHabitacionalDetalhe; operacao: "ativar" | "inativar" };
 
 /**
- * UC — Manter Unidades Habitacionais (RF25, RF26) e Visualizar Unidades Habitacionais (RF27).
+ * Manter Unidades Habitacionais e Visualizar Unidades Habitacionais.
  * Porteiro, Síndico e Administrador consultam a listagem e os detalhes; só Síndico e
- * Administrador cadastram, inativam e reativam unidades (Figura 6, Tabela 19).
+ * Administrador cadastram, inativam e reativam unidades.
  */
 export default function UnidadesHabitacionaisPage() {
   const { perfilAtivo } = useAuth();

@@ -31,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Testes de integração do caso de uso "Manter Unidades Habitacionais" (RF25, RF26, RF27),
+ * Testes de integração do caso de uso "Manter Unidades Habitacionais",
  * incluindo a consulta do Porteiro ("Visualizar Unidades Habitacionais").
  * Usa Postgres real (Testcontainers) com o schema criado pelo Flyway.
  */

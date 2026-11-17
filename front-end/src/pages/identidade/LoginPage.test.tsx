@@ -43,7 +43,7 @@ const loginComDoisPapeis = {
     },
 };
 
-describe('LoginPage (UC01)', () => {
+describe('LoginPage', () => {
     afterEach(() => {
         vi.unstubAllGlobals();
         localStorage.clear();

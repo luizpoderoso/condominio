@@ -35,7 +35,7 @@ afterEach(() => {
     localStorage.clear();
 });
 
-describe('Visualizar Unidades Habitacionais (RF27)', () => {
+describe('Visualizar Unidades Habitacionais', () => {
     it('porteiro consulta a listagem, sem ações de gestão', async () => {
         iniciarSessaoDeTeste('PORTEIRO');
         renderizarApp('/unidades');
@@ -70,7 +70,7 @@ describe('Visualizar Unidades Habitacionais (RF27)', () => {
         expect(await screen.findByText('Nenhuma unidade habitacional encontrada.')).toBeTruthy();
     });
 
-    it('bloqueia o morador (RF12)', async () => {
+    it('bloqueia o morador', async () => {
         iniciarSessaoDeTeste('MORADOR');
         renderizarApp('/unidades');
 
@@ -79,7 +79,7 @@ describe('Visualizar Unidades Habitacionais (RF27)', () => {
     });
 });
 
-describe('Manter Unidades Habitacionais (RF25, RF26)', () => {
+describe('Manter Unidades Habitacionais', () => {
     async function abrirCadastro() {
         iniciarSessaoDeTeste('SINDICO');
         renderizarApp('/unidades');

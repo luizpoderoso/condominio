@@ -12,7 +12,7 @@ import java.time.YearMonth;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Regras da entidade Despesa (RF36, RF38, RF39). */
+/** Regras da entidade Despesa. */
 class DespesaTest {
 
     private Despesa novaDespesa() {

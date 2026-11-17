@@ -27,7 +27,7 @@ function StatusBadge({ status }: { status: StatusDespesa }) {
 }
 
 /**
- * UC — Manter Despesas (RF36 a RF39).
+ * Manter Despesas.
  * Síndico e Administrador consultam a listagem; só o Administrador registra, atualiza e inativa.
  * Despesa inativa não pode mais ser alterada nem inativada de novo.
  */

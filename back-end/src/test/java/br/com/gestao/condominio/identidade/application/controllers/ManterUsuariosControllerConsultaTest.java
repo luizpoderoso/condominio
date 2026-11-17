@@ -27,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
-/** feat: manter usuários - consulta de detalhes do usuário (GET /usuarios/{id}) */
+/** Manter usuários: consulta de detalhes do usuário (GET /usuarios/{id}) */
 @ExtendWith(MockitoExtension.class)
 class ManterUsuariosControllerConsultaTest {
 
