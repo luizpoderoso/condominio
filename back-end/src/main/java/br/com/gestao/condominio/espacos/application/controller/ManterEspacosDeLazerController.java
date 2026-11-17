@@ -30,7 +30,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * UC "Manter Espaços de Lazer": gravação, edição, alteração de status e consulta.
+ * Manter Espaços de Lazer: gravação, edição, alteração de status e consulta.
  * Morador e Porteiro apenas consultam; Síndico e Administrador também gerenciam.
  */
 @RestController

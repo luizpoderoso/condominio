@@ -40,7 +40,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/** feat: adicionar fluxo de emissão de chamado */
+/** Fluxo de emissão de chamado */
 @ExtendWith(MockitoExtension.class)
 class EmitirChamadoControllerTest {
 
@@ -79,7 +79,7 @@ class EmitirChamadoControllerTest {
         assertThat(salvo.getValue().getTitulo()).isEqualTo("Vazamento no corredor");
         assertThat(salvo.getValue().getDescricao()).isEqualTo("Pingando desde ontem");
         assertThat(salvo.getValue().getDataAbertura()).isEqualTo(AGORA);
-        assertThat(salvo.getValue().getStatus()).isEqualTo(StatusChamado.ABERTO);   // RNC14
+        assertThat(salvo.getValue().getStatus()).isEqualTo(StatusChamado.ABERTO);   // o chamado nasce aberto
         assertThat(salvo.getValue().getHistorico()).isEmpty();
 
         assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.CREATED);

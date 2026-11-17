@@ -44,7 +44,7 @@ function Opcao({ selecionada, onClick, children }: { selecionada: boolean; onCli
   );
 }
 
-/** UC04 — Solicitar Reserva. */
+/** Solicitar Reserva. */
 export default function SolicitarReservaPage() {
   const navigate = useNavigate();
   const hoje = dataDeHoje();

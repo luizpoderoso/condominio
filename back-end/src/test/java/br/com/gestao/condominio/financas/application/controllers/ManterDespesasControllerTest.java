@@ -60,7 +60,7 @@ class ManterDespesasControllerTest {
         ReflectionTestUtils.setField(despesa, "id", id);
     }
 
-    // ---- Listagem / consulta (RF37) ----
+    // ---- Listagem / consulta ----
 
     @Test
     void listaComOrdenacaoFixaEIgnoraOSortDoCliente() {
@@ -101,7 +101,7 @@ class ManterDespesasControllerTest {
         assertThatThrownBy(() -> controller.consultar(id)).isInstanceOf(RecursoNaoEncontradoException.class);
     }
 
-    // ---- Registro (RF36) ----
+    // ---- Registro ----
 
     @Test
     void registraDespesaAtivaEResponde201() {
@@ -117,7 +117,7 @@ class ManterDespesasControllerTest {
         assertThat(resposta.getBody().mesReferencia()).isEqualTo(YearMonth.of(2026, 12));
     }
 
-    // ---- Atualização (RF38) ----
+    // ---- Atualização ----
 
     @Test
     void atualizaOsDadosEPersiste() {
@@ -155,7 +155,7 @@ class ManterDespesasControllerTest {
         verify(despesaRepository, never()).save(any());
     }
 
-    // ---- Inativação (RF39) ----
+    // ---- Inativação ----
 
     @Test
     void inativaADespesaEPersiste() {
@@ -177,7 +177,7 @@ class ManterDespesasControllerTest {
         verify(despesaRepository, never()).save(any());
     }
 
-    // ---- Permissões (RF12, RF36 a RF39, RD04) ----
+    // ---- Permissões ----
 
     @Test
     void sindicoEAdministradorConsultamMasSoOAdministradorAltera() throws NoSuchMethodException {

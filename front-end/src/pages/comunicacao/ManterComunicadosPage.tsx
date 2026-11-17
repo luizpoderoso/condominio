@@ -26,9 +26,9 @@ function StatusBadge({ status }: { status: StatusComunicado }) {
 }
 
 /**
- * UC — Manter Comunicados (listagem, consulta, publicação e inativação).
+ * Manter Comunicados (listagem, consulta, publicação e inativação).
  * Todos os perfis leem os comunicados; só Síndico e Administrador publicam, inativam
- * e enxergam os inativos (RNC06, RNC07).
+ * e enxergam os inativos.
  */
 export default function ManterComunicadosPage() {
   const { perfilAtivo } = useAuth();

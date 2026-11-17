@@ -26,7 +26,7 @@ function StatusBadge({ status }: { status: Reserva["status"] }) {
     : <Badge variant="muted"><Ban />Cancelada</Badge>;
 }
 
-/** UC05 — Gerenciar Reservas (listagem e cancelamento). */
+/** Gerenciar Reservas (listagem e cancelamento). */
 export default function GerenciarReservasPage() {
   const { perfilAtivo } = useAuth();
   const ehMorador = perfilAtivo === "MORADOR";

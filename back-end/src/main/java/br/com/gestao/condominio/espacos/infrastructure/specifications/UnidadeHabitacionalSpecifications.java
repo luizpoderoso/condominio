@@ -6,7 +6,7 @@ import org.springframework.data.jpa.domain.Specification;
 
 import java.util.Locale;
 
-// Filtros combináveis da listagem de unidades habitacionais (RF27)
+// Filtros combináveis da listagem de unidades habitacionais
 public final class UnidadeHabitacionalSpecifications {
 
     private UnidadeHabitacionalSpecifications() {

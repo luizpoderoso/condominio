@@ -10,7 +10,7 @@ import java.time.YearMonth;
 import java.util.Collection;
 import java.util.UUID;
 
-/** Filtros combináveis da listagem de cobranças (RF45). */
+/** Filtros combináveis da listagem de cobranças. */
 public final class CobrancaSpecs {
 
     private CobrancaSpecs() {

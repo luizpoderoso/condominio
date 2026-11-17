@@ -43,14 +43,14 @@ export interface Reserva {
     status: StatusReserva;
 }
 
-/** Filtros da listagem de reservas (RF24). */
+/** Filtros da listagem de reservas. */
 export interface FiltrosReservas {
     idUnidade?: string;
     dataInicio?: string;
     dataFim?: string;
 }
 
-// ---------- Manter / Visualizar Unidades Habitacionais (RF25, RF26, RF27) ----------
+// ---------- Manter / Visualizar Unidades Habitacionais ----------
 
 export type StatusAtividade = 'ATIVO' | 'INATIVO';
 export type StatusInadimplencia = 'ADIMPLENTE' | 'INADIMPLENTE';
@@ -64,13 +64,13 @@ export interface UnidadeHabitacionalDetalhe {
     statusInadimplencia: StatusInadimplencia;
 }
 
-/** CadastrarUnidadeRequestDTO — nome até 10 e bloco até 20 caracteres (Tabela 22). */
+/** CadastrarUnidadeRequestDTO — nome até 10 e bloco até 20 caracteres. */
 export interface CadastrarUnidadeRequest {
     nome: string;
     bloco: string;
 }
 
-/** Filtros da listagem de unidades (RF27). */
+/** Filtros da listagem de unidades. */
 export interface FiltrosUnidades {
     busca?: string;
     status?: StatusAtividade;

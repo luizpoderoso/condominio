@@ -26,7 +26,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** feat: manter visitantes - inativação de visitante */
+/** Manter visitantes: inativação de visitante */
 @ExtendWith(MockitoExtension.class)
 class ManterVisitanteControllerInativarTest {
 

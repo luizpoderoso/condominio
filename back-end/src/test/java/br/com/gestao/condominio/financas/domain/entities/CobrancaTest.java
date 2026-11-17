@@ -10,7 +10,7 @@ import java.time.YearMonth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Regras da entidade Cobranca (RF41, RF42). */
+/** Regras da entidade Cobranca. */
 class CobrancaTest {
 
     private Cobranca novaCobranca() {

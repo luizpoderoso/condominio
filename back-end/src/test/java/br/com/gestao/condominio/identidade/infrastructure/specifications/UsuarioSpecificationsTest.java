@@ -22,7 +22,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * feat: manter usuários - filtragem da listagem (RF13)
+ * Manter usuários: filtragem da listagem.
  * Verifica que cada filtro vira o predicado esperado, sem banco.
  */
 @SuppressWarnings({"unchecked", "rawtypes"})

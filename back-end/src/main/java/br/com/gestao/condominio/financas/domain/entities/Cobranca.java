@@ -57,7 +57,7 @@ public class Cobranca {
     @Column(name = "data_pagamento")
     private LocalDate dataPagamento;
 
-    /** Emissão (RF41): nasce pendente, com o mês gravado no primeiro dia e sem transação (o gateway a preenche no pagamento). */
+    /** Emissão: nasce pendente, com o mês gravado no primeiro dia e sem transação (o gateway a preenche no pagamento). */
     public static Cobranca emitir(UnidadeHabitacional unidade, BigDecimal valorBase, LocalDate dataVencimento, YearMonth mesReferencia) {
         Cobranca cobranca = new Cobranca();
         cobranca.unidade = unidade;

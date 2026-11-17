@@ -109,7 +109,7 @@ public class ManterUsuariosController {
     public void inativarUsuario(@PathVariable UUID id) {
         Usuario usuario = encontrar(id);
 
-        if (usuarioContext.obterUsuarioLogado().id().equals(usuario.getId())) // já lida com o RF10
+        if (usuarioContext.obterUsuarioLogado().id().equals(usuario.getId()))
             throw new RegraDeNegocioException("O usuário não pode inativar a própria conta por essa rota.");
 
         // Redundante com Usuario.setStatus, mas evita consultar finanças e revogar sessões à toa

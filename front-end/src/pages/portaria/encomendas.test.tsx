@@ -34,7 +34,7 @@ const agir = (interacao: () => void) => act(async () => interacao());
 const lista = () => screen.findByRole('list', { name: 'Lista de encomendas' });
 const itens = async () => within(await lista()).getAllByRole('listitem');
 
-/** Chamadas feitas à API para um método e caminho (sem query string). */
+/** Chamadas feitas à API para um método e caminho (sem os parâmetros da URL). */
 const chamadas = (metodo: string, caminho: string) =>
     fetchMock.mock.calls.filter(([url, init]) => (init?.method ?? 'GET') === metodo && String(url).split('?')[0] === caminho);
 

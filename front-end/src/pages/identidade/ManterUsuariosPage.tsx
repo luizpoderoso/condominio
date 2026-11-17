@@ -40,9 +40,9 @@ function AvisoSucesso({ aviso }: { aviso: Aviso }) {
 }
 
 /**
- * UC — Manter Usuários (cadastro, listagem, detalhes, edição, inativação e redefinição de senha) e Gerenciar Papel do Usuário.
- * Porteiro, Síndico e Administrador cadastram e consultam usuários; só o Administrador edita, inativa e redefine a senha (RF09).
- * O usuário logado não edita, inativa nem redefine a própria senha por aqui (RF10 — isso é feito em Minha conta),
+ * Manter Usuários (cadastro, listagem, detalhes, edição, inativação e redefinição de senha) e Gerenciar Papel do Usuário.
+ * Porteiro, Síndico e Administrador cadastram e consultam usuários; só o Administrador edita, inativa e redefine a senha.
+ * O usuário logado não edita, inativa nem redefine a própria senha por aqui (isso é feito em Minha conta),
  * e usuários inativos não podem ser editados.
  * A nova senha aparece uma única vez, para o Administrador repassá-la ao usuário.
  * Nos detalhes, cada perfil adiciona e remove só os papéis da sua alçada (PAPEIS_GERENCIAVEIS);

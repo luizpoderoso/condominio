@@ -21,7 +21,7 @@ const MAX_NOME = 120;
 const TAMANHO_CPF = 11;
 
 /**
- * UC — Manter Visitantes (listagem, registro e inativação).
+ * Manter Visitantes (listagem, registro e inativação).
  * Porteiro e Administrador consultam os visitantes ativos, registram novos e inativam.
  * A inativação anonimiza nome e CPF e não pode ser desfeita.
  */

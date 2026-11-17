@@ -99,7 +99,7 @@ class ManterCobrancasControllerTest {
         when(despesaRepo.somarDespesasPorStatusEAnoEMes(StatusDespesa.ATIVA, 2026, 11)).thenReturn(new BigDecimal(total));
     }
 
-    // ---- Emissão (RF40, RF41) ----
+    // ---- Emissão ----
 
     @Test
     void emiteUmaCobrancaPendenteParaCadaUnidadeComOValorCalculado() {
@@ -166,7 +166,7 @@ class ManterCobrancasControllerTest {
         verify(cobrancaRepo, never()).saveAll(anyList());
     }
 
-    // ---- Cálculo da cota (RF40) ----
+    // ---- Cálculo da cota ----
 
     @Test
     void calculaACotaDividindoAsDespesasPelasUnidades() {
@@ -181,7 +181,7 @@ class ManterCobrancasControllerTest {
         assertThat(valor.valorBase()).isEqualByComparingTo("250.00");
     }
 
-    // ---- Listagem (RF45, RD01) ----
+    // ---- Listagem ----
 
     @Test
     void moradorSemFiltroDeUnidadeVeSomenteAsCobrancasDasSuasUnidades() {
@@ -233,7 +233,7 @@ class ManterCobrancasControllerTest {
         assertThat(pageable.getValue().getSort()).isEqualTo(Sort.by(Sort.Order.desc("dataVencimento"), Sort.Order.desc("id")));
     }
 
-    // ---- Permissões (Tabela 19) ----
+    // ---- Permissões ----
 
     @Test
     void soAdministradorEmiteECalculaEPorteiroNaoConsulta() throws NoSuchMethodException {

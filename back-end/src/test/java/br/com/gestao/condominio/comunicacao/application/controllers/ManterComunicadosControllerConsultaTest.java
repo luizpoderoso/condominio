@@ -30,7 +30,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** feat: adicionar fluxo de consulta de comunicado */
+/** Fluxo de consulta de comunicado */
 @ExtendWith(MockitoExtension.class)
 class ManterComunicadosControllerConsultaTest {
 

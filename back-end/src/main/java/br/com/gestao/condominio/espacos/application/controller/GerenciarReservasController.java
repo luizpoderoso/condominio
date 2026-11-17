@@ -25,7 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** UC05 — Gerenciar Reservas (listagem e cancelamento). */
+/** Gerenciar Reservas (listagem e cancelamento). */
 @RestController
 @RequestMapping("/espacos/reservas")
 @RequiredArgsConstructor
@@ -39,7 +39,7 @@ public class GerenciarReservasController {
     private final Clock clock;
     private final UsuarioContext usuarioContext;
 
-    // Listagem de Reservas (RF24): Morador vê apenas as reservas das suas unidades
+    // Listagem de Reservas: Morador vê apenas as reservas das suas unidades
     @GetMapping
     @Transactional(readOnly = true)
     public List<ReservaResponseDTO> listarReservas(
@@ -64,7 +64,7 @@ public class GerenciarReservasController {
                 .toList();
     }
 
-    // Solicitação de Cancelamento de Reserva (RF22)
+    // Solicitação de Cancelamento de Reserva
     @PatchMapping("/{idReserva}/cancelar")
     @Transactional
     public ReservaResponseDTO cancelarReserva(

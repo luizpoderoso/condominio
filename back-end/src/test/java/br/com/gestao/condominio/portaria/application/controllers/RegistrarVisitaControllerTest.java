@@ -51,7 +51,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/** feat: registrar visita - registro de visita de um visitante a uma unidade */
+/** Registrar visita: registro de visita de um visitante a uma unidade */
 @ExtendWith(MockitoExtension.class)
 class RegistrarVisitaControllerTest {
 

@@ -29,7 +29,7 @@ let fetchMock: ReturnType<typeof simularApi>;
 /** Executa a interação e espera as respostas assíncronas da API. */
 const agir = (interacao: () => void) => act(async () => interacao());
 
-/** Chamadas feitas à API para um método e caminho (sem query string). */
+/** Chamadas feitas à API para um método e caminho (sem os parâmetros da URL). */
 const chamadas = (metodo: string, caminho: string) =>
     fetchMock.mock.calls.filter(([url, init]) => (init?.method ?? 'GET') === metodo && String(url).split('?')[0] === caminho);
 

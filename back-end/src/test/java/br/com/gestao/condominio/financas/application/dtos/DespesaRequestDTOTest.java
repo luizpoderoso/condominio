@@ -15,7 +15,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Validação do corpo de POST e PUT /despesas (RF36, RF38). */
+/** Validação do corpo de POST e PUT /despesas. */
 class DespesaRequestDTOTest {
 
     private static final YearMonth MES = YearMonth.of(2026, 11);

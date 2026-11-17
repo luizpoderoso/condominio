@@ -1,5 +1,5 @@
 /**
- * Setup dos testes (Vitest). Em versões recentes do Node existe um `localStorage` global
+ * Configuração dos testes (Vitest). Em versões recentes do Node existe um `localStorage` global
  * que não funciona sem configuração e ofusca o do jsdom; aqui garantimos um em memória.
  */
 if (typeof globalThis.localStorage?.setItem !== 'function') {

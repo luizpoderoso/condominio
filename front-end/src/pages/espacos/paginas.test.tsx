@@ -38,7 +38,7 @@ afterEach(() => {
     localStorage.clear();
 });
 
-describe('UC04 — Solicitar reserva', () => {
+describe('Solicitar reserva', () => {
     async function preencher() {
         const salao = await screen.findByRole('button', { name: /Salão de Festas/ });
         await agir(() => fireEvent.click(salao));
@@ -76,7 +76,7 @@ describe('UC04 — Solicitar reserva', () => {
     });
 });
 
-describe('UC05 — Gerenciar reservas', () => {
+describe('Gerenciar reservas', () => {
     it('lista as reservas da API e cancela uma delas', async () => {
         iniciarSessaoDeTeste('MORADOR');
         renderizarApp('/reservas');

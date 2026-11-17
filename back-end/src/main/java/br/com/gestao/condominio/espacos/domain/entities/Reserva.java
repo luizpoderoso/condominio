@@ -50,7 +50,7 @@ public class Reserva {
     @Column(nullable = false)
     private StatusReserva status;
 
-    /** Antecedência mínima para cancelar uma reserva (RF23). */
+    /** Antecedência mínima para cancelar uma reserva. */
     public static final Duration ANTECEDENCIA_MINIMA_CANCELAMENTO = Duration.ofHours(1);
 
     public boolean estaAtiva() {
@@ -63,14 +63,14 @@ public class Reserva {
     }
 
     /**
-     * RF23: o cancelamento só é permitido se faltar pelo menos 1 hora para o início da reserva.
+     * O cancelamento só é permitido se faltar pelo menos 1 hora para o início da reserva.
      * Reservas que já começaram ou já passaram também não podem ser canceladas.
      */
     public boolean validarPrazoCancelamento(LocalDateTime agora) {
         return !agora.isAfter(getInicio().minus(ANTECEDENCIA_MINIMA_CANCELAMENTO));
     }
 
-    /** RF22: altera o status da reserva para CANCELADA, liberando o turno para novas reservas. */
+    /** Altera o status da reserva para CANCELADA, liberando o turno para novas reservas. */
     public void cancelar() {
         if (!estaAtiva()) {
             throw new RegraDeNegocioException("Esta reserva já está cancelada.");

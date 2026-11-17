@@ -29,7 +29,7 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** feat: adicionar fluxo de publicação de comunicado */
+/** Fluxo de publicação de comunicado */
 @ExtendWith(MockitoExtension.class)
 class ManterComunicadosControllerPublicacaoTest {
 

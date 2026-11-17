@@ -12,7 +12,7 @@ import java.time.LocalTime;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Regras de domínio do cancelamento de reserva (RF22 e RF23). */
+/** Regras de domínio do cancelamento de reserva. */
 class ReservaTest {
 
     private static final LocalDate DATA = LocalDate.of(2026, 11, 11);

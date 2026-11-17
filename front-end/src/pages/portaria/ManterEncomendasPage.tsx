@@ -43,7 +43,7 @@ function StatusBadge({ status }: { status: StatusEncomenda }) {
 }
 
 /**
- * UC — Manter Encomendas (listagem, registro e atualização de status).
+ * Manter Encomendas (listagem, registro e atualização de status).
  * Todos os perfis consultam; o Morador vê só as encomendas das suas unidades.
  * Porteiro e Administrador registram e marcam a encomenda como entregue ou cancelada.
  * Entregue e cancelada são estados finais: só uma encomenda pendente pode mudar.
