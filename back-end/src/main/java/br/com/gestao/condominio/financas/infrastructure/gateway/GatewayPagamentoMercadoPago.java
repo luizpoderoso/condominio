@@ -22,11 +22,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.OffsetDateTime;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 
 /** adaptador do Mercado Pago: Checkout Pro pela API de Orders */
 @Slf4j
@@ -138,7 +134,8 @@ public class GatewayPagamentoMercadoPago implements GatewayPagamento {
             return false;
 
         try {
-            WebhookSignatureValidator.validate(assinatura, idRequisicao, idTransacao.toLowerCase(), segredoWebhook);
+            WebhookSignatureValidator.validate(assinatura, idRequisicao,
+                    idTransacao.toLowerCase(Locale.ROOT), segredoWebhook);
             return true;
         } catch (MPInvalidWebhookSignatureException e) {
             return false;

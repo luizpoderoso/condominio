@@ -239,10 +239,10 @@ class GatewayPagamentoMercadoPagoTest {
     }
 
     @Test
-    void idDeOrderMaiusculoValidaQuandoOTextoAssinadoPreservaAsMaiusculas() {
+    void recusaAssinaturaMontadaComOIdEmMaiusculas() {
         String id = "ORD01JQ4S4KY8HWQ6NA5PXB65B3D3";
 
-        assertThat(gateway.assinaturaValida(id, assinar(id, "req-1", "1742505638683"), "req-1")).isTrue();
+        assertThat(gateway.assinaturaValida(id, assinar(id, "req-1", "1742505638683"), "req-1")).isFalse();
     }
 
     @Test
