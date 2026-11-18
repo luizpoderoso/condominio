@@ -49,8 +49,6 @@ public class JwtTokenProvider {
                 .claim("email", usuario.getEmail())
                 .claim("papel", papel)
                 .claim("nomeCompleto", usuario.getNomeCompleto())
-                .claim("cpf", usuario.getCpf())
-                .claim("dataNascimento", usuario.getDataNascimento().toString()) // Salva no formato YYYY-MM-DD
                 .issuedAt(Date.from(agora))
                 .expiration(Date.from(expiracao))
                 .signWith(obterChaveAssinatura())
