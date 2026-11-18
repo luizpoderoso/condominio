@@ -57,6 +57,10 @@ public class GerenciarPapelDoUsuarioController {
             if (qtdAdminsAtivos == 1)
                 throw new RegraDeNegocioException("Não é possível desvincular o papel de Administrador do único Administrador ativo no sistema.");
         }
+        // O morador não poder ser removido se ainda tiver um vinculo a alguma unidade habitacional
+        if (papelAlvo.getPapel() == Papel.MORADOR && !usuario.getVinculos().isEmpty()) {
+            throw new RegraDeNegocioException("O usuário possui vínculo com uma unidade habitacional. Remova o vínculo antes de desvincular o papel de Morador.");
+        }
 
         usuario.removerPapel(idPapel);
         usuarioRepository.save(usuario);
