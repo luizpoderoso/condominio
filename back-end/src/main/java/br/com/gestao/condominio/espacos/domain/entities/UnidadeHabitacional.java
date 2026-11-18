@@ -90,6 +90,10 @@ public class UnidadeHabitacional {
         this.statusAtividade = StatusAtividade.INATIVO;
     }
 
+    public void marcarComoAdimplente() {
+        this.statusInadimplencia = StatusInadimplencia.ADIMPLENTE;
+    }
+
     public boolean estaAtiva() {
         return this.statusAtividade == StatusAtividade.ATIVO;
     }
