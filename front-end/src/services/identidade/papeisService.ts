@@ -8,7 +8,7 @@ import type { Perfil } from './tipos';
  */
 export const PAPEIS_GERENCIAVEIS: Record<Perfil, Perfil[]> = {
     MORADOR: [],
-    PORTEIRO: ['MORADOR'],
+    PORTEIRO: [], // Porteiro não pode remover papéis, apenas criar.
     SINDICO: ['MORADOR', 'PORTEIRO'],
     ADMINISTRADOR: ['MORADOR', 'PORTEIRO', 'SINDICO', 'ADMINISTRADOR'],
 };

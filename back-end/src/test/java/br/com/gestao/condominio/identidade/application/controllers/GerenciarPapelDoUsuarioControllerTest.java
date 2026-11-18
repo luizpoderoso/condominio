@@ -224,25 +224,9 @@ class GerenciarPapelDoUsuarioControllerTest {
     }
 
     // ---------- Porteiro ----------
-
-    @Test
-    @DisplayName("Porteiro deve conseguir remover papel de Morador")
-    void porteiroDeveRemoverPapelMorador() {
-        PapelUsuario papelAlvo = vincularPapel(Papel.MORADOR);
-        prepararRemocao(Papel.PORTEIRO, papelAlvo);
-
-        assertRemovido(papelAlvo);
-    }
-
-    @ParameterizedTest(name = "Porteiro não pode remover papel {0}")
-    @EnumSource(value = Papel.class, names = {"PORTEIRO", "SINDICO", "ADMINISTRADOR"})
-    @DisplayName("Porteiro não deve remover papéis diferentes de Morador")
-    void porteiroNaoDeveRemoverOutrosPapeis(Papel papel) {
-        PapelUsuario papelAlvo = vincularPapel(papel);
-        prepararRemocao(Papel.PORTEIRO, papelAlvo);
-
-        assertRemocaoProibida(papelAlvo);
-    }
+    // Remoção de papel por porteiro é bloqueada a nível de HTTP pelo
+    // @PreAuthorize("hasAnyRole('SINDICO','ADMINISTRADOR')") no DELETE /papeis/{idPapel},
+    // antes de chegar à lógica do controller. A cobertura disso fica nos testes de integração.
 
     // ---------- Síndico ----------
 
