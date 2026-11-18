@@ -43,6 +43,15 @@ export interface Cobranca {
     dataPagamento: string | null;
 }
 
+/** PagamentoCobrancaResponseDTO: o que o morador precisa para pagar (link da página do gateway). `expiraEm` é um instante ISO e pode vir nulo. */
+export interface PagamentoCobranca {
+    idCobranca: string;
+    idTransacao: string;
+    valor: number;
+    linkPagamento: string;
+    expiraEm: string | null;
+}
+
 /** ValorBaseCobrancaResponseDTO: a cota que cada unidade pagará no mês. */
 export interface ValorBaseCobranca {
     mesReferencia: string;

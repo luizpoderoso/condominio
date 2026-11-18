@@ -124,6 +124,94 @@ describe('Cobranças — morador', () => {
     });
 });
 
+describe('Cobranças — pagamento pelo morador (UC09)', () => {
+    const pagamento = {
+        idCobranca: 'c1', idTransacao: 'ORD1', valor: 333.33,
+        linkPagamento: 'https://www.mercadopago.com.br/checkout/v1/redirect?order_id=ORD1', expiraEm: '2026-11-11T14:00:00-03:00',
+    };
+
+    beforeEach(() => {
+        rotas['POST /api/cobrancas/c1/pagamento'] = { status: 200, corpo: pagamento };
+    });
+
+    const abrirPagamento = async () => {
+        const lista = await abrirTela('MORADOR');
+        const primeira = within(lista).getAllByRole('listitem')[0];
+        await agir(() => fireEvent.click(within(primeira).getByRole('button', { name: 'Pagar' })));
+        return screen.findByRole('dialog');
+    };
+
+    it('oferece "Pagar" só nas cobranças pendentes, e só ao morador', async () => {
+        const lista = await abrirTela('MORADOR');
+
+        expect(within(lista).getAllByRole('button', { name: 'Pagar' })).toHaveLength(2); // c1 e c3; c2 já está paga
+    });
+
+    it('não oferece "Pagar" ao síndico', async () => {
+        const lista = await abrirTela('SINDICO');
+
+        expect(within(lista).queryByRole('button', { name: 'Pagar' })).toBeNull();
+    });
+
+    it('abre o pagamento no gateway e oferece o link da página de pagamento', async () => {
+        const dialogo = await abrirPagamento();
+
+        const link = within(dialogo).getByRole('link', { name: /Ir para o pagamento/ }) as HTMLAnchorElement;
+        expect(link.href).toBe('https://www.mercadopago.com.br/checkout/v1/redirect?order_id=ORD1');
+        expect(link.target).toBe('_blank');
+        expect(within(dialogo).getByText(/Válido até/)).toBeTruthy();
+        expect(within(dialogo).getByText(/só passa a Paga quando o banco confirmar/)).toBeTruthy();
+        expect(fetchMock.mock.calls.some(([url, init]) => url === '/api/cobrancas/c1/pagamento' && init?.method === 'POST')).toBe(true);
+    });
+
+    it('fecha o pagamento e avisa quando o gateway confirma e a listagem passa a trazer a cobrança como paga', async () => {
+        await abrirPagamento();
+        rotas['GET /api/cobrancas'] = {
+            status: 200,
+            corpo: pagina([cobranca('c1', '101', 333.33, '2026-11-25', 'PAGA', '2026-11', '2026-11-11')]),
+        };
+
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Atualizar situação' })));
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(await screen.findByText(/Pagamento de .*333,33.* confirmado/)).toBeTruthy();
+    });
+
+    it('mantém o pagamento aberto enquanto o gateway não confirma', async () => {
+        await abrirPagamento();
+
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Atualizar situação' })));
+
+        expect(screen.getByRole('dialog')).toBeTruthy();
+    });
+
+    it('mostra a orientação de tentar mais tarde quando o gateway está indisponível', async () => {
+        rotas['POST /api/cobrancas/c1/pagamento'] = {
+            status: 503,
+            corpo: { detail: 'O serviço de pagamentos está indisponível no momento. Tente novamente mais tarde.' },
+        };
+        const lista = await abrirTela('MORADOR');
+        const primeira = within(lista).getAllByRole('listitem')[0];
+
+        await agir(() => fireEvent.click(within(primeira).getByRole('button', { name: 'Pagar' })));
+
+        expect(await screen.findByText(/Tente novamente mais tarde/)).toBeTruthy();
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('avisa e atualiza a listagem quando a cobrança já está paga', async () => {
+        rotas['POST /api/cobrancas/c1/pagamento'] = { status: 409, corpo: { detail: 'Esta cobrança já está paga.' } };
+        const lista = await abrirTela('MORADOR');
+        const consultasAntes = urlsChamadas().filter((u) => u.startsWith('/api/cobrancas?')).length;
+        const primeira = within(lista).getAllByRole('listitem')[0];
+
+        await agir(() => fireEvent.click(within(primeira).getByRole('button', { name: 'Pagar' })));
+
+        expect(await screen.findByText('Esta cobrança já está paga.')).toBeTruthy();
+        expect(urlsChamadas().filter((u) => u.startsWith('/api/cobrancas?')).length).toBeGreaterThan(consultasAntes);
+    });
+});
+
 describe('Cobranças — síndico', () => {
     it('consulta todas as cobranças, filtra por situação da unidade e não emite', async () => {
         await abrirTela('SINDICO');
