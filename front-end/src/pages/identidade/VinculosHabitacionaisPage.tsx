@@ -5,7 +5,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
-import { Input, NativeSelect } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
+import { BuscaDeUnidade, manterDialogoComListaAberta } from "@/components/espacos/BuscaDeUnidade";
+import { rotuloUnidade } from "@/lib/unidades";
 import { Label } from "@/components/ui/label";
 import { iniciais } from "@/lib/utils";
 import { mensagemDeErro as mensagem } from "@/services/api";
@@ -15,7 +17,6 @@ import { buscarUsuario, listarUsuarios } from "@/services/identidade/usuariosSer
 import { adicionarVinculo, removerVinculo } from "@/services/identidade/vinculosService";
 import type { Usuario, VinculoHabitacional } from "@/services/identidade/tipos";
 
-const rotuloUnidade = (u: UnidadeHabitacionalDetalhe) => `${u.nome} – Bloco ${u.bloco}`;
 
 /** Gerenciar Vínculos a Unidade Habitacional: lista os moradores ativos e adiciona ou remove seus vínculos. */
 export default function VinculosHabitacionaisPage() {
@@ -152,7 +153,7 @@ export default function VinculosHabitacionaisPage() {
       </ul>
 
       <Dialog open={Boolean(gerenciando)} onOpenChange={(aberto) => { if (!aberto && !enviando) setGerenciando(null); }}>
-        <DialogContent className="max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
+        <DialogContent className="max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-lg" onEscapeKeyDown={manterDialogoComListaAberta}>
           <DialogTitle>Vínculos de {gerenciando?.nomeCompleto}</DialogTitle>
           <DialogDescription>Unidades habitacionais a que o morador está vinculado.</DialogDescription>
 
@@ -172,7 +173,7 @@ export default function VinculosHabitacionaisPage() {
                         <span className="font-medium">{nomeDoVinculo(v)}</span>
                         {unidade?.statusAtividade === "INATIVO" && <Badge variant="muted">Inativa</Badge>}
                         {unidade?.statusInadimplencia === "INADIMPLENTE" && <Badge variant="warning">Inadimplente</Badge>}
-                        <button type="button" className="ml-auto rounded p-1 text-muted-foreground hover:bg-muted hover:text-destructive disabled:opacity-50"
+                        <button type="button" className="cursor-pointer ml-auto rounded p-1 text-muted-foreground hover:bg-muted hover:text-destructive disabled:cursor-not-allowed disabled:opacity-50"
                           aria-label={`Remover vínculo com ${nomeDoVinculo(v)}`} disabled={enviando}
                           onClick={() => { setErroVinculo(""); setRemovendo(v); }}>
                           <X className="size-4" />
@@ -202,22 +203,19 @@ export default function VinculosHabitacionaisPage() {
               )}
 
               {unidadesDisponiveis.length > 0 && (
-                <form onSubmit={confirmarAdicao} className="flex flex-wrap items-end gap-2">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="nova-unidade" className="text-xs text-muted-foreground">Adicionar unidade</Label>
-                    <NativeSelect id="nova-unidade" className="w-56" value={novaUnidade}
-                      onChange={(e) => setNovaUnidade(e.target.value)}>
-                      <option value="">Selecione…</option>
-                      {unidadesDisponiveis.map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {rotuloUnidade(u)}{u.statusInadimplencia === "INADIMPLENTE" ? " (inadimplente)" : ""}
-                        </option>
-                      ))}
-                    </NativeSelect>
+                <form onSubmit={confirmarAdicao} className="space-y-1.5">
+                  <Label htmlFor="nova-unidade" className="text-xs text-muted-foreground">Adicionar unidade</Label>
+                  <div className="flex flex-wrap items-start gap-2">
+                    <div className="min-w-0 flex-1 basis-56">
+                      {/* key: depois de adicionar ou remover um vínculo, o campo volta vazio */}
+                      <BuscaDeUnidade key={`${detalhe.id}-${vinculos.length}`} id="nova-unidade"
+                        unidades={unidadesDisponiveis} valor={novaUnidade} aoSelecionar={setNovaUnidade}
+                        detalheDaSugestao={(u) => u.statusInadimplencia === "INADIMPLENTE" && <Badge variant="warning">Inadimplente</Badge>} />
+                    </div>
+                    <Button type="submit" variant="outline" disabled={!novaUnidade || enviando}>
+                      <Plus />{enviando && !removendo ? "Adicionando…" : "Adicionar"}
+                    </Button>
                   </div>
-                  <Button type="submit" variant="outline" disabled={!novaUnidade || enviando}>
-                    <Plus />{enviando && !removendo ? "Adicionando…" : "Adicionar"}
-                  </Button>
                 </form>
               )}
 
