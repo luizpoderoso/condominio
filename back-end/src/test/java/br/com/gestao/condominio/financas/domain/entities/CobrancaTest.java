@@ -1,5 +1,6 @@
 package br.com.gestao.condominio.financas.domain.entities;
 
+import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import br.com.gestao.condominio.financas.domain.enums.StatusCobranca;
 import org.junit.jupiter.api.Test;
@@ -9,6 +10,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Regras da entidade Cobranca. */
 class CobrancaTest {
@@ -37,5 +39,37 @@ class CobrancaTest {
 
         assertThat(cobranca.getStatus()).isEqualTo(StatusCobranca.PAGA);
         assertThat(cobranca.getDataPagamento()).isEqualTo(LocalDate.of(2026, 11, 20));
+    }
+
+    @Test
+    void registrarTransacaoNaoAlteraOStatus() {
+        Cobranca cobranca = novaCobranca();
+
+        cobranca.registrarTransacao("TX-1");
+
+        assertThat(cobranca.getIdTransacao()).isEqualTo("TX-1");
+        assertThat(cobranca.getStatus()).isEqualTo(StatusCobranca.PENDENTE);
+    }
+
+    @Test
+    void naoRegistraTransacaoEmCobrancaPaga() {
+        Cobranca cobranca = novaCobranca();
+        cobranca.confirmarPagamento(LocalDate.of(2026, 11, 20));
+
+        assertThatThrownBy(() -> cobranca.registrarTransacao("TX-1")).isInstanceOf(RegraDeNegocioException.class);
+    }
+
+    @Test
+    void liberarParaNovaTentativaLimpaATransacaoSoSePendente() {
+        Cobranca pendente = novaCobranca();
+        pendente.registrarTransacao("TX-1");
+        pendente.liberarParaNovaTentativa();
+        assertThat(pendente.getIdTransacao()).isNull();
+
+        Cobranca paga = novaCobranca();
+        paga.registrarTransacao("TX-2");
+        paga.confirmarPagamento(LocalDate.of(2026, 11, 20));
+        paga.liberarParaNovaTentativa();
+        assertThat(paga.getIdTransacao()).isEqualTo("TX-2");
     }
 }

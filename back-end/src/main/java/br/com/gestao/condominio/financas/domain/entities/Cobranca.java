@@ -9,6 +9,7 @@ import org.hibernate.annotations.UuidGenerator;
 import org.hibernate.type.SqlTypes;
 
 // Importar a classe UnidadeHabitacional do Módulo de Espaços
+import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import br.com.gestao.condominio.financas.domain.enums.StatusCobranca;
 
@@ -71,5 +72,20 @@ public class Cobranca {
     public void confirmarPagamento(LocalDate dataPagamento) {
         this.status = StatusCobranca.PAGA;
         this.dataPagamento = dataPagamento;
+    }
+
+    public boolean estaPaga() {
+        return status == StatusCobranca.PAGA;
+    }
+
+    public void registrarTransacao(String idTransacao) {
+        if (estaPaga())
+            throw new RegraDeNegocioException("A cobrança já está paga.");
+        this.idTransacao = idTransacao;
+    }
+
+    public void liberarParaNovaTentativa() {
+        if (!estaPaga())
+            this.idTransacao = null;
     }
 }
