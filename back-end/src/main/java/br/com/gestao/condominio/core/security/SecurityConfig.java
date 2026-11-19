@@ -33,7 +33,7 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .sessionManagement(sessao -> sessao.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(autorizacao -> autorizacao
-                        .requestMatchers("/auth/login", "/auth/selecionar-papel", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/error", "/pagamentos/webhook").permitAll()
+                        .requestMatchers("/auth/login", "/auth/selecionar-papel", "/auth/atualizar", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/error", "/pagamentos/webhook").permitAll()
                         .anyRequest().authenticated())
                 // Sem token, ou com token inválido/expirado: 401 com o motivo (o front encerra a sessão e volta ao login)
                 .exceptionHandling(excecoes -> excecoes.authenticationEntryPoint(new AutenticacaoEntryPoint()))

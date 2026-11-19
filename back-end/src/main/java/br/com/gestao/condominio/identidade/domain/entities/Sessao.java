@@ -62,4 +62,8 @@ public class Sessao {
     public void revogar() {
         this.dataRevogacao = Instant.now();
     }
+
+    public boolean ehValida() {
+        return Instant.now().isBefore(this.dataExpiracao);
+    }
 }

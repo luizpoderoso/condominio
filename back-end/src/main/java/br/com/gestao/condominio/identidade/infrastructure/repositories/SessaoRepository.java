@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface SessaoRepository extends JpaRepository<Sessao, UUID> {
@@ -16,4 +17,6 @@ public interface SessaoRepository extends JpaRepository<Sessao, UUID> {
             "AND sessao.dataRevogacao IS NULL " +
             "AND sessao.dataExpiracao > :agora")
     void revogarSessoesAtivasDoUsuario(@Param("idUsuario") UUID idUsuario, @Param("agora") Instant agora);
+
+    Optional<Sessao> findByToken(String token);
 }
