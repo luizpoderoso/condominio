@@ -44,4 +44,12 @@ public class EspacosIntegrationService implements IEspacosIntegrationService {
         return unidadeRepository.findById(idUnidade)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Unidade Habitacional não encontrada"));
     }
+
+    @Override
+    @Transactional
+    public void registrarInadimplencia(List<UUID> idsUnidades) {
+        unidadeRepository.findAllById(idsUnidades)
+                .forEach(UnidadeHabitacional::registrarInadimplencia);
+    }
+
 }

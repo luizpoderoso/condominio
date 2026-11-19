@@ -102,4 +102,12 @@ public class UnidadeHabitacional {
                 .map(VinculoHabitacional::getUsuario)
                 .toList();
     }
+
+    public void registrarInadimplencia(){
+        this.statusInadimplencia = StatusInadimplencia.INADIMPLENTE;
+    }
+
+    public void registrarAdimplencia(){
+        this.statusInadimplencia = StatusInadimplencia.ADIMPLENTE;
+    }
 }

@@ -1,6 +1,8 @@
 package br.com.gestao.condominio.financas.infrastructure.repositories;
 
+import br.com.gestao.condominio.espacos.domain.enums.StatusInadimplencia;
 import br.com.gestao.condominio.financas.domain.entities.Cobranca;
+import br.com.gestao.condominio.financas.domain.enums.StatusCobranca;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -37,4 +39,7 @@ public interface CobrancaRepository extends JpaRepository<Cobranca, UUID>, JpaSp
     @Override 
     @EntityGraph(attributePaths = {"unidade"})
     Optional<Cobranca> findById(UUID id);
+
+    /*Consulta para auxiliar na verificação de cobranças pendente pós data de vencimento em unidades adimplentes*/
+    List<Cobranca> findByStatusAndDataVencimentoBeforeAndUnidade_StatusInadimplencia(StatusCobranca status, LocalDate data, StatusInadimplencia statusInadimplencia);
 }
