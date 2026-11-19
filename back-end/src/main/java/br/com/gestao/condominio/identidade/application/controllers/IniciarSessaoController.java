@@ -84,7 +84,7 @@ public class IniciarSessaoController {
         sessaoRepository.revogarSessoesAtivasDoUsuario(usuario.getId(), Instant.now());
 
         String refreshToken = UUID.randomUUID().toString();
-        sessaoRepository.save(new Sessao(usuario.getId(), refreshToken));
+        sessaoRepository.save(new Sessao(usuario.getId(), refreshToken, requestDto.papel()));
 
         return ResponseEntity.ok(new SessaoAutorizadaDTO(accessToken, refreshToken, requestDto.papel().toString()));
     }
