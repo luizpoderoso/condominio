@@ -146,7 +146,7 @@ describe('Cadastrar usuário', () => {
         const dialogo = screen.getByRole('dialog');
         expect(within(dialogo).getByText('Carlos Dias')).toBeTruthy();
         expect(within(dialogo).getByText('Usuário sem papéis')).toBeTruthy();
-        expect(within(dialogo).getByLabelText('Adicionar papel')).toBeTruthy();
+        expect(within(dialogo).queryByLabelText('Adicionar papel')).toBeNull();
     });
 
     it('não deixa cadastrar com senhas diferentes', async () => {
@@ -421,15 +421,15 @@ const opcoes = (select: HTMLElement) =>
     within(select).getAllByRole('option').map((o) => (o as HTMLOptionElement).value).filter(Boolean);
 
 describe('Gerenciar papéis do usuário', () => {
-    it('porteiro só gerencia o papel de Morador', async () => {
+    it('porteiro não gerencia papéis de usuários', async () => {
         rotas['GET /api/usuarios/u2'] = { status: 200, corpo: { ...joao, papeis: [{ id: 'p2', papel: 'SINDICO' }] } };
         iniciarSessaoDeTeste('PORTEIRO');
         renderizarApp('/usuarios');
 
         const dialogo = await abrirDetalhes('João Lima');
 
-        expect(opcoes(within(dialogo).getByLabelText('Adicionar papel'))).toEqual(['MORADOR']);
-        expect(within(dialogo).queryByRole('button', { name: 'Remover papel Síndico' })).toBeNull();
+        expect(within(dialogo).queryByLabelText('Adicionar papel')).toBeNull();
+        expect(within(dialogo).queryByRole('button', { name: /Remover papel/ })).toBeNull();
     });
 
     it('síndico gerencia Morador e Porteiro, mas não Síndico', async () => {

@@ -40,7 +40,7 @@ public class GerenciarPapelDoUsuarioController {
 
     @DeleteMapping("/{idPapel}")
     @Transactional
-    @PreAuthorize("hasAnyRole('PORTEIRO','SINDICO','ADMINISTRADOR')")
+    @PreAuthorize("hasAnyRole('SINDICO','ADMINISTRADOR')")
     public void removerPapel(@PathVariable UUID idPapel) {
         Usuario usuario = usuarioRepository.findByPapeisId(idPapel)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não foi encontrado."));
@@ -69,10 +69,10 @@ public class GerenciarPapelDoUsuarioController {
     private void assegurarAutorizacao(Papel papelAlvo) {
         // Autorização do papel
         switch (usuarioContext.obterUsuarioLogado().papel()) {
-            // Porteiro só pode gerenciar papel de morador
+            // Porteiro só pode adicionar papel de morador (remoção bloqueada no @PreAuthorize)
             case PORTEIRO:
                 if (papelAlvo != Papel.MORADOR)
-                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Porteiro só pode gerenciar papel de Morador.");
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Porteiro só pode adicionar papel de Morador.");
                 break;
 
             // Síndico só pode gerenciar papel de morador e porteiro
@@ -84,6 +84,10 @@ public class GerenciarPapelDoUsuarioController {
             // Morador não pode gerenciar papel (redundância por segurança)
             case MORADOR:
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Morador não pode gerenciar papel.");
+            
+            // Apenas para remover o warning
+            case ADMINISTRADOR:
+                break;
         }
     }
 }

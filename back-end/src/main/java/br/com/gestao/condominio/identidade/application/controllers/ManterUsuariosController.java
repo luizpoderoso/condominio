@@ -58,6 +58,11 @@ public class ManterUsuariosController {
                 requestDTO.dataNascimento(),
                 encoder.encode(requestDTO.senha()));
 
+        // Porteiros só criam moradores
+        if (usuarioContext.obterUsuarioLogado().papel() == Papel.PORTEIRO) {
+            usuario.adicionarPapel(Papel.MORADOR);
+        }
+
         usuarioRepository.save(usuario);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(UsuarioDTO.de(usuario));
