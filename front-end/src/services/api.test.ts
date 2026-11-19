@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { aoExpirarSessao, lerSessao } from '@/auth/sessaoArmazenada';
-import { iniciarSessaoDeTeste, simularApi } from '@/test/utils';
+import { iniciarSessaoDeTeste, simularApi, tokenQueExpiraEm } from '@/test/utils';
 import { apiRequest } from './api';
 
 afterEach(() => {
@@ -41,6 +41,28 @@ describe('apiRequest', () => {
         expect(lerSessao()).toBeNull();
         expect(ouvinte).toHaveBeenCalled();
         cancelar();
+    });
+
+    it('com o token expirado, encerra a sessão sem enviar a requisição', async () => {
+        iniciarSessaoDeTeste('MORADOR', tokenQueExpiraEm(-60_000));
+        const fetchMock = simularApi({});
+        const ouvinte = vi.fn();
+        const cancelar = aoExpirarSessao(ouvinte);
+
+        await expect(apiRequest('/espacos')).rejects.toMatchObject({ status: 401, message: 'Sua sessão expirou. Entre novamente.' });
+
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(lerSessao()).toBeNull();
+        expect(ouvinte).toHaveBeenCalled();
+        cancelar();
+    });
+
+    it('com o token ainda válido, envia a requisição normalmente', async () => {
+        iniciarSessaoDeTeste('MORADOR', tokenQueExpiraEm(60 * 60_000));
+        const fetchMock = simularApi({ 'GET /api/espacos': { status: 200, corpo: [] } });
+
+        await expect(apiRequest('/espacos')).resolves.toEqual([]);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
     it('usa o "detail" do ProblemDetail quando a API envia', async () => {

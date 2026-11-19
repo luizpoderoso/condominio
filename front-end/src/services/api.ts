@@ -1,4 +1,4 @@
-import { lerSessao, notificarSessaoExpirada } from '@/auth/sessaoArmazenada';
+import { lerSessao, MENSAGEM_SESSAO_EXPIRADA, notificarSessaoExpirada, tokenExpirado } from '@/auth/sessaoArmazenada';
 
 /** Base da API, já com o /api do context-path. Padrão: proxy do Vite em desenvolvimento. */
 const API_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
@@ -26,7 +26,7 @@ interface OpcoesRequisicao {
 const MENSAGENS_PADRAO: MensagensPorStatus = {
     0: 'Não foi possível conectar ao servidor. Tente novamente mais tarde.',
     400: 'Os dados enviados são inválidos.',
-    401: 'Sua sessão expirou. Entre novamente.',
+    401: MENSAGEM_SESSAO_EXPIRADA,
     403: 'Você não tem permissão para executar esta ação.',
     404: 'Recurso não encontrado.',
     409: 'A operação conflita com um registro existente.',
@@ -39,7 +39,8 @@ const MENSAGENS_PADRAO: MensagensPorStatus = {
  * Em toda requisição com sessão ativa, envia:
  * - `Authorization: Bearer <token>` — o token recebido no login;
  *
- * Se a API responder 401 numa requisição autenticada, a sessão é encerrada e o usuário volta ao login.
+ * Se o token já expirou, a requisição nem é enviada: a sessão é encerrada e o usuário volta ao login.
+ * O mesmo acontece se a API responder 401 numa requisição autenticada (ex.: sessão revogada no servidor).
  */
 export async function apiRequest<T>(caminho: string, opcoes: OpcoesRequisicao = {}): Promise<T> {
     const { method = 'GET', body, mensagens = {} } = opcoes;
@@ -48,6 +49,10 @@ export async function apiRequest<T>(caminho: string, opcoes: OpcoesRequisicao = 
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (sessao) {
+        if (tokenExpirado(sessao.token)) {
+            notificarSessaoExpirada();
+            throw new ErroServico(401, MENSAGEM_SESSAO_EXPIRADA);
+        }
         headers.Authorization = `Bearer ${sessao.token}`;
     }
 

@@ -2,7 +2,16 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { encerrarSessao, iniciarSessao, selecionarPapel, inativarPropriaConta } from "@/services/identidade/authService";
 import { atualizarMeuPerfil } from "@/services/identidade/perfilService";
 import type { AtualizarDadosCadastraisRequest, LoginRequest, Perfil, PreAutenticacao, Sessao, UsuarioAutenticado } from "@/services/identidade/tipos";
-import { aoExpirarSessao, lerSessao, salvarSessao } from "./sessaoArmazenada";
+import {
+  aoExpirarSessao,
+  decodificarJwt,
+  expiracaoDoToken,
+  lerSessao,
+  MENSAGEM_SESSAO_EXPIRADA,
+  notificarSessaoExpirada,
+  salvarSessao,
+  tokenExpirado,
+} from "./sessaoArmazenada";
 
 type Contexto = {
   avisoLogin: string | null;
@@ -19,19 +28,24 @@ type Contexto = {
 
 const Context = createContext<Contexto | null>(null);
 
-// Utilitário para ler a base64 do JWT sem precisar instalar bibliotecas extras
-function decodificarJwt(token: string) {
-  const base64Url = token.split('.')[1];
-  const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-  const jsonPayload = decodeURIComponent(
-    atob(base64).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join('')
-  );
-  return JSON.parse(jsonPayload);
+/** Maior atraso aceito pelo setTimeout (~24,8 dias); acima disso ele dispara na hora. */
+const MAIOR_ATRASO_MS = 2 ** 31 - 1;
+
+/** Sessão salva no navegador, se o token ainda for válido. */
+function sessaoSalvaValida(): Sessao | null {
+  const salva = lerSessao();
+  return salva && !tokenExpirado(salva.token) ? salva : null;
+}
+
+/** Havia uma sessão salva, mas o token expirou enquanto a aplicação estava fechada. */
+function sessaoSalvaExpirou(): boolean {
+  const salva = lerSessao();
+  return salva !== null && tokenExpirado(salva.token);
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [sessao, setSessao] = useState<Sessao | null>(lerSessao);
-  const [avisoLogin, setAvisoLogin] = useState<string | null>(null);
+  const [sessao, setSessao] = useState<Sessao | null>(sessaoSalvaValida);
+  const [avisoLogin, setAvisoLogin] = useState<string | null>(() => (sessaoSalvaExpirou() ? MENSAGEM_SESSAO_EXPIRADA : null));
 
   function atualizar(nova: Sessao | null) {
     salvarSessao(nova);
@@ -39,7 +53,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (nova) setAvisoLogin(null);
   }
 
-  useEffect(() => aoExpirarSessao(() => setSessao(null)), []);
+  useEffect(() => {
+    // Sessão expirada enquanto a aplicação estava fechada: some do navegador
+    if (sessaoSalvaExpirou()) salvarSessao(null);
+
+    return aoExpirarSessao(() => {
+      setSessao(null);
+      setAvisoLogin(MENSAGEM_SESSAO_EXPIRADA);
+    });
+  }, []);
+
+  // Encerra a sessão no instante em que o token expira, sem esperar a próxima requisição
+  useEffect(() => {
+    if (!sessao) return;
+    const expiracao = expiracaoDoToken(sessao.token);
+    if (expiracao === null) return;
+
+    const atraso = Math.min(Math.max(expiracao - Date.now(), 0), MAIOR_ATRASO_MS);
+    const timer = setTimeout(() => {
+      if (tokenExpirado(sessao.token)) notificarSessaoExpirada();
+    }, atraso);
+    return () => clearTimeout(timer);
+  }, [sessao]);
 
   function autenticar(credenciais: LoginRequest) {
     // Devolve o token de pré-autenticação e os papéis; nada é guardado até a etapa 2
@@ -53,13 +88,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // 2. Abre o token para extrair os dados do usuário que colocamos nos claims
     const payload = decodificarJwt(autorizada.token);
 
-    const usuario: UsuarioAutenticado = {
+    const usuario = {
       id: payload.sub,
       nomeCompleto: payload.nomeCompleto,
       email: payload.email,
       cpf: payload.cpf,
       dataNascimento: payload.dataNascimento,
-    };
+    } as UsuarioAutenticado;
 
     // 3. Monta a sessão local
     const nova: Sessao = {
