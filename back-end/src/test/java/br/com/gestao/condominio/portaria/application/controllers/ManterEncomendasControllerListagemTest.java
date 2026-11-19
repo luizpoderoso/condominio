@@ -78,9 +78,9 @@ class ManterEncomendasControllerListagemTest {
         controller = new ManterEncomendasController(encomendaRepositoy, espacosIntegrationService,
                 identidadeIntegrationService, usuarioContext, RELOGIO);
         filtrosAplicados = new ArrayList<>();
-        filtroDeData = (root, query, cb) -> { filtrosAplicados.add("data"); return null; };
-        filtroDeStatus = (root, query, cb) -> { filtrosAplicados.add("status"); return null; };
-        filtroDeUnidades = (root, query, cb) -> { filtrosAplicados.add("unidades"); return null; };
+        filtroDeData = (root, query, criteriaBuilder) -> { filtrosAplicados.add("data"); return null; };
+        filtroDeStatus = (root, query, criteriaBuilder) -> { filtrosAplicados.add("status"); return null; };
+        filtroDeUnidades = (root, query, criteriaBuilder) -> { filtrosAplicados.add("unidades"); return null; };
     }
 
     /** Sem filtro de status. */

@@ -75,7 +75,7 @@ public class IniciarSessaoController {
         UUID idUsuario = jwtTokenProvider.validarPreAuthToken(requestDto.preAuthToken());
 
         Usuario usuario = usuarioRepository.findById(idUsuario)
-                .filter(u -> u.getStatus() == StatusUsuario.ATIVO)
+                .filter(encontrado -> encontrado.getStatus() == StatusUsuario.ATIVO)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciais inválidas"));
 
         // Recusa (403) se o papel escolhido não for do usuário

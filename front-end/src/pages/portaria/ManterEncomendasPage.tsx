@@ -143,7 +143,7 @@ export default function ManterEncomendasPage() {
       setRegistrando(false);
       setSucesso(`Encomenda registrada para a unidade ${rotuloUnidade({ nome: registrada.unidadeDestinoNome, bloco: registrada.unidadeDestinoBloco })}.`);
       setNumeroPagina(0); // a mais recente aparece na primeira página
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroRegistro(mensagem(e));
     } finally {
@@ -167,7 +167,7 @@ export default function ManterEncomendasPage() {
         ? `Encomenda da unidade ${unidade} marcada como entregue.`
         : `Encomenda da unidade ${unidade} cancelada.`);
       setAcao(null);
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroAcao(mensagem(e));
     } finally {
@@ -202,8 +202,8 @@ export default function ManterEncomendasPage() {
           <NativeSelect id="filtro-status" className="w-44" value={rascunho.status}
             onChange={(e) => setRascunho({ ...rascunho, status: e.target.value as StatusEncomenda | "" })}>
             <option value="">Todos</option>
-            {(Object.keys(ROTULO_STATUS_ENCOMENDA) as StatusEncomenda[]).map((s) => (
-              <option key={s} value={s}>{ROTULO_STATUS_ENCOMENDA[s]}</option>
+            {(Object.keys(ROTULO_STATUS_ENCOMENDA) as StatusEncomenda[]).map((status) => (
+              <option key={status} value={status}>{ROTULO_STATUS_ENCOMENDA[status]}</option>
             ))}
           </NativeSelect>
         </div>
@@ -323,8 +323,8 @@ export default function ManterEncomendasPage() {
                 <Label htmlFor="porte-encomenda">Porte (opcional)</Label>
                 <NativeSelect id="porte-encomenda" value={nova.porte} onChange={(e) => setNova({ ...nova, porte: e.target.value as PorteEncomenda | "" })}>
                   <option value="">Não informado</option>
-                  {(Object.keys(ROTULO_PORTE_ENCOMENDA) as PorteEncomenda[]).map((p) => (
-                    <option key={p} value={p}>{ROTULO_PORTE_ENCOMENDA[p]}</option>
+                  {(Object.keys(ROTULO_PORTE_ENCOMENDA) as PorteEncomenda[]).map((porte) => (
+                    <option key={porte} value={porte}>{ROTULO_PORTE_ENCOMENDA[porte]}</option>
                   ))}
                 </NativeSelect>
               </div>

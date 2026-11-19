@@ -14,14 +14,14 @@ public record ComunicadoResponseDTO(
         StatusComunicado status,
         String nomeEmissor
 ) {
-    public static ComunicadoResponseDTO de(Comunicado c) {
+    public static ComunicadoResponseDTO de(Comunicado comunicado) {
         return new ComunicadoResponseDTO(
-                c.getId(),
-                c.getTitulo(),
-                c.getConteudo(),
-                c.getDataPublicacao(),
-                c.getStatus(),
-                c.getEmissor().getNomeCompleto()
+                comunicado.getId(),
+                comunicado.getTitulo(),
+                comunicado.getConteudo(),
+                comunicado.getDataPublicacao(),
+                comunicado.getStatus(),
+                comunicado.getEmissor().getNomeCompleto()
         );
     }
 }

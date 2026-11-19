@@ -16,13 +16,13 @@ public record UnidadeHabitacionalDetalheDTO(
         StatusAtividade statusAtividade,
         StatusInadimplencia statusInadimplencia
 ) {
-    public static UnidadeHabitacionalDetalheDTO de(UnidadeHabitacional u) {
+    public static UnidadeHabitacionalDetalheDTO de(UnidadeHabitacional unidade) {
         return new UnidadeHabitacionalDetalheDTO(
-                u.getId(),
-                u.getNome(),
-                u.getBloco(),
-                u.getStatusAtividade(),
-                u.getStatusInadimplencia()
+                unidade.getId(),
+                unidade.getNome(),
+                unidade.getBloco(),
+                unidade.getStatusAtividade(),
+                unidade.getStatusInadimplencia()
         );
     }
 }

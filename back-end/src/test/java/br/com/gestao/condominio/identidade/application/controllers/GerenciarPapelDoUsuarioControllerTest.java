@@ -57,7 +57,7 @@ class GerenciarPapelDoUsuarioControllerTest {
     }
 
     private boolean usuarioAlvoPossui(Papel papel) {
-        return usuarioAlvo.getPapeis().stream().anyMatch(p -> p.getPapel() == papel);
+        return usuarioAlvo.getPapeis().stream().anyMatch(papelUsuario -> papelUsuario.getPapel() == papel);
     }
 
     private void assertProibido(AdicionarPapelDTO dto) {
@@ -196,7 +196,7 @@ class GerenciarPapelDoUsuarioControllerTest {
 
     // PapelUsuario não inclui campos no equals, então comparamos por id em vez de usar contains()
     private boolean usuarioAlvoPossuiPapelComId(UUID idPapel) {
-        return usuarioAlvo.getPapeis().stream().anyMatch(p -> idPapel.equals(p.getId()));
+        return usuarioAlvo.getPapeis().stream().anyMatch(papelUsuario -> idPapel.equals(papelUsuario.getId()));
     }
 
     private void prepararRemocao(Papel papelLogado, PapelUsuario papelAlvo) {

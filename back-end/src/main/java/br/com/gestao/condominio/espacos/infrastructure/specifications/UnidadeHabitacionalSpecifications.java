@@ -15,12 +15,12 @@ public final class UnidadeHabitacionalSpecifications {
     // Nome ou bloco contendo o termo, sem diferenciar maiúsculas de minúsculas
     public static Specification<UnidadeHabitacional> nomeOuBlocoContem(String termo) {
         String padrao = "%" + termo.trim().toLowerCase(Locale.ROOT) + "%";
-        return (unidade, query, cb) -> cb.or(
-                cb.like(cb.lower(unidade.get("nome")), padrao),
-                cb.like(cb.lower(unidade.get("bloco")), padrao));
+        return (unidade, query, criteriaBuilder) -> criteriaBuilder.or(
+                criteriaBuilder.like(criteriaBuilder.lower(unidade.get("nome")), padrao),
+                criteriaBuilder.like(criteriaBuilder.lower(unidade.get("bloco")), padrao));
     }
 
     public static Specification<UnidadeHabitacional> comStatus(StatusAtividade status) {
-        return (unidade, query, cb) -> cb.equal(unidade.get("statusAtividade"), status);
+        return (unidade, query, criteriaBuilder) -> criteriaBuilder.equal(unidade.get("statusAtividade"), status);
     }
 }

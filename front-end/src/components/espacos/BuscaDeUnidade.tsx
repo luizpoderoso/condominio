@@ -23,7 +23,7 @@ interface BuscaDeUnidadeProps<T extends UnidadeIdentificada> {
  * ("101", "a 101", "bloco b") e escolhe numa lista curta, com o mouse ou com as setas + Enter.
  */
 export function BuscaDeUnidade<T extends UnidadeIdentificada>({ id, unidades, valor, aoSelecionar, detalheDaSugestao }: BuscaDeUnidadeProps<T>) {
-  const escolhida = unidades.find((u) => u.id === valor);
+  const escolhida = unidades.find((unidade) => unidade.id === valor);
   const [texto, setTexto] = useState(escolhida ? rotuloUnidade(escolhida) : "");
   const [aberta, setAberta] = useState(false);
   const [destaque, setDestaque] = useState(0);
@@ -89,19 +89,19 @@ export function BuscaDeUnidade<T extends UnidadeIdentificada>({ id, unidades, va
       {mostrarLista && sugestoes.length > 0 && (
         <ul id={idLista} role="listbox" aria-label="Unidades encontradas"
           className="max-h-56 overflow-y-auto rounded-md border bg-card p-1 shadow-sm">
-          {sugestoes.map((u, i) => (
+          {sugestoes.map((unidade, i) => (
             <li
-              key={u.id}
-              id={idOpcao(u)}
+              key={unidade.id}
+              id={idOpcao(unidade)}
               role="option"
               aria-selected={i === destaque}
               className={cn("flex cursor-pointer items-center justify-between gap-2 rounded-sm px-3 py-2 text-sm", i === destaque && "bg-accent text-accent-foreground")}
               onMouseDown={(e) => e.preventDefault()} // mantém o foco no campo até a escolha
               onMouseEnter={() => setDestaque(i)}
-              onClick={() => escolher(u)}
+              onClick={() => escolher(unidade)}
             >
-              <span>{rotuloUnidade(u)}</span>
-              {detalheDaSugestao?.(u)}
+              <span>{rotuloUnidade(unidade)}</span>
+              {detalheDaSugestao?.(unidade)}
             </li>
           ))}
         </ul>

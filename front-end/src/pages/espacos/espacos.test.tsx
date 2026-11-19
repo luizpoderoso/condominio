@@ -54,7 +54,7 @@ describe('Visualizar Espaços de Lazer', () => {
         iniciarSessaoDeTeste('MORADOR');
         renderizarApp('/espacos-de-lazer');
 
-        const itens = within(await lista()).getAllByRole('listitem').filter((li) => li.parentElement?.getAttribute('aria-label') === 'Lista de espaços de lazer');
+        const itens = within(await lista()).getAllByRole('listitem').filter((item) => item.parentElement?.getAttribute('aria-label') === 'Lista de espaços de lazer');
         expect(itens).toHaveLength(2);
         expect(within(itens[0]).getByText('Quadra')).toBeTruthy();
         expect(within(itens[0]).getByText('Inativo')).toBeTruthy();

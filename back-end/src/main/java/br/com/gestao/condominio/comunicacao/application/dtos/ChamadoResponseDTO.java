@@ -18,16 +18,16 @@ public record ChamadoResponseDTO(
         StatusChamado status,
         List<HistoricoChamadoResponseDTO> historico
 ) {
-    public static ChamadoResponseDTO de(Chamado c) {
+    public static ChamadoResponseDTO de(Chamado chamado) {
         return new ChamadoResponseDTO(
-                c.getId(),
-                c.getTitulo(),
-                c.getDescricao(),
-                c.getUnidade().getId(),
-                c.getUnidade().getNome(),
-                c.getUnidade().getBloco(),
-                c.getDataAbertura(),
-                c.getStatus(),
-                c.getHistorico().stream().map(HistoricoChamadoResponseDTO::de).toList());
+                chamado.getId(),
+                chamado.getTitulo(),
+                chamado.getDescricao(),
+                chamado.getUnidade().getId(),
+                chamado.getUnidade().getNome(),
+                chamado.getUnidade().getBloco(),
+                chamado.getDataAbertura(),
+                chamado.getStatus(),
+                chamado.getHistorico().stream().map(HistoricoChamadoResponseDTO::de).toList());
     }
 }

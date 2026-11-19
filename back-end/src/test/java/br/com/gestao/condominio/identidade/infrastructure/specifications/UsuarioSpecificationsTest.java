@@ -30,7 +30,7 @@ class UsuarioSpecificationsTest {
 
     Root<Usuario> root;
     CriteriaQuery<?> query;
-    CriteriaBuilder cb;
+    CriteriaBuilder criteriaBuilder;
     Path caminhoNome;
     Path<Object> caminhoStatus;
     Expression<String> nomeMinusculo;
@@ -39,25 +39,25 @@ class UsuarioSpecificationsTest {
     void preparar() {
         root = mock(Root.class);
         query = mock(CriteriaQuery.class);
-        cb = mock(CriteriaBuilder.class);
+        criteriaBuilder = mock(CriteriaBuilder.class);
         caminhoNome = mock(Path.class);
         caminhoStatus = mock(Path.class);
         nomeMinusculo = mock(Expression.class);
 
         when(root.get("nomeCompleto")).thenReturn(caminhoNome);
         when(root.get("status")).thenReturn(caminhoStatus);
-        when(cb.lower(caminhoNome)).thenReturn(nomeMinusculo);
+        when(criteriaBuilder.lower(caminhoNome)).thenReturn(nomeMinusculo);
     }
 
     @Test
     void nomeCompletoContemComparaONomeEmMinusculasComLike() {
         Predicate esperado = mock(Predicate.class);
-        when(cb.like(nomeMinusculo, "%maria%")).thenReturn(esperado);
+        when(criteriaBuilder.like(nomeMinusculo, "%maria%")).thenReturn(esperado);
 
-        Predicate predicado = UsuarioSpecifications.nomeCompletoContem("maria").toPredicate(root, query, cb);
+        Predicate predicado = UsuarioSpecifications.nomeCompletoContem("maria").toPredicate(root, query, criteriaBuilder);
 
         assertThat(predicado).isSameAs(esperado);
-        verify(cb).lower(caminhoNome);
+        verify(criteriaBuilder).lower(caminhoNome);
     }
 
     @ParameterizedTest
@@ -68,18 +68,18 @@ class UsuarioSpecificationsTest {
             "Ítalo          | %ítalo%"
     })
     void nomeCompletoContemNormalizaOTermo(String termo, String padraoEsperado) {
-        UsuarioSpecifications.nomeCompletoContem(termo).toPredicate(root, query, cb);
+        UsuarioSpecifications.nomeCompletoContem(termo).toPredicate(root, query, criteriaBuilder);
 
-        verify(cb).like(nomeMinusculo, padraoEsperado);
+        verify(criteriaBuilder).like(nomeMinusculo, padraoEsperado);
     }
 
     @ParameterizedTest
     @EnumSource(StatusUsuario.class)
     void comStatusFiltraPeloStatusInformado(StatusUsuario status) {
         Predicate esperado = mock(Predicate.class);
-        when(cb.equal(caminhoStatus, status)).thenReturn(esperado);
+        when(criteriaBuilder.equal(caminhoStatus, status)).thenReturn(esperado);
 
-        Predicate predicado = UsuarioSpecifications.comStatus(status).toPredicate(root, query, cb);
+        Predicate predicado = UsuarioSpecifications.comStatus(status).toPredicate(root, query, criteriaBuilder);
 
         assertThat(predicado).isSameAs(esperado);
     }
@@ -92,9 +92,9 @@ class UsuarioSpecificationsTest {
         Predicate esperado = mock(Predicate.class);
         when(root.join("papeis")).thenReturn(joinPapeis);
         when(joinPapeis.get("papel")).thenReturn(caminhoPapel);
-        when(cb.equal(caminhoPapel, papel)).thenReturn(esperado);
+        when(criteriaBuilder.equal(caminhoPapel, papel)).thenReturn(esperado);
 
-        Predicate predicado = UsuarioSpecifications.comPapel(papel).toPredicate(root, query, cb);
+        Predicate predicado = UsuarioSpecifications.comPapel(papel).toPredicate(root, query, criteriaBuilder);
 
         assertThat(predicado).isSameAs(esperado);
         verify(root).join("papeis");

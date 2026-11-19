@@ -11,9 +11,9 @@ import java.util.UUID;
 
 public interface SessaoRepository extends JpaRepository<Sessao, UUID> {
     @Modifying
-    @Query("UPDATE Sessao s SET s.dataRevogacao = :agora " +
-            "WHERE s.idUsuario = :idUsuario " +
-            "AND s.dataRevogacao IS NULL " +
-            "AND s.dataExpiracao > :agora")
+    @Query("UPDATE Sessao sessao SET sessao.dataRevogacao = :agora " +
+            "WHERE sessao.idUsuario = :idUsuario " +
+            "AND sessao.dataRevogacao IS NULL " +
+            "AND sessao.dataExpiracao > :agora")
     void revogarSessoesAtivasDoUsuario(@Param("idUsuario") UUID idUsuario, @Param("agora") Instant agora);
 }

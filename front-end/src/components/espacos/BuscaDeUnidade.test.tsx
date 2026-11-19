@@ -27,7 +27,7 @@ const digitar = (campo: HTMLElement, texto: string) => {
     fireEvent.focus(campo);
     fireEvent.change(campo, { target: { value: texto } });
 };
-const opcoes = () => screen.queryAllByRole('option').map((o) => o.textContent);
+const opcoes = () => screen.queryAllByRole('option').map((opcao) => opcao.textContent);
 
 describe('BuscaDeUnidade', () => {
     it('não mostra sugestões antes de digitar', () => {

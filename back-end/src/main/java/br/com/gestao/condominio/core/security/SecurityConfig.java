@@ -31,12 +31,12 @@ public class SecurityConfig {
     SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http.csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
-                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(a -> a
+                .sessionManagement(sessao -> sessao.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(autorizacao -> autorizacao
                         .requestMatchers("/auth/login", "/auth/selecionar-papel", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/error", "/pagamentos/webhook").permitAll()
                         .anyRequest().authenticated())
                 // Sem token, ou com token inválido/expirado: 401 com o motivo (o front encerra a sessão e volta ao login)
-                .exceptionHandling(e -> e.authenticationEntryPoint(new AutenticacaoEntryPoint()))
+                .exceptionHandling(excecoes -> excecoes.authenticationEntryPoint(new AutenticacaoEntryPoint()))
                 .addFilterBefore(securityFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }

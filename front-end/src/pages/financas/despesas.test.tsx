@@ -70,7 +70,7 @@ describe('Despesas — síndico', () => {
         await agir(() => fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'ATIVA' } }));
         await agir(() => fireEvent.change(screen.getByLabelText('Mês'), { target: { value: '2026-11' } }));
 
-        const ultima = urlsChamadas().filter((u) => u.startsWith('/api/despesas?')).pop()!;
+        const ultima = urlsChamadas().filter((url) => url.startsWith('/api/despesas?')).pop()!;
         const consulta = new URLSearchParams(ultima.split('?')[1]);
         expect(consulta.get('status')).toBe('ATIVA');
         expect(consulta.get('mes')).toBe('2026-11');
@@ -83,8 +83,8 @@ describe('Despesas — síndico', () => {
 
         await agir(() => fireEvent.change(screen.getByLabelText('Mês'), { target: { value: '11111-04' } }));
 
-        const novas = urlsChamadas().slice(antes).filter((u) => u.startsWith('/api/despesas?'));
-        for (const u of novas) expect(new URLSearchParams(u.split('?')[1]).get('mes')).toBeFalsy();
+        const novas = urlsChamadas().slice(antes).filter((url) => url.startsWith('/api/despesas?'));
+        for (const url of novas) expect(new URLSearchParams(url.split('?')[1]).get('mes')).toBeFalsy();
         expect(screen.getByText(/Informe um ano entre/)).toBeTruthy();
     });
 

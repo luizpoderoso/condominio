@@ -67,7 +67,7 @@ public class EspacoDeLazer {
         espaco.nome = nome;
         espaco.capacidadeMaxima = capacidadeMaxima;
         espaco.status = StatusAtividade.ATIVO;
-        turnos.forEach(t -> espaco.adicionarTurno(t.inicio(), t.termino()));
+        turnos.forEach(turno -> espaco.adicionarTurno(turno.inicio(), turno.termino()));
         return espaco;
     }
 

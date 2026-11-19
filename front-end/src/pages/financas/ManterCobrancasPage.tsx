@@ -96,14 +96,14 @@ export default function ManterCobrancasPage() {
   // Com o pagamento aberto, reconsulta a listagem até o gateway confirmar
   useEffect(() => {
     if (!pagando) return;
-    const intervalo = setInterval(() => setRecarga((n) => n + 1), INTERVALO_CONSULTA_PAGAMENTO_MS);
+    const intervalo = setInterval(() => setRecarga((contador) => contador + 1), INTERVALO_CONSULTA_PAGAMENTO_MS);
     return () => clearInterval(intervalo);
   }, [pagando]);
 
   // Confirmado pelo gateway: a listagem traz a cobrança como paga e o pagamento se encerra
   useEffect(() => {
     if (!pagando || !pagina) return;
-    const atual = pagina.content.find((c) => c.idCobranca === pagando.cobranca.idCobranca);
+    const atual = pagina.content.find((candidata) => candidata.idCobranca === pagando.cobranca.idCobranca);
     if (atual?.status === "PAGA") {
       setPagando(null);
       setSucesso(`Pagamento de ${formatarMoeda(atual.valorBase)} (${formatarMes(atual.mesReferencia)}) confirmado.`);
@@ -136,7 +136,7 @@ export default function ManterCobrancasPage() {
     } catch (e) {
       setErroPagamento(mensagem(e));
       // Já paga ou fora do alcance do morador: a listagem está desatualizada
-      if (e instanceof ErroServico && (e.status === 409 || e.status === 404)) setRecarga((n) => n + 1);
+      if (e instanceof ErroServico && (e.status === 409 || e.status === 404)) setRecarga((contador) => contador + 1);
     } finally {
       setIniciando(null);
     }
@@ -159,7 +159,7 @@ export default function ManterCobrancasPage() {
       setEmitindo(false);
       setFiltros({ mes: "", status: "", situacao: "", unidade: "" }); // para as novas cobranças não ficarem escondidas
       setNumeroPagina(0);
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroEmissao(mensagem(e));
     } finally {
@@ -203,7 +203,7 @@ export default function ManterCobrancasPage() {
             <Label htmlFor="filtro-unidade" className="text-xs text-muted-foreground">Unidade</Label>
             <NativeSelect id="filtro-unidade" className="w-48" value={filtros.unidade} onChange={(e) => alterarFiltro({ unidade: e.target.value })}>
               <option value="">Todas as minhas</option>
-              {unidades.map((u) => <option key={u.id} value={u.id}>{u.nome}{u.bloco ? ` · Bloco ${u.bloco}` : ""}</option>)}
+              {unidades.map((unidade) => <option key={unidade.id} value={unidade.id}>{unidade.nome}{unidade.bloco ? ` · Bloco ${unidade.bloco}` : ""}</option>)}
             </NativeSelect>
           </div>
         )}
@@ -228,26 +228,26 @@ export default function ManterCobrancasPage() {
       )}
 
       <ul className="grid gap-3" aria-label="Lista de cobranças">
-        {cobrancas.map((c) => (
-          <li key={c.idCobranca}>
+        {cobrancas.map((cobranca) => (
+          <li key={cobranca.idCobranca}>
             <Card>
               <CardContent className="space-y-3 p-4 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <strong className="text-lg">{formatarMoeda(c.valorBase)}</strong>
-                    <p className="text-sm text-muted-foreground">Unidade {c.unidadeNome}{c.unidadeBloco ? ` · Bloco ${c.unidadeBloco}` : ""}</p>
+                    <strong className="text-lg">{formatarMoeda(cobranca.valorBase)}</strong>
+                    <p className="text-sm text-muted-foreground">Unidade {cobranca.unidadeNome}{cobranca.unidadeBloco ? ` · Bloco ${cobranca.unidadeBloco}` : ""}</p>
                   </div>
-                  <StatusBadge cobranca={c} />
+                  <StatusBadge cobranca={cobranca} />
                 </div>
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
-                  <span className="flex items-center gap-1.5 capitalize"><CalendarDays size={14} />{formatarMes(c.mesReferencia)}</span>
-                  <span>Vencimento: {formatarDataNumerica(c.dataVencimento)}</span>
-                  {c.dataPagamento && <span>Paga em {formatarDataNumerica(c.dataPagamento)}</span>}
+                  <span className="flex items-center gap-1.5 capitalize"><CalendarDays size={14} />{formatarMes(cobranca.mesReferencia)}</span>
+                  <span>Vencimento: {formatarDataNumerica(cobranca.dataVencimento)}</span>
+                  {cobranca.dataPagamento && <span>Paga em {formatarDataNumerica(cobranca.dataPagamento)}</span>}
                 </div>
-                {ehMorador && c.status === "PENDENTE" && (
+                {ehMorador && cobranca.status === "PENDENTE" && (
                   <div className="flex justify-end">
-                    <Button size="sm" disabled={iniciando !== null} onClick={() => pagar(c)}>
-                      {iniciando === c.idCobranca ? "Abrindo…" : "Pagar"}
+                    <Button size="sm" disabled={iniciando !== null} onClick={() => pagar(cobranca)}>
+                      {iniciando === cobranca.idCobranca ? "Abrindo…" : "Pagar"}
                     </Button>
                   </div>
                 )}
@@ -283,7 +283,7 @@ export default function ManterCobrancasPage() {
               </p>
 
               <DialogFooter className="gap-2">
-                <Button type="button" variant="outline" onClick={() => setRecarga((n) => n + 1)}>Atualizar situação</Button>
+                <Button type="button" variant="outline" onClick={() => setRecarga((contador) => contador + 1)}>Atualizar situação</Button>
                 <Button type="button" onClick={() => setPagando(null)}>Fechar</Button>
               </DialogFooter>
             </div>
