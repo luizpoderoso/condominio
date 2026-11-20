@@ -15,7 +15,7 @@ import { ErroServico, mensagemDeErro as mensagem } from "@/services/api";
 import type { Pagina } from "@/services/comunicacao/tipos";
 import { listarMinhasUnidades } from "@/services/espacos/reservasService";
 import type { Unidade } from "@/services/espacos/tipos";
-import { consultarValorBase, emitirCobrancas, listarCobrancas, pagarCobranca } from "@/services/financas/cobrancasService";
+import { consultarValorBase, darBaixaCobranca, emitirCobrancas, listarCobrancas, pagarCobranca } from "@/services/financas/cobrancasService";
 import type { Cobranca, PagamentoCobranca, StatusCobranca, StatusInadimplencia, ValorBaseCobranca } from "@/services/financas/tipos";
 
 const TAMANHO_PAGINA = 10;
@@ -64,6 +64,11 @@ export default function ManterCobrancasPage() {
   const [pagando, setPagando] = useState<PagamentoAberto | null>(null);
   const [iniciando, setIniciando] = useState<string | null>(null);
   const [erroPagamento, setErroPagamento] = useState("");
+
+  const [baixando, setBaixando] = useState<Cobranca | null>(null);
+  const [dataBaixa, setDataBaixa] = useState("");
+  const [erroBaixa, setErroBaixa] = useState("");
+  const [enviandoBaixa, setEnviandoBaixa] = useState(false);
 
   const mesDoFiltroValido = filtros.mes === "" || MES_VALIDO.test(filtros.mes);
 
@@ -139,6 +144,38 @@ export default function ManterCobrancasPage() {
       if (e instanceof ErroServico && (e.status === 409 || e.status === 404)) setRecarga((n) => n + 1);
     } finally {
       setIniciando(null);
+    }
+  }
+
+  // A baixa vale de hoje para trás, mas nunca antes do mês a que a cobrança se refere
+  const hoje = dataDeHoje();
+  const primeiroDiaDoMes = baixando ? `${baixando.mesReferencia}-01` : "";
+  const podeConfirmarBaixa = baixando !== null && !enviandoBaixa
+    && /^\d{4}-\d{2}-\d{2}$/.test(dataBaixa) && dataBaixa >= primeiroDiaDoMes && dataBaixa <= hoje;
+
+  function abrirBaixa(cobranca: Cobranca) {
+    setSucesso("");
+    setErroBaixa("");
+    setDataBaixa(dataDeHoje());
+    setBaixando(cobranca);
+  }
+
+  async function darBaixa(evento: FormEvent) {
+    evento.preventDefault();
+    if (!baixando || !podeConfirmarBaixa) return;
+    setErroBaixa("");
+    setEnviandoBaixa(true);
+    try {
+      await darBaixaCobranca(baixando.idCobranca, dataBaixa);
+      setSucesso(`Baixa registrada: ${formatarMoeda(baixando.valorBase)} (${formatarMes(baixando.mesReferencia)}) · Unidade ${baixando.unidadeNome}.`);
+      setBaixando(null);
+      setRecarga((n) => n + 1);
+    } catch (e) {
+      setErroBaixa(mensagem(e));
+      // Já paga por outro meio (por exemplo, pelo gateway) ou removida: a listagem está desatualizada
+      if (e instanceof ErroServico && (e.status === 409 || e.status === 404)) setRecarga((n) => n + 1);
+    } finally {
+      setEnviandoBaixa(false);
     }
   }
 
@@ -244,6 +281,11 @@ export default function ManterCobrancasPage() {
                   <span>Vencimento: {formatarDataNumerica(c.dataVencimento)}</span>
                   {c.dataPagamento && <span>Paga em {formatarDataNumerica(c.dataPagamento)}</span>}
                 </div>
+                {ehAdministrador && c.status === "PENDENTE" && (
+                  <div className="flex justify-end">
+                    <Button size="sm" variant="outline" onClick={() => abrirBaixa(c)}>Dar baixa</Button>
+                  </div>
+                )}
                 {ehMorador && c.status === "PENDENTE" && (
                   <div className="flex justify-end">
                     <Button size="sm" disabled={iniciando !== null} onClick={() => pagar(c)}>
@@ -287,6 +329,29 @@ export default function ManterCobrancasPage() {
                 <Button type="button" onClick={() => setPagando(null)}>Fechar</Button>
               </DialogFooter>
             </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={baixando !== null} onOpenChange={(aberto) => { if (!aberto) setBaixando(null); }}>
+        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+          <DialogTitle>Dar baixa na cobrança</DialogTitle>
+          {baixando && (
+            <form onSubmit={darBaixa} className="space-y-4">
+              <DialogDescription>
+                {formatarMoeda(baixando.valorBase)} · {formatarMes(baixando.mesReferencia)} · Unidade {baixando.unidadeNome}. Use quando o pagamento foi recebido fora do sistema.
+              </DialogDescription>
+              <div className="space-y-2">
+                <Label htmlFor="data-baixa">Data do pagamento</Label>
+                <Input id="data-baixa" type="date" min={primeiroDiaDoMes} max={hoje} value={dataBaixa} onChange={(e) => setDataBaixa(e.target.value)} />
+                <p className="text-xs text-muted-foreground">De {formatarDataNumerica(primeiroDiaDoMes)} até hoje.</p>
+              </div>
+              {erroBaixa && <p role="alert" className="text-sm text-destructive">{erroBaixa}</p>}
+              <DialogFooter className="gap-2">
+                <Button type="button" variant="outline" onClick={() => setBaixando(null)}>Cancelar</Button>
+                <Button type="submit" disabled={!podeConfirmarBaixa}>{enviandoBaixa ? "Registrando…" : "Confirmar baixa"}</Button>
+              </DialogFooter>
+            </form>
           )}
         </DialogContent>
       </Dialog>
