@@ -8,10 +8,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
-import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-
-import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
 import java.util.UUID;
@@ -30,36 +27,19 @@ public interface UnidadeHabitacionalRepository extends JpaRepository<UnidadeHabi
 
     List<UnidadeHabitacional> findAll(Specification<UnidadeHabitacional> spec, Sort sort);
 
+    // Unidades com o status informado que têm ao menos um morador com o status informado, sem repetir a unidade
+    List<UnidadeHabitacional> findDistinctByStatusAtividadeAndVinculos_Usuario_Status(StatusAtividade statusAtividade, StatusUsuario statusUsuario);
 
-    /*
-    * Tem problema em usar @Query? No plano de projeto tá findAtivasEOcupadas
-    */
-    // Lista o número de unidades habitacionais que estão ativas e ocupadas
-    @Query("""
-    SELECT DISTINCT u
-    FROM UnidadeHabitacional u
-    JOIN u.vinculos v
-    JOIN v.usuario usr
-    WHERE u.statusAtividade = :statusAtividade
-    AND usr.status = :statusUsuario
-    """)
-    List<UnidadeHabitacional>  findAtivasEOcupadas(
-        @Param("statusAtividade") StatusAtividade statusAtividade,
-        @Param("statusUsuario") StatusUsuario statusUsuario
-    );
+    // Quantidade de unidades distintas que atendem aos mesmos critérios
+    long countDistinctByStatusAtividadeAndVinculos_Usuario_Status(StatusAtividade statusAtividade, StatusUsuario statusUsuario);
 
-    // Conta o número de unidades habitacionais que estão ativas e ocupadas
-    @Query("""
-    SELECT COUNT(DISTINCT u)
-    FROM UnidadeHabitacional u
-    JOIN u.vinculos v
-    JOIN v.usuario usr
-    WHERE u.statusAtividade = :statusAtividade
-    AND usr.status = :statusUsuario
-    """)
-    int  countAtivasEOcupadas(
-        @Param("statusAtividade") StatusAtividade statusAtividade,
-        @Param("statusUsuario") StatusUsuario statusUsuario
-    );
+    // Lista as unidades habitacionais ativas e ocupadas
+    default List<UnidadeHabitacional> findAtivasEOcupadas(StatusAtividade statusAtividade, StatusUsuario statusUsuario) {
+        return findDistinctByStatusAtividadeAndVinculos_Usuario_Status(statusAtividade, statusUsuario);
+    }
 
+    // Conta as unidades habitacionais ativas e ocupadas
+    default int countAtivasEOcupadas(StatusAtividade statusAtividade, StatusUsuario statusUsuario) {
+        return Math.toIntExact(countDistinctByStatusAtividadeAndVinculos_Usuario_Status(statusAtividade, statusUsuario));
+    }
 }

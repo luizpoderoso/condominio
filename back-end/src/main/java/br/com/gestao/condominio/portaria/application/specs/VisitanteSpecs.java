@@ -8,16 +8,16 @@ import org.springframework.data.jpa.domain.Specification;
 public class VisitanteSpecs {
 
   public static Specification<Visitante> comNome(String nome) {
-    return (root, query, cb) -> {
+    return (root, query, criteriaBuilder) -> {
 
       if (nome == null || nome.isBlank()) {
-        return cb.conjunction();
+        return criteriaBuilder.conjunction();
       }
-      return cb.like(cb.lower(root.get("nome")), "%" + nome.toLowerCase() + "%");
+      return criteriaBuilder.like(criteriaBuilder.lower(root.get("nome")), "%" + nome.toLowerCase() + "%");
     };
   }
 
   public static Specification<Visitante> apenasAtivos() {
-    return (root, query, cb) -> cb.equal(root.get("status"), StatusVisitante.ATIVO);
+    return (root, query, criteriaBuilder) -> criteriaBuilder.equal(root.get("status"), StatusVisitante.ATIVO);
   }
 }

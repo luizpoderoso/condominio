@@ -30,7 +30,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * UC "Manter Espaços de Lazer": gravação, edição, alteração de status e consulta.
+ * Manter Espaços de Lazer: gravação, edição, alteração de status e consulta.
  * Morador e Porteiro apenas consultam; Síndico e Administrador também gerenciam.
  */
 @RestController
@@ -74,12 +74,12 @@ public class ManterEspacosDeLazerController {
         EspacoDeLazer espaco = buscar(id);
 
         Set<UUID> turnosOcupados = reservaRepo.findByEspacoIdAndDataReservaAndStatus(id, data, StatusReserva.ATIVA).stream()
-                .map(r -> r.getTurno().getId())
+                .map(reserva -> reserva.getTurno().getId())
                 .collect(Collectors.toSet());
 
         return espaco.getTurnosOrdenados().stream()
-                .map(t -> new TurnoDisponibilidadeDTO(t.getId(), t.getHorarioInicio(), t.getHorarioTermino(),
-                        !turnosOcupados.contains(t.getId())))
+                .map(turno -> new TurnoDisponibilidadeDTO(turno.getId(), turno.getHorarioInicio(), turno.getHorarioTermino(),
+                        !turnosOcupados.contains(turno.getId())))
                 .toList();
     }
 
@@ -136,7 +136,7 @@ public class ManterEspacosDeLazerController {
 
     private static List<DadosTurno> turnos(SalvarEspacoRequestDTO req) {
         return req.turnos().stream()
-                .map(t -> new DadosTurno(t.id(), t.horarioInicio(), t.horarioTermino()))
+                .map(turno -> new DadosTurno(turno.id(), turno.horarioInicio(), turno.horarioTermino()))
                 .toList();
     }
 }

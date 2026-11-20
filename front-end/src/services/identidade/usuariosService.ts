@@ -2,7 +2,7 @@
 import { apiRequest, montarConsulta } from '@/services/api';
 import type { AtualizarUsuarioRequest, CadastrarUsuarioRequest, FiltrosUsuarios, SenhaRedefinida, Usuario } from './tipos';
 
-/** GET /usuarios?busca=&status= — Porteiro, Síndico e Administrador. Ordenado pelo nome. */
+/** GET /usuarios?busca=&status=&papel= — Porteiro, Síndico e Administrador. Ordenado pelo nome. */
 export function listarUsuarios(filtros: FiltrosUsuarios = {}): Promise<Usuario[]> {
     return apiRequest(`/usuarios${montarConsulta(filtros)}`);
 }

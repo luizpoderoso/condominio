@@ -38,7 +38,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** feat: manter visitantes - listagem de visitantes */
+/** Manter visitantes: listagem de visitantes */
 @ExtendWith(MockitoExtension.class)
 class ManterVisitantesControllerListagemTest {
 
@@ -56,7 +56,7 @@ class ManterVisitantesControllerListagemTest {
   @Mock
   CriteriaQuery<?> query;
   @Mock
-  CriteriaBuilder cb;
+  CriteriaBuilder criteriaBuilder;
   @Mock
   Path<String> caminhoNome;
   @Mock
@@ -93,35 +93,35 @@ class ManterVisitantesControllerListagemTest {
    */
   private void executarSpecificationEntregueAoRepositorio() {
     verify(visitanteRepository).findAll(specCaptor.capture(), any(Pageable.class));
-    specCaptor.getValue().toPredicate(root, query, cb);
+    specCaptor.getValue().toPredicate(root, query, criteriaBuilder);
   }
 
   @Test
   void filtraPorNomeEApenasVisitantesAtivos() {
     when(root.<String>get("nome")).thenReturn(caminhoNome);
     when(root.get("status")).thenReturn(caminhoStatus);
-    when(cb.lower(caminhoNome)).thenReturn(nomeEmMinusculas);
+    when(criteriaBuilder.lower(caminhoNome)).thenReturn(nomeEmMinusculas);
     repositorioDevolve(Page.empty());
 
     controller.listar("Carlos", PageRequest.of(0, 10));
 
     executarSpecificationEntregueAoRepositorio();
-    verify(cb).like(nomeEmMinusculas, "%carlos%");
-    verify(cb).equal(caminhoStatus, StatusVisitante.ATIVO);
+    verify(criteriaBuilder).like(nomeEmMinusculas, "%carlos%");
+    verify(criteriaBuilder).equal(caminhoStatus, StatusVisitante.ATIVO);
   }
 
   @Test
   void semNomeNaoFiltraPorNomeMasMantemApenasAtivos() {
     when(root.get("status")).thenReturn(caminhoStatus);
-    when(cb.conjunction()).thenReturn(predicadoSemFiltro);
+    when(criteriaBuilder.conjunction()).thenReturn(predicadoSemFiltro);
     repositorioDevolve(Page.empty());
 
     Page<VisitanteResponseDTO> resposta = controller.listar(null, PageRequest.of(0, 10));
 
     assertThat(resposta.getContent()).isEmpty();
     executarSpecificationEntregueAoRepositorio();
-    verify(cb, never()).lower(any());
-    verify(cb).equal(caminhoStatus, StatusVisitante.ATIVO);
+    verify(criteriaBuilder, never()).lower(any());
+    verify(criteriaBuilder).equal(caminhoStatus, StatusVisitante.ATIVO);
   }
 
   // ---------- ordenação e paginação ----------

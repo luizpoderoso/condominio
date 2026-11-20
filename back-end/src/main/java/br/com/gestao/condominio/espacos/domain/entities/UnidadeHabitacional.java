@@ -3,6 +3,7 @@ package br.com.gestao.condominio.espacos.domain.entities;
 import br.com.gestao.condominio.core.exception.ConflitoException;
 import br.com.gestao.condominio.espacos.domain.enums.StatusAtividade;
 import br.com.gestao.condominio.espacos.domain.enums.StatusInadimplencia;
+import br.com.gestao.condominio.identidade.domain.entities.VinculoHabitacional;
 import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -87,6 +88,10 @@ public class UnidadeHabitacional {
             throw new ConflitoException("A unidade habitacional possui reservas ativas a partir de hoje e não pode ser inativada");
 
         this.statusAtividade = StatusAtividade.INATIVO;
+    }
+
+    public void marcarComoAdimplente() {
+        this.statusInadimplencia = StatusInadimplencia.ADIMPLENTE;
     }
 
     public boolean estaAtiva() {

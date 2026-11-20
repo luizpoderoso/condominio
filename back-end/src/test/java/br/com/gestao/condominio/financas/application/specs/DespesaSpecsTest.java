@@ -25,7 +25,7 @@ class DespesaSpecsTest {
 
     Root<Despesa> root;
     CriteriaQuery<?> query;
-    CriteriaBuilder cb;
+    CriteriaBuilder criteriaBuilder;
     Path<Object> caminhoStatus;
     Path<Object> caminhoMes;
 
@@ -33,7 +33,7 @@ class DespesaSpecsTest {
     void preparar() {
         root = mock(Root.class);
         query = mock(CriteriaQuery.class);
-        cb = mock(CriteriaBuilder.class);
+        criteriaBuilder = mock(CriteriaBuilder.class);
         caminhoStatus = mock(Path.class);
         caminhoMes = mock(Path.class);
         when(root.get("status")).thenReturn(caminhoStatus);
@@ -42,38 +42,38 @@ class DespesaSpecsTest {
 
     @Test
     void filtroNuloNaoRestringeNada() {
-        DespesaSpecs.comFiltro(null).toPredicate(root, query, cb);
+        DespesaSpecs.comFiltro(null).toPredicate(root, query, criteriaBuilder);
 
-        verify(cb).conjunction();
-        verify(cb, never()).equal(any(), any(Object.class));
+        verify(criteriaBuilder).conjunction();
+        verify(criteriaBuilder, never()).equal(any(), any(Object.class));
     }
 
     @Test
     void filtroVazioTrazAtivasEInativas() {
-        DespesaSpecs.comFiltro(new DespesaFiltroDTO(null, null)).toPredicate(root, query, cb);
+        DespesaSpecs.comFiltro(new DespesaFiltroDTO(null, null)).toPredicate(root, query, criteriaBuilder);
 
-        verify(cb, never()).equal(any(), any(Object.class));
-        verify(cb, never()).between(any(), any(LocalDate.class), any(LocalDate.class));
+        verify(criteriaBuilder, never()).equal(any(), any(Object.class));
+        verify(criteriaBuilder, never()).between(any(), any(LocalDate.class), any(LocalDate.class));
     }
 
     @Test
     void filtraPorStatus() {
-        DespesaSpecs.comFiltro(new DespesaFiltroDTO(StatusDespesa.INATIVA, null)).toPredicate(root, query, cb);
+        DespesaSpecs.comFiltro(new DespesaFiltroDTO(StatusDespesa.INATIVA, null)).toPredicate(root, query, criteriaBuilder);
 
-        verify(cb).equal(caminhoStatus, StatusDespesa.INATIVA);
+        verify(criteriaBuilder).equal(caminhoStatus, StatusDespesa.INATIVA);
     }
 
     @Test
     void filtraPeloMesInteiroDoPrimeiroAoUltimoDia() {
-        DespesaSpecs.comFiltro(new DespesaFiltroDTO(null, YearMonth.of(2026, 11))).toPredicate(root, query, cb);
+        DespesaSpecs.comFiltro(new DespesaFiltroDTO(null, YearMonth.of(2026, 11))).toPredicate(root, query, criteriaBuilder);
 
-        verify(cb).between((Path) caminhoMes, LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30));
+        verify(criteriaBuilder).between((Path) caminhoMes, LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30));
     }
 
     @Test
     void ultimoDiaDoMesRespeitaAnoBissexto() {
-        DespesaSpecs.comFiltro(new DespesaFiltroDTO(null, YearMonth.of(2028, 2))).toPredicate(root, query, cb);
+        DespesaSpecs.comFiltro(new DespesaFiltroDTO(null, YearMonth.of(2028, 2))).toPredicate(root, query, criteriaBuilder);
 
-        verify(cb).between((Path) caminhoMes, LocalDate.of(2028, 2, 1), LocalDate.of(2028, 2, 29));
+        verify(criteriaBuilder).between((Path) caminhoMes, LocalDate.of(2028, 2, 1), LocalDate.of(2028, 2, 29));
     }
 }

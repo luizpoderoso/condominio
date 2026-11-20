@@ -4,7 +4,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/input";
+import { BuscaDeUnidade, manterDialogoComListaAberta } from "@/components/espacos/BuscaDeUnidade";
+import { rotuloUnidade } from "@/lib/unidades";
 import { Paginacao } from "@/components/ui/paginacao";
 import { formatarCpf } from "@/lib/cpf";
 import { formatarDataHora } from "@/lib/datas";
@@ -17,8 +18,6 @@ import type { Visita } from "@/services/portaria/visitasTipos";
 import { listarVisitasDoVisitante, registrarVisita } from "@/services/portaria/visitasService";
 
 const TAMANHO_PAGINA = 5;
-
-const rotuloUnidade = (u: { nome: string; bloco: string }) => `${u.nome} – Bloco ${u.bloco}`;
 
 interface Props {
   /** Visitante cujos detalhes são exibidos; `null` mantém o diálogo fechado. */
@@ -33,7 +32,7 @@ interface Props {
 export function VisitasDoVisitanteDialog({ visitante, onFechar }: Props) {
   return (
     <Dialog open={Boolean(visitante)} onOpenChange={(aberto) => { if (!aberto) onFechar(); }}>
-      <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
+      <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg" onEscapeKeyDown={manterDialogoComListaAberta}>
         {/* key: cada visitante abre com estado limpo (página, formulário e avisos) */}
         {visitante && <Conteudo key={visitante.id} visitante={visitante} onFechar={onFechar} />}
       </DialogContent>
@@ -84,7 +83,7 @@ function Conteudo({ visitante, onFechar }: { visitante: Visitante; onFechar: () 
       setAdicionando(false);
       setSucesso(`Visita registrada na unidade ${rotuloUnidade({ nome: visita.nomeUnidade, bloco: visita.blocoUnidade })}.`);
       setNumeroPagina(0); // a mais recente aparece na primeira página
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroRegistro(mensagem(e));
     } finally {
@@ -114,10 +113,7 @@ function Conteudo({ visitante, onFechar }: { visitante: Visitante; onFechar: () 
             {unidades && unidades.length > 0 && (
               <div className="space-y-2">
                 <Label htmlFor="unidade-visita">Unidade visitada</Label>
-                <NativeSelect id="unidade-visita" value={unidadeId} onChange={(e) => setUnidadeId(e.target.value)}>
-                  <option value="">Selecione…</option>
-                  {unidades.map((u) => <option key={u.id} value={u.id}>{rotuloUnidade(u)}</option>)}
-                </NativeSelect>
+                <BuscaDeUnidade id="unidade-visita" unidades={unidades} valor={unidadeId} aoSelecionar={setUnidadeId} />
                 <p className="text-xs text-muted-foreground">A data e a hora da visita são registradas automaticamente.</p>
               </div>
             )}
@@ -137,10 +133,10 @@ function Conteudo({ visitante, onFechar }: { visitante: Visitante; onFechar: () 
         )}
 
         <ul className="grid gap-2" aria-label="Visitas do visitante">
-          {visitas.map((v) => (
-            <li key={v.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg border border-border p-3 text-sm">
-              <span className="flex items-center gap-1.5 font-medium"><Home size={14} />Unidade {rotuloUnidade({ nome: v.nomeUnidade, bloco: v.blocoUnidade })}</span>
-              <span className="flex items-center gap-1.5 text-muted-foreground"><CalendarDays size={14} />{formatarDataHora(v.dataEHoraVisita)}</span>
+          {visitas.map((visita) => (
+            <li key={visita.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg border border-border p-3 text-sm">
+              <span className="flex items-center gap-1.5 font-medium"><Home size={14} />Unidade {rotuloUnidade({ nome: visita.nomeUnidade, bloco: visita.blocoUnidade })}</span>
+              <span className="flex items-center gap-1.5 text-muted-foreground"><CalendarDays size={14} />{formatarDataHora(visita.dataEHoraVisita)}</span>
             </li>
           ))}
         </ul>

@@ -15,14 +15,14 @@ public record ChamadoResumoResponseDTO(
         Instant dataAbertura,
         StatusChamado status
 ) {
-    public static ChamadoResumoResponseDTO de(Chamado c) {
+    public static ChamadoResumoResponseDTO de(Chamado chamado) {
         return new ChamadoResumoResponseDTO(
-                c.getId(),
-                c.getTitulo(),
-                c.getUnidade().getId(),
-                c.getUnidade().getNome(),
-                c.getUnidade().getBloco(),
-                c.getDataAbertura(),
-                c.getStatus());
+                chamado.getId(),
+                chamado.getTitulo(),
+                chamado.getUnidade().getId(),
+                chamado.getUnidade().getNome(),
+                chamado.getUnidade().getBloco(),
+                chamado.getDataAbertura(),
+                chamado.getStatus());
     }
 }

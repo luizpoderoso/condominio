@@ -47,7 +47,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.mockito.Answers.RETURNS_DEEP_STUBS;
 
-/** feat: adicionar fluxo de listagem de chamados */
+/** Fluxo de listagem de chamados */
 @ExtendWith(MockitoExtension.class)
 @SuppressWarnings({"unchecked", "rawtypes"})
 class GerenciarChamadosControllerListagemTest {

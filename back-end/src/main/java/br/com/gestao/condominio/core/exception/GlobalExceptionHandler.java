@@ -31,6 +31,13 @@ public class GlobalExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, e.getMessage());
     }
 
+    /** Gateway de pagamentos indisponível: nada foi alterado, o usuário pode tentar de novo. */
+    @ExceptionHandler(GatewayIndisponivelException.class)
+    public ProblemDetail gatewayIndisponivel(GatewayIndisponivelException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
+                "O serviço de pagamentos está indisponível no momento. Tente novamente mais tarde.");
+    }
+
     /** Disputa por recurso único. */
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ProblemDetail integridade(DataIntegrityViolationException e) {

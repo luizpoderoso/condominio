@@ -26,9 +26,9 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * UC "Manter Unidades Habitacionais" — RF25 (gravação), RF26 (ativação/inativação) e RF27 (consulta).
+ * Manter Unidades Habitacionais: gravação, ativação/inativação e consulta.
  * Síndico e Administrador consultam e gerenciam; o Porteiro apenas consulta
- * (UC "Visualizar Unidades Habitacionais").
+ * (Visualizar Unidades Habitacionais).
  */
 @RestController
 @RequestMapping("/espacos/unidades")

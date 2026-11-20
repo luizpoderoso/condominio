@@ -16,15 +16,15 @@ public record EncomendaResponseDTO(
         PorteEncomenda porte,
         StatusEncomenda status
 ) {
-    public static EncomendaResponseDTO de(Encomenda e) {
+    public static EncomendaResponseDTO de(Encomenda encomenda) {
         return new EncomendaResponseDTO(
-                e.getId(),
-                e.getUnidadeDestino().getNome(),
-                e.getUnidadeDestino().getBloco(),
-                e.getDescricaoAdicional(),
-                e.getDataRecebimento(),
-                e.getPorte(),
-                e.getStatus()
+                encomenda.getId(),
+                encomenda.getUnidadeDestino().getNome(),
+                encomenda.getUnidadeDestino().getBloco(),
+                encomenda.getDescricaoAdicional(),
+                encomenda.getDataRecebimento(),
+                encomenda.getPorte(),
+                encomenda.getStatus()
         );
     }
 }

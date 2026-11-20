@@ -6,10 +6,20 @@ import { AuthProvider } from '@/auth/AuthProvider';
 import { salvarSessao } from '@/auth/sessaoArmazenada';
 import type { Perfil, Sessao } from '@/services/identidade/tipos';
 
-/** Grava no navegador uma sessão como se o usuário já tivesse feito login. */
-export function iniciarSessaoDeTeste(perfilAtivo: Perfil = 'MORADOR'): Sessao {
+/** JWT de mentira (sem assinatura válida) cujo `exp` fica a `ms` de agora; negativo = já expirado. */
+export function tokenQueExpiraEm(ms: number, claims: Record<string, unknown> = {}): string {
+    const exp = Math.floor((Date.now() + ms) / 1000);
+    const payload = btoa(JSON.stringify({ sub: 'usuario-1', ...claims, exp })).replace(/=+$/, '');
+    return `header.${payload}.assinatura`;
+}
+
+/**
+ * Grava no navegador uma sessão como se o usuário já tivesse feito login.
+ * O token padrão não é um JWT, então nunca é tratado como expirado no front.
+ */
+export function iniciarSessaoDeTeste(perfilAtivo: Perfil = 'MORADOR', token = 'token-de-teste'): Sessao {
     const sessao: Sessao = {
-        token: 'token-de-teste',
+        token,
         refreshToken: 'refresh-token-de-teste',
         papel: perfilAtivo,
         usuario: { id: 'usuario-1', cpf: '00000000000', nomeCompleto: 'Maria Souza', email: 'maria@condominio.com' },
@@ -33,7 +43,7 @@ export function renderizarApp(caminho = '/') {
 type Resposta = { status: number; corpo?: unknown };
 
 /**
- * Simula a API: cada chave é "MÉTODO /api/caminho" (sem a query string).
+ * Simula a API: cada chave é "MÉTODO /api/caminho" (sem os parâmetros da URL).
  * Rotas não simuladas fazem o teste falhar.
  */
 export function simularApi(rotas: Record<string, Resposta>) {

@@ -21,7 +21,7 @@ const MAX_NOME = 120;
 const TAMANHO_CPF = 11;
 
 /**
- * UC — Manter Visitantes (listagem, registro e inativação).
+ * Manter Visitantes (listagem, registro e inativação).
  * Porteiro e Administrador consultam os visitantes ativos, registram novos e inativam.
  * A inativação anonimiza nome e CPF e não pode ser desfeita.
  */
@@ -80,7 +80,7 @@ export default function ManterVisitantesPage() {
       const visitante = await registrarVisitante({ nome: novo.nome.trim(), cpf: novo.cpf });
       setRegistrando(false);
       setSucesso(`Visitante ${visitante.nome} registrado.`);
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroRegistro(mensagem(e));
     } finally {
@@ -100,7 +100,7 @@ export default function ManterVisitantesPage() {
       await inativarVisitante(paraInativar.id);
       setSucesso(`Visitante ${paraInativar.nome} inativado. Nome e CPF foram anonimizados.`);
       setParaInativar(null);
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroInativacao(mensagem(e));
     } finally {
@@ -142,26 +142,26 @@ export default function ManterVisitantesPage() {
       )}
 
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Lista de visitantes">
-        {visitantes.map((v) => (
-          <li key={v.id}>
+        {visitantes.map((visitante) => (
+          <li key={visitante.id}>
             <Card className="h-full">
               <CardContent className="flex h-full flex-col gap-3 p-4 sm:p-5">
                 <div className="flex items-start gap-3">
                   <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground"><User size={18} /></div>
                   <div className="min-w-0">
-                    <strong className="block break-words text-base">{v.nome}</strong>
-                    <span className="text-sm text-muted-foreground">CPF {formatarCpf(v.cpf)}</span>
+                    <strong className="block break-words text-base">{visitante.nome}</strong>
+                    <span className="text-sm text-muted-foreground">CPF {formatarCpf(visitante.cpf)}</span>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Badge><CircleCheck />Ativo</Badge>
                 </div>
                 <div className="mt-auto flex flex-wrap justify-end gap-2 pt-1">
-                  <Button variant="outline" size="sm" onClick={() => setParaDetalhar(v)} aria-label={`Detalhes do visitante ${v.nome}`}>
+                  <Button variant="outline" size="sm" onClick={() => setParaDetalhar(visitante)} aria-label={`Detalhes do visitante ${visitante.nome}`}>
                     <Eye />Detalhes
                   </Button>
-                  <Button variant="outline" size="sm" className="text-destructive" onClick={() => abrirInativacao(v)}
-                    aria-label={`Inativar visitante ${v.nome}`}>
+                  <Button variant="outline" size="sm" className="text-destructive" onClick={() => abrirInativacao(visitante)}
+                    aria-label={`Inativar visitante ${visitante.nome}`}>
                     <Ban />Inativar
                   </Button>
                 </div>

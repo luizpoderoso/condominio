@@ -75,7 +75,7 @@ public class IniciarSessaoController {
         UUID idUsuario = jwtTokenProvider.validarPreAuthToken(requestDto.preAuthToken());
 
         Usuario usuario = usuarioRepository.findById(idUsuario)
-                .filter(u -> u.getStatus() == StatusUsuario.ATIVO)
+                .filter(encontrado -> encontrado.getStatus() == StatusUsuario.ATIVO)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciais inválidas"));
 
         // Recusa (403) se o papel escolhido não for do usuário
@@ -84,7 +84,7 @@ public class IniciarSessaoController {
         sessaoRepository.revogarSessoesAtivasDoUsuario(usuario.getId(), Instant.now());
 
         String refreshToken = UUID.randomUUID().toString();
-        sessaoRepository.save(new Sessao(usuario.getId(), refreshToken));
+        sessaoRepository.save(new Sessao(usuario.getId(), refreshToken, requestDto.papel()));
 
         return ResponseEntity.ok(new SessaoAutorizadaDTO(accessToken, refreshToken, requestDto.papel().toString()));
     }

@@ -31,7 +31,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/** feat: adicionar fluxo de inativação de comunicado */
+/** Fluxo de inativação de comunicado */
 @ExtendWith(MockitoExtension.class)
 class ManterComunicadosControllerInativacaoTest {
 

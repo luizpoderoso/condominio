@@ -22,7 +22,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * feat: adicionar fluxo de listagem de chamados
+ * Fluxo de listagem de chamados
  * Confere o que a Specification monta, sem banco: restrição por unidade e ordenação.
  */
 @SuppressWarnings({"unchecked", "rawtypes"})
@@ -33,14 +33,14 @@ class ChamadoSpecsTest {
 
     Root<Chamado> root;
     CriteriaQuery<?> query;
-    CriteriaBuilder cb;
+    CriteriaBuilder criteriaBuilder;
     Path<Object> caminhoIdUnidade;
 
     @BeforeEach
     void preparar() {
         root = mock(Root.class);
         query = mock(CriteriaQuery.class);
-        cb = mock(CriteriaBuilder.class, RETURNS_DEEP_STUBS);
+        criteriaBuilder = mock(CriteriaBuilder.class, RETURNS_DEEP_STUBS);
         Path<Object> caminhoUnidade = mock(Path.class);
         caminhoIdUnidade = mock(Path.class);
         when(root.get("unidade")).thenReturn(caminhoUnidade);
@@ -51,17 +51,17 @@ class ChamadoSpecsTest {
     void restringeAsUnidadesInformadas() {
         Set<UUID> unidades = Set.of(UUID.randomUUID(), UUID.randomUUID());
 
-        ChamadoSpecs.comFiltro(SEM_FILTRO, FORTALEZA, unidades).toPredicate(root, query, cb);
+        ChamadoSpecs.comFiltro(SEM_FILTRO, FORTALEZA, unidades).toPredicate(root, query, criteriaBuilder);
 
         verify(caminhoIdUnidade).in(unidades);
     }
 
     @Test
     void moradorSemUnidadeNaoRecebeNadaEEvitaInVazio() {
-        ChamadoSpecs.comFiltro(SEM_FILTRO, FORTALEZA, Set.of()).toPredicate(root, query, cb);
+        ChamadoSpecs.comFiltro(SEM_FILTRO, FORTALEZA, Set.of()).toPredicate(root, query, criteriaBuilder);
 
         // "IN ()" é SQL inválido: a Specification troca por uma condição sempre falsa
-        verify(cb).disjunction();
+        verify(criteriaBuilder).disjunction();
         verify(caminhoIdUnidade, never()).in(any(java.util.Collection.class));
     }
 
@@ -69,7 +69,7 @@ class ChamadoSpecsTest {
     void consultaDeListagemOrdenaPorPrioridadeDoStatusEDataDeAbertura() {
         when(query.getResultType()).thenReturn((Class) Chamado.class);
 
-        ChamadoSpecs.comFiltro(SEM_FILTRO, FORTALEZA, null).toPredicate(root, query, cb);
+        ChamadoSpecs.comFiltro(SEM_FILTRO, FORTALEZA, null).toPredicate(root, query, criteriaBuilder);
 
         verify(query).orderBy(any(Order.class), any(Order.class));
     }
@@ -78,7 +78,7 @@ class ChamadoSpecsTest {
     void consultaDeContagemDaPaginacaoNaoPodeTerOrderBy() {
         when(query.getResultType()).thenReturn((Class) Long.class);
 
-        ChamadoSpecs.comFiltro(SEM_FILTRO, FORTALEZA, null).toPredicate(root, query, cb);
+        ChamadoSpecs.comFiltro(SEM_FILTRO, FORTALEZA, null).toPredicate(root, query, criteriaBuilder);
 
         // O Spring reaproveita a Specification no COUNT, onde ORDER BY quebra a consulta
         verify(query, never()).orderBy(any(Order.class), any(Order.class));

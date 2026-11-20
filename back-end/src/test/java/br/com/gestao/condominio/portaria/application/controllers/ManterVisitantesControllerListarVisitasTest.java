@@ -34,7 +34,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
-/** feat: registrar visita - listagem das visitas de um visitante */
+/** Registrar visita: listagem das visitas de um visitante */
 @ExtendWith(MockitoExtension.class)
 class ManterVisitantesControllerListarVisitasTest {
 
@@ -67,8 +67,8 @@ class ManterVisitantesControllerListarVisitasTest {
         return visita;
     }
 
-    private static VisitaResponseDTO dto(Visita v) {
-        return VisitaResponseDTO.de(v);
+    private static VisitaResponseDTO dto(Visita visita) {
+        return VisitaResponseDTO.de(visita);
     }
 
     // ---------- ordenação e conversão ----------

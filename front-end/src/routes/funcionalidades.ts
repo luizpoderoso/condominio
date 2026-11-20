@@ -1,11 +1,11 @@
-import { CalendarDays, CalendarPlus, ClipboardList, House, Megaphone, Package, Trees, Users, UserCog, Receipt, Wallet, type LucideIcon } from 'lucide-react';
+import { CalendarDays, CalendarPlus, ClipboardList, House, Link2, Megaphone, Package, Trees, Users, UserCog, Receipt, Wallet, type LucideIcon } from 'lucide-react';
 import type { Perfil } from '@/services/identidade/tipos';
 
 /**
  * Registro das funcionalidades do sistema. Ele alimenta:
  * - o menu lateral (só aparecem as do perfil ativo);
  * - os cartões da página inicial;
- * - a checagem de permissão de cada rota (RF12), em App.tsx.
+ * - a checagem de permissão de cada rota, em App.tsx.
  *
  * Para adicionar uma tela nova: crie a página em pages/<modulo>/, registre-a aqui
  * e adicione a <Route> correspondente em App.tsx.
@@ -15,7 +15,7 @@ export interface Funcionalidade {
     titulo: string;
     descricao: string;
     icone: LucideIcon;
-    /** Perfis que podem acessar (Tabela 19 da documentação). */
+    /** Perfis que podem acessar. */
     perfis: Perfil[];
     /** Grupo do menu lateral, normalmente o módulo. */
     grupo: 'ESPAÇOS' | 'COMUNICAÇÃO' | 'PORTARIA' | 'FINANÇAS' | 'IDENTIDADE';
@@ -91,6 +91,14 @@ export const FUNCIONALIDADES = {
         titulo: 'Usuários',
         descricao: 'Consulte os usuários do sistema. O Administrador também inativa contas.',
         icone: UserCog,
+        perfis: ['PORTEIRO', 'SINDICO', 'ADMINISTRADOR'],
+        grupo: 'IDENTIDADE',
+    },
+    vinculos: {
+        caminho: '/vinculos',
+        titulo: 'Vínculos habitacionais',
+        descricao: 'Vincule os moradores às suas unidades habitacionais.',
+        icone: Link2,
         perfis: ['PORTEIRO', 'SINDICO', 'ADMINISTRADOR'],
         grupo: 'IDENTIDADE',
     },

@@ -20,7 +20,7 @@ export function RequerPerfilAtivo() {
   return <Outlet />;
 }
 
-/** RF12: mostra erro de permissão se o perfil ativo não pode acessar a tela. */
+/** Mostra erro de permissão se o perfil ativo não pode acessar a tela. */
 export function PermitidoPara({ perfis, children }: { perfis: Perfil[]; children: ReactNode }) {
   const { perfilAtivo } = useAuth();
   if (perfilAtivo && perfis.includes(perfilAtivo)) return <>{children}</>;

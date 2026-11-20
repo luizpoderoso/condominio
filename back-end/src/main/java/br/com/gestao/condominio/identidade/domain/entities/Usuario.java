@@ -1,8 +1,8 @@
 package br.com.gestao.condominio.identidade.domain.entities;
 
 import br.com.gestao.condominio.core.exception.ConflitoException;
+import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
-import br.com.gestao.condominio.espacos.domain.entities.VinculoHabitacional;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
@@ -39,7 +39,7 @@ public class Usuario {
         this.nomeCompleto = nomeCompleto;
         this.email = email;
         this.cpf = cpf;
-        setDataNascimento(dataNascimento); // Garantir RD02
+        setDataNascimento(dataNascimento); // Garante a idade mínima de 18 anos
         this.senha = senha;
     }
 
@@ -73,11 +73,11 @@ public class Usuario {
     @JoinColumn(name = "id_usuario", nullable = false)
     private final List<PapelUsuario> papeis = new ArrayList<>();
 
-    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "id_usuario", insertable = false, updatable = false)
     private final List<Sessao> sessoes = new ArrayList<>();
 
-    @OneToMany(mappedBy = "usuario")
+    @OneToMany(fetch = FetchType.LAZY, mappedBy = "usuario", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<VinculoHabitacional> vinculos = new ArrayList<>();
 
     public void setStatus(StatusUsuario statusNovo) {
@@ -123,7 +123,7 @@ public class Usuario {
     }
 
     public void setDataNascimento(LocalDate dataNascimento) {
-        // RD02: Limite de Capacidade Civil
+        // Limite de capacidade civil: pelo menos 18 anos
         if (dataNascimento == null || dataNascimento.plusYears(18).isAfter(LocalDate.now())) {
             throw new RegraDeNegocioException("O usuário deve ter pelo menos 18 anos.");
         }
@@ -134,7 +134,7 @@ public class Usuario {
         if (status == StatusUsuario.INATIVO)
             throw new RegraDeNegocioException("Não é possível gerenciar papéis de um usuário inativo.");
 
-        if (papeis.stream().anyMatch(p -> p.getPapel() == papel))
+        if (papeis.stream().anyMatch(papelUsuario -> papelUsuario.getPapel() == papel))
             throw new ConflitoException("O usuário já possui esse papel");
 
         PapelUsuario novoPapel = new PapelUsuario();
@@ -146,6 +146,32 @@ public class Usuario {
         if (status == StatusUsuario.INATIVO)
             throw new RegraDeNegocioException("Não é possível gerenciar papéis de um usuário inativo.");
 
-        papeis.removeIf(p -> p.getId().equals(idPapel));
+        papeis.removeIf(papelUsuario -> papelUsuario.getId().equals(idPapel));
+    }
+
+    public void adicionarVinculo(UUID idUnidade) {
+        if (status == StatusUsuario.INATIVO)
+            throw new RegraDeNegocioException("Não é possível gerenciar vínculos habitacionais de um usuário inativo.");
+
+        if (papeis.stream().noneMatch(papelUsuario -> papelUsuario.getPapel() == Papel.MORADOR))
+            throw new RegraDeNegocioException("O usuário precisa ser morador para ser vinculado a uma unidade habitacional.");
+
+        if (vinculos.stream().anyMatch(vinculo -> vinculo.getIdUnidade().equals(idUnidade)))
+            throw new ConflitoException("O usuário já está vinculado a essa unidade habitacional.");
+
+        VinculoHabitacional vinculo = new VinculoHabitacional();
+        vinculo.setIdUsuario(id);
+        vinculo.setIdUnidade(idUnidade);
+        vinculos.add(vinculo);
+    }
+
+    public void removerVinculo(UUID idVinculo) {
+        if (status == StatusUsuario.INATIVO)
+            throw new RegraDeNegocioException("Não é possível gerenciar vínculos habitacionais de um usuário inativo.");
+
+        if (vinculos.stream().noneMatch(vinculo -> vinculo.getId().equals(idVinculo)))
+            throw new RecursoNaoEncontradoException("O vínculo não foi encontrado.");
+
+        vinculos.removeIf(vinculo -> vinculo.getId().equals(idVinculo));
     }
 }

@@ -58,6 +58,11 @@ public class ManterUsuariosController {
                 requestDTO.dataNascimento(),
                 encoder.encode(requestDTO.senha()));
 
+        // Porteiros só criam moradores
+        if (usuarioContext.obterUsuarioLogado().papel() == Papel.PORTEIRO) {
+            usuario.adicionarPapel(Papel.MORADOR);
+        }
+
         usuarioRepository.save(usuario);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(UsuarioDTO.de(usuario));
@@ -67,10 +72,12 @@ public class ManterUsuariosController {
     @Transactional(readOnly = true)
     @PreAuthorize("hasAnyRole('PORTEIRO','SINDICO','ADMINISTRADOR')")
     public List<UsuarioDTO> listarUsuarios(@RequestParam(required = false) String busca,
-                                           @RequestParam(required = false) StatusUsuario status) {
+                                           @RequestParam(required = false) StatusUsuario status,
+                                           @RequestParam(required = false) Papel papel) {
         List<Specification<Usuario>> filtros = new ArrayList<>();
         if (busca != null && !busca.isBlank()) filtros.add(UsuarioSpecifications.nomeCompletoContem(busca));
         if (status != null) filtros.add(UsuarioSpecifications.comStatus(status));
+        if (papel != null) filtros.add(UsuarioSpecifications.comPapel(papel));
 
         if (usuarioContext.obterUsuarioLogado().papel() == Papel.PORTEIRO) {
             // Porteiros só podem listar moradores
@@ -98,7 +105,7 @@ public class ManterUsuariosController {
             throw new RecursoNaoEncontradoException("Usuário não encontrado");
         }
 
-        return UsuarioDTO.de(usuario, usuario.getPapeis());
+        return UsuarioDTO.de(usuario, usuario.getPapeis(), usuario.getVinculos());
     }
 
     @DeleteMapping("/{id}")
@@ -107,7 +114,7 @@ public class ManterUsuariosController {
     public void inativarUsuario(@PathVariable UUID id) {
         Usuario usuario = encontrar(id);
 
-        if (usuarioContext.obterUsuarioLogado().id().equals(usuario.getId())) // já lida com o RF10
+        if (usuarioContext.obterUsuarioLogado().id().equals(usuario.getId()))
             throw new RegraDeNegocioException("O usuário não pode inativar a própria conta por essa rota.");
 
         // Redundante com Usuario.setStatus, mas evita consultar finanças e revogar sessões à toa

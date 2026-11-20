@@ -44,7 +44,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-/** feat: manter encomendas - listagem de encomendas */
+/** Manter encomendas: listagem de encomendas */
 @ExtendWith(MockitoExtension.class)
 @SuppressWarnings({"unchecked", "rawtypes"})
 class ManterEncomendasControllerListagemTest {
@@ -78,9 +78,9 @@ class ManterEncomendasControllerListagemTest {
         controller = new ManterEncomendasController(encomendaRepositoy, espacosIntegrationService,
                 identidadeIntegrationService, usuarioContext, RELOGIO);
         filtrosAplicados = new ArrayList<>();
-        filtroDeData = (root, query, cb) -> { filtrosAplicados.add("data"); return null; };
-        filtroDeStatus = (root, query, cb) -> { filtrosAplicados.add("status"); return null; };
-        filtroDeUnidades = (root, query, cb) -> { filtrosAplicados.add("unidades"); return null; };
+        filtroDeData = (root, query, criteriaBuilder) -> { filtrosAplicados.add("data"); return null; };
+        filtroDeStatus = (root, query, criteriaBuilder) -> { filtrosAplicados.add("status"); return null; };
+        filtroDeUnidades = (root, query, criteriaBuilder) -> { filtrosAplicados.add("unidades"); return null; };
     }
 
     /** Sem filtro de status. */
@@ -149,7 +149,7 @@ class ManterEncomendasControllerListagemTest {
 
     @Test
     void repassaOPeriodoEOInstanteAtualParaOFiltroDeData() {
-        // o stub estático em listarComo exige exatamente (DE, ATE, AGORA): sem isso o filtro não seria aplicado
+        // a simulação estática de listarComo exige exatamente (DE, ATE, AGORA): sem isso o filtro não seria aplicado
         listarComo(Papel.PORTEIRO, DE, ATE, PageRequest.of(0, 10));
 
         aplicarSpecificationEnviada();
@@ -169,7 +169,7 @@ class ManterEncomendasControllerListagemTest {
     @ParameterizedTest
     @EnumSource(StatusEncomenda.class)
     void repassaOStatusInformadoParaOFiltroDeStatus(StatusEncomenda status) {
-        // o stub estático em listarComo exige exatamente comStatus(status): sem isso o filtro não seria aplicado
+        // a simulação estática de listarComo exige exatamente comStatus(status): sem isso o filtro não seria aplicado
         listarComo(Papel.PORTEIRO, null, null, status, PageRequest.of(0, 10));
 
         aplicarSpecificationEnviada();

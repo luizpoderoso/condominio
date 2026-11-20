@@ -29,7 +29,13 @@ let fetchMock: ReturnType<typeof simularApi>;
 /** Executa a interação e espera as respostas assíncronas da API. */
 const agir = (interacao: () => void) => act(async () => interacao());
 
-/** Chamadas feitas à API para um método e caminho (sem query string). */
+/** Digita na busca de unidade e escolhe a sugestão. */
+async function escolherUnidade(campo: HTMLElement, busca: string, rotulo: string) {
+    await agir(() => fireEvent.change(campo, { target: { value: busca } }));
+    await agir(() => fireEvent.click(screen.getByRole('option', { name: rotulo })));
+}
+
+/** Chamadas feitas à API para um método e caminho (sem os parâmetros da URL). */
 const chamadas = (metodo: string, caminho: string) =>
     fetchMock.mock.calls.filter(([url, init]) => (init?.method ?? 'GET') === metodo && String(url).split('?')[0] === caminho);
 
@@ -145,7 +151,7 @@ describe('Visitantes — adicionar visita', () => {
         expect(String(chamadas('GET', '/api/espacos/unidades')[0][0])).toContain('status=ATIVO');
         const registrar = within(dialogo).getByRole('button', { name: 'Registrar visita' }) as HTMLButtonElement;
         expect(registrar.disabled).toBe(true);
-        await agir(() => fireEvent.change(within(dialogo).getByLabelText('Unidade visitada'), { target: { value: 'u1' } }));
+        await escolherUnidade(within(dialogo).getByLabelText('Unidade visitada'), '101 a', '101 – Bloco A');
         expect(registrar.disabled).toBe(false);
     });
 
@@ -154,7 +160,7 @@ describe('Visitantes — adicionar visita', () => {
         renderizarApp('/visitantes');
         const dialogo = await abrirFormulario();
         const antes = chamadas('GET', '/api/visitantes/v1/visitas').length;
-        await agir(() => fireEvent.change(within(dialogo).getByLabelText('Unidade visitada'), { target: { value: 'u1' } }));
+        await escolherUnidade(within(dialogo).getByLabelText('Unidade visitada'), '101 a', '101 – Bloco A');
         await agir(() => fireEvent.click(within(dialogo).getByRole('button', { name: 'Registrar visita' })));
 
         expect(await within(dialogo).findByText('Visita registrada na unidade 101 – Bloco A.')).toBeTruthy();
@@ -170,7 +176,7 @@ describe('Visitantes — adicionar visita', () => {
         iniciarSessaoDeTeste('PORTEIRO');
         renderizarApp('/visitantes');
         const dialogo = await abrirFormulario();
-        await agir(() => fireEvent.change(within(dialogo).getByLabelText('Unidade visitada'), { target: { value: 'u1' } }));
+        await escolherUnidade(within(dialogo).getByLabelText('Unidade visitada'), '101 a', '101 – Bloco A');
         await agir(() => fireEvent.click(within(dialogo).getByRole('button', { name: 'Registrar visita' })));
 
         expect((await within(dialogo).findByRole('alert')).textContent)

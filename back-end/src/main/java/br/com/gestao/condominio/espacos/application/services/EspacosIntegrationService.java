@@ -38,6 +38,12 @@ public class EspacosIntegrationService implements IEspacosIntegrationService {
         return unidadeRepository.existsByIdAndVinculos_Usuario_Id(idUnidade, idRequisitante);
     }
       
+    @Override
+    @Transactional
+    public void marcarUnidadeComoAdimplente(UUID idUnidade) {
+        buscarUnidadePorId(idUnidade).marcarComoAdimplente();
+    }
+
     @Transactional(readOnly = true)
     @Override
     public UnidadeHabitacional buscarUnidadePorId(UUID idUnidade) {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { CalendarDays, CircleCheck, Clock, Filter, Plus, TriangleAlert } from "lucide-react";
+import { CalendarDays, CircleCheck, Clock, ExternalLink, Filter, Plus, TriangleAlert } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -11,15 +11,16 @@ import { Label } from "@/components/ui/label";
 import { Paginacao } from "@/components/ui/paginacao";
 import { dataDeHoje, formatarDataNumerica, formatarMes, MES_VALIDO, mesAtual, somarDias } from "@/lib/datas";
 import { formatarMoeda } from "@/lib/moeda";
-import { mensagemDeErro as mensagem } from "@/services/api";
+import { ErroServico, mensagemDeErro as mensagem } from "@/services/api";
 import type { Pagina } from "@/services/comunicacao/tipos";
 import { listarMinhasUnidades } from "@/services/espacos/reservasService";
 import type { Unidade } from "@/services/espacos/tipos";
-import { consultarValorBase, emitirCobrancas, listarCobrancas } from "@/services/financas/cobrancasService";
-import type { Cobranca, StatusCobranca, StatusInadimplencia, ValorBaseCobranca } from "@/services/financas/tipos";
+import { consultarValorBase, darBaixaCobranca, emitirCobrancas, listarCobrancas, pagarCobranca } from "@/services/financas/cobrancasService";
+import type { Cobranca, PagamentoCobranca, StatusCobranca, StatusInadimplencia, ValorBaseCobranca } from "@/services/financas/tipos";
 
 const TAMANHO_PAGINA = 10;
 const PRAZO_PADRAO_EM_DIAS = 10;
+const INTERVALO_CONSULTA_PAGAMENTO_MS = 5000;
 
 type PreviaValorBase =
   | { estado: "carregando" }
@@ -34,8 +35,10 @@ function StatusBadge({ cobranca }: { cobranca: Cobranca }) {
     : <Badge variant="muted"><Clock />Pendente</Badge>;
 }
 
+type PagamentoAberto = { cobranca: Cobranca; pagamento: PagamentoCobranca };
+
 /**
- * UC08/UC09 — Manter Cobranças (RF40 a RF45).
+ * Manter Cobranças e Pagar Cobrança pelo Gateway.
  * Morador vê as cobranças das suas unidades; Síndico e Administrador veem todas; só o Administrador emite.
  * O valor de cada cobrança é calculado pelo sistema (despesas ativas do mês ÷ unidades ativas e ocupadas).
  */
@@ -57,6 +60,15 @@ export default function ManterCobrancasPage() {
   const [previa, setPrevia] = useState<PreviaValorBase | null>(null);
   const [erroEmissao, setErroEmissao] = useState("");
   const [enviando, setEnviando] = useState(false);
+
+  const [pagando, setPagando] = useState<PagamentoAberto | null>(null);
+  const [iniciando, setIniciando] = useState<string | null>(null);
+  const [erroPagamento, setErroPagamento] = useState("");
+
+  const [baixando, setBaixando] = useState<Cobranca | null>(null);
+  const [dataBaixa, setDataBaixa] = useState("");
+  const [erroBaixa, setErroBaixa] = useState("");
+  const [enviandoBaixa, setEnviandoBaixa] = useState(false);
 
   const mesDoFiltroValido = filtros.mes === "" || MES_VALIDO.test(filtros.mes);
 
@@ -86,6 +98,23 @@ export default function ManterCobrancasPage() {
 
   useEffect(() => { carregar(); }, [carregar, recarga]);
 
+  // Com o pagamento aberto, reconsulta a listagem até o gateway confirmar
+  useEffect(() => {
+    if (!pagando) return;
+    const intervalo = setInterval(() => setRecarga((contador) => contador + 1), INTERVALO_CONSULTA_PAGAMENTO_MS);
+    return () => clearInterval(intervalo);
+  }, [pagando]);
+
+  // Confirmado pelo gateway: a listagem traz a cobrança como paga e o pagamento se encerra
+  useEffect(() => {
+    if (!pagando || !pagina) return;
+    const atual = pagina.content.find((candidata) => candidata.idCobranca === pagando.cobranca.idCobranca);
+    if (atual?.status === "PAGA") {
+      setPagando(null);
+      setSucesso(`Pagamento de ${formatarMoeda(atual.valorBase)} (${formatarMes(atual.mesReferencia)}) confirmado.`);
+    }
+  }, [pagina, pagando]);
+
   // Prévia da cota: refeita a cada mês escolhido no formulário de emissão
   useEffect(() => {
     if (!emitindo) return;
@@ -101,6 +130,53 @@ export default function ManterCobrancasPage() {
   function alterarFiltro(alteracao: Partial<typeof filtros>) {
     setFiltros({ ...filtros, ...alteracao });
     setNumeroPagina(0);
+  }
+
+  async function pagar(cobranca: Cobranca) {
+    setErroPagamento("");
+    setSucesso("");
+    setIniciando(cobranca.idCobranca);
+    try {
+      setPagando({ cobranca, pagamento: await pagarCobranca(cobranca.idCobranca) });
+    } catch (e) {
+      setErroPagamento(mensagem(e));
+      // Já paga ou fora do alcance do morador: a listagem está desatualizada
+      if (e instanceof ErroServico && (e.status === 409 || e.status === 404)) setRecarga((contador) => contador + 1);
+    } finally {
+      setIniciando(null);
+    }
+  }
+
+  // A baixa vale de hoje para trás, mas nunca antes do mês a que a cobrança se refere
+  const hoje = dataDeHoje();
+  const primeiroDiaDoMes = baixando ? `${baixando.mesReferencia}-01` : "";
+  const podeConfirmarBaixa = baixando !== null && !enviandoBaixa
+    && /^\d{4}-\d{2}-\d{2}$/.test(dataBaixa) && dataBaixa >= primeiroDiaDoMes && dataBaixa <= hoje;
+
+  function abrirBaixa(cobranca: Cobranca) {
+    setSucesso("");
+    setErroBaixa("");
+    setDataBaixa(dataDeHoje());
+    setBaixando(cobranca);
+  }
+
+  async function darBaixa(evento: FormEvent) {
+    evento.preventDefault();
+    if (!baixando || !podeConfirmarBaixa) return;
+    setErroBaixa("");
+    setEnviandoBaixa(true);
+    try {
+      await darBaixaCobranca(baixando.idCobranca, dataBaixa);
+      setSucesso(`Baixa registrada: ${formatarMoeda(baixando.valorBase)} (${formatarMes(baixando.mesReferencia)}) · Unidade ${baixando.unidadeNome}.`);
+      setBaixando(null);
+      setRecarga((n) => n + 1);
+    } catch (e) {
+      setErroBaixa(mensagem(e));
+      // Já paga por outro meio (por exemplo, pelo gateway) ou removida: a listagem está desatualizada
+      if (e instanceof ErroServico && (e.status === 409 || e.status === 404)) setRecarga((n) => n + 1);
+    } finally {
+      setEnviandoBaixa(false);
+    }
   }
 
   function abrirEmissao() {
@@ -120,7 +196,7 @@ export default function ManterCobrancasPage() {
       setEmitindo(false);
       setFiltros({ mes: "", status: "", situacao: "", unidade: "" }); // para as novas cobranças não ficarem escondidas
       setNumeroPagina(0);
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroEmissao(mensagem(e));
     } finally {
@@ -164,7 +240,7 @@ export default function ManterCobrancasPage() {
             <Label htmlFor="filtro-unidade" className="text-xs text-muted-foreground">Unidade</Label>
             <NativeSelect id="filtro-unidade" className="w-48" value={filtros.unidade} onChange={(e) => alterarFiltro({ unidade: e.target.value })}>
               <option value="">Todas as minhas</option>
-              {unidades.map((u) => <option key={u.id} value={u.id}>{u.nome}{u.bloco ? ` · Bloco ${u.bloco}` : ""}</option>)}
+              {unidades.map((unidade) => <option key={unidade.id} value={unidade.id}>{unidade.nome}{unidade.bloco ? ` · Bloco ${unidade.bloco}` : ""}</option>)}
             </NativeSelect>
           </div>
         )}
@@ -181,6 +257,7 @@ export default function ManterCobrancasPage() {
       </div>
 
       {sucesso && <Alert><CircleCheck className="size-4" /><AlertDescription>{sucesso}</AlertDescription></Alert>}
+      {erroPagamento && <Alert variant="destructive"><TriangleAlert className="size-4" /><AlertDescription>{erroPagamento}</AlertDescription></Alert>}
       {erroLista && <Alert variant="destructive"><TriangleAlert className="size-4" /><AlertDescription>{erroLista}</AlertDescription></Alert>}
 
       {pagina && cobrancas.length === 0 && (
@@ -188,22 +265,34 @@ export default function ManterCobrancasPage() {
       )}
 
       <ul className="grid gap-3" aria-label="Lista de cobranças">
-        {cobrancas.map((c) => (
-          <li key={c.idCobranca}>
+        {cobrancas.map((cobranca) => (
+          <li key={cobranca.idCobranca}>
             <Card>
               <CardContent className="space-y-3 p-4 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <strong className="text-lg">{formatarMoeda(c.valorBase)}</strong>
-                    <p className="text-sm text-muted-foreground">Unidade {c.unidadeNome}{c.unidadeBloco ? ` · Bloco ${c.unidadeBloco}` : ""}</p>
+                    <strong className="text-lg">{formatarMoeda(cobranca.valorBase)}</strong>
+                    <p className="text-sm text-muted-foreground">Unidade {cobranca.unidadeNome}{cobranca.unidadeBloco ? ` · Bloco ${cobranca.unidadeBloco}` : ""}</p>
                   </div>
-                  <StatusBadge cobranca={c} />
+                  <StatusBadge cobranca={cobranca} />
                 </div>
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
-                  <span className="flex items-center gap-1.5 capitalize"><CalendarDays size={14} />{formatarMes(c.mesReferencia)}</span>
-                  <span>Vencimento: {formatarDataNumerica(c.dataVencimento)}</span>
-                  {c.dataPagamento && <span>Paga em {formatarDataNumerica(c.dataPagamento)}</span>}
+                  <span className="flex items-center gap-1.5 capitalize"><CalendarDays size={14} />{formatarMes(cobranca.mesReferencia)}</span>
+                  <span>Vencimento: {formatarDataNumerica(cobranca.dataVencimento)}</span>
+                  {cobranca.dataPagamento && <span>Paga em {formatarDataNumerica(cobranca.dataPagamento)}</span>}
                 </div>
+                {ehAdministrador && cobranca.status === "PENDENTE" && (
+                  <div className="flex justify-end">
+                    <Button size="sm" variant="outline" onClick={() => abrirBaixa(cobranca)}>Dar baixa</Button>
+                  </div>
+                )}
+                {ehMorador && cobranca.status === "PENDENTE" && (
+                  <div className="flex justify-end">
+                    <Button size="sm" disabled={iniciando !== null} onClick={() => pagar(cobranca)}>
+                      {iniciando === cobranca.idCobranca ? "Abrindo…" : "Pagar"}
+                    </Button>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </li>
@@ -211,6 +300,61 @@ export default function ManterCobrancasPage() {
       </ul>
 
       {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
+
+      <Dialog open={pagando !== null} onOpenChange={(aberto) => { if (!aberto) setPagando(null); }}>
+        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+          <DialogTitle>Pagar cobrança</DialogTitle>
+          {pagando && (
+            <div className="space-y-4">
+              <DialogDescription>
+                {formatarMoeda(pagando.pagamento.valor)} · {formatarMes(pagando.cobranca.mesReferencia)} · Unidade {pagando.cobranca.unidadeNome}
+              </DialogDescription>
+
+              <Button asChild>
+                <a href={pagando.pagamento.linkPagamento} target="_blank" rel="noopener noreferrer"><ExternalLink />Ir para o pagamento</a>
+              </Button>
+
+              {pagando.pagamento.expiraEm && (
+                <p className="text-sm text-muted-foreground">
+                  Válido até {new Date(pagando.pagamento.expiraEm).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}. Passado o prazo, abra o pagamento de novo para receber um novo link.
+                </p>
+              )}
+
+              <p className="rounded-lg bg-muted p-3 text-sm">
+                A cobrança só passa a Paga quando o banco confirmar o pagamento. Esta tela se atualiza sozinha.
+              </p>
+
+              <DialogFooter className="gap-2">
+                <Button type="button" variant="outline" onClick={() => setRecarga((contador) => contador + 1)}>Atualizar situação</Button>
+                <Button type="button" onClick={() => setPagando(null)}>Fechar</Button>
+              </DialogFooter>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={baixando !== null} onOpenChange={(aberto) => { if (!aberto) setBaixando(null); }}>
+        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+          <DialogTitle>Dar baixa na cobrança</DialogTitle>
+          {baixando && (
+            <form onSubmit={darBaixa} className="space-y-4">
+              <DialogDescription>
+                {formatarMoeda(baixando.valorBase)} · {formatarMes(baixando.mesReferencia)} · Unidade {baixando.unidadeNome}. Use quando o pagamento foi recebido fora do sistema.
+              </DialogDescription>
+              <div className="space-y-2">
+                <Label htmlFor="data-baixa">Data do pagamento</Label>
+                <Input id="data-baixa" type="date" min={primeiroDiaDoMes} max={hoje} value={dataBaixa} onChange={(e) => setDataBaixa(e.target.value)} />
+                <p className="text-xs text-muted-foreground">De {formatarDataNumerica(primeiroDiaDoMes)} até hoje.</p>
+              </div>
+              {erroBaixa && <p role="alert" className="text-sm text-destructive">{erroBaixa}</p>}
+              <DialogFooter className="gap-2">
+                <Button type="button" variant="outline" onClick={() => setBaixando(null)}>Cancelar</Button>
+                <Button type="submit" disabled={!podeConfirmarBaixa}>{enviandoBaixa ? "Registrando…" : "Confirmar baixa"}</Button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={emitindo} onOpenChange={(aberto) => { if (!aberto) setEmitindo(false); }}>
         <DialogContent className="w-[calc(100%-2rem)] rounded-lg">

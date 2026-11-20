@@ -31,7 +31,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
-/** feat: manter usuários - inativação de usuário pelo administrador (DELETE /usuarios/{id}) */
+/** Manter usuários: inativação de usuário pelo administrador (DELETE /usuarios/{id}) */
 @ExtendWith(MockitoExtension.class)
 class ManterUsuariosControllerInativacaoTest {
 

@@ -30,7 +30,7 @@ async function abrirTela(perfil: 'MORADOR' | 'SINDICO' | 'ADMINISTRADOR') {
 
 const urlsChamadas = () => fetchMock.mock.calls.map(([url]) => String(url));
 const ultimaConsultaDaLista = () => {
-    const url = urlsChamadas().filter((u) => u.startsWith('/api/cobrancas?')).pop()!;
+    const url = urlsChamadas().filter((url) => url.startsWith('/api/cobrancas?')).pop()!;
     return new URLSearchParams(url.split('?')[1]);
 };
 
@@ -112,7 +112,7 @@ describe('Cobranças — morador', () => {
 
         await agir(() => fireEvent.change(screen.getByLabelText('Mês'), { target: { value: '11111-04' } }));
 
-        expect(urlsChamadas().slice(antes).some((u) => u.includes('mesReferencia=11111'))).toBe(false);
+        expect(urlsChamadas().slice(antes).some((url) => url.includes('mesReferencia=11111'))).toBe(false);
     });
 
     it('mostra a mensagem da API quando a listagem falha', async () => {
@@ -121,6 +121,94 @@ describe('Cobranças — morador', () => {
         renderizarApp('/cobrancas');
 
         expect(await screen.findByText('Unidade habitacional não encontrada')).toBeTruthy();
+    });
+});
+
+describe('Cobranças — pagamento pelo morador (UC09)', () => {
+    const pagamento = {
+        idCobranca: 'c1', idTransacao: 'ORD1', valor: 333.33,
+        linkPagamento: 'https://www.mercadopago.com.br/checkout/v1/redirect?order_id=ORD1', expiraEm: '2026-11-11T14:00:00-03:00',
+    };
+
+    beforeEach(() => {
+        rotas['POST /api/cobrancas/c1/pagamento'] = { status: 200, corpo: pagamento };
+    });
+
+    const abrirPagamento = async () => {
+        const lista = await abrirTela('MORADOR');
+        const primeira = within(lista).getAllByRole('listitem')[0];
+        await agir(() => fireEvent.click(within(primeira).getByRole('button', { name: 'Pagar' })));
+        return screen.findByRole('dialog');
+    };
+
+    it('oferece "Pagar" só nas cobranças pendentes, e só ao morador', async () => {
+        const lista = await abrirTela('MORADOR');
+
+        expect(within(lista).getAllByRole('button', { name: 'Pagar' })).toHaveLength(2); // c1 e c3; c2 já está paga
+    });
+
+    it('não oferece "Pagar" ao síndico', async () => {
+        const lista = await abrirTela('SINDICO');
+
+        expect(within(lista).queryByRole('button', { name: 'Pagar' })).toBeNull();
+    });
+
+    it('abre o pagamento no gateway e oferece o link da página de pagamento', async () => {
+        const dialogo = await abrirPagamento();
+
+        const link = within(dialogo).getByRole('link', { name: /Ir para o pagamento/ }) as HTMLAnchorElement;
+        expect(link.href).toBe('https://www.mercadopago.com.br/checkout/v1/redirect?order_id=ORD1');
+        expect(link.target).toBe('_blank');
+        expect(within(dialogo).getByText(/Válido até/)).toBeTruthy();
+        expect(within(dialogo).getByText(/só passa a Paga quando o banco confirmar/)).toBeTruthy();
+        expect(fetchMock.mock.calls.some(([url, init]) => url === '/api/cobrancas/c1/pagamento' && init?.method === 'POST')).toBe(true);
+    });
+
+    it('fecha o pagamento e avisa quando o gateway confirma e a listagem passa a trazer a cobrança como paga', async () => {
+        await abrirPagamento();
+        rotas['GET /api/cobrancas'] = {
+            status: 200,
+            corpo: pagina([cobranca('c1', '101', 333.33, '2026-11-25', 'PAGA', '2026-11', '2026-11-11')]),
+        };
+
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Atualizar situação' })));
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(await screen.findByText(/Pagamento de .*333,33.* confirmado/)).toBeTruthy();
+    });
+
+    it('mantém o pagamento aberto enquanto o gateway não confirma', async () => {
+        await abrirPagamento();
+
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Atualizar situação' })));
+
+        expect(screen.getByRole('dialog')).toBeTruthy();
+    });
+
+    it('mostra a orientação de tentar mais tarde quando o gateway está indisponível', async () => {
+        rotas['POST /api/cobrancas/c1/pagamento'] = {
+            status: 503,
+            corpo: { detail: 'O serviço de pagamentos está indisponível no momento. Tente novamente mais tarde.' },
+        };
+        const lista = await abrirTela('MORADOR');
+        const primeira = within(lista).getAllByRole('listitem')[0];
+
+        await agir(() => fireEvent.click(within(primeira).getByRole('button', { name: 'Pagar' })));
+
+        expect(await screen.findByText(/Tente novamente mais tarde/)).toBeTruthy();
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('avisa e atualiza a listagem quando a cobrança já está paga', async () => {
+        rotas['POST /api/cobrancas/c1/pagamento'] = { status: 409, corpo: { detail: 'Esta cobrança já está paga.' } };
+        const lista = await abrirTela('MORADOR');
+        const consultasAntes = urlsChamadas().filter((url) => url.startsWith('/api/cobrancas?')).length;
+        const primeira = within(lista).getAllByRole('listitem')[0];
+
+        await agir(() => fireEvent.click(within(primeira).getByRole('button', { name: 'Pagar' })));
+
+        expect(await screen.findByText('Esta cobrança já está paga.')).toBeTruthy();
+        expect(urlsChamadas().filter((url) => url.startsWith('/api/cobrancas?')).length).toBeGreaterThan(consultasAntes);
     });
 });
 
@@ -150,7 +238,7 @@ describe('Cobranças — administrador', () => {
         expect(within(calculo).getByText(/R\$\s*1\.000,00/)).toBeTruthy();
         expect(within(calculo).getByText('3')).toBeTruthy();
         expect(within(calculo).getByText(/R\$\s*333,33/)).toBeTruthy();
-        expect(urlsChamadas().some((u) => u === '/api/cobrancas/valor-base?mesReferencia=2026-11')).toBe(true);
+        expect(urlsChamadas().some((url) => url === '/api/cobrancas/valor-base?mesReferencia=2026-11')).toBe(true);
     });
 
     it('emite as cobranças com o mês e o vencimento escolhidos e avisa quantas foram emitidas', async () => {
@@ -190,7 +278,101 @@ describe('Cobranças — administrador', () => {
 
         await agir(() => fireEvent.click(within(dialogo).getByRole('button', { name: 'Emitir cobranças' })));
 
-        expect((await within(dialogo).findAllByRole('alert')).some((a) => /Já existe uma cobrança/.test(a.textContent ?? ''))).toBe(true);
+        expect((await within(dialogo).findAllByRole('alert')).some((alerta) => /Já existe uma cobrança/.test(alerta.textContent ?? ''))).toBe(true);
+    });
+});
+
+describe('Cobranças — baixa manual pelo administrador (RF42)', () => {
+    beforeEach(() => {
+        rotas['POST /api/cobrancas/c1/pagamento-manual'] = {
+            status: 200,
+            corpo: cobranca('c1', '101', 333.33, '2026-11-25', 'PAGA', '2026-11', '2026-11-11'),
+        };
+    });
+
+    async function abrirBaixa() {
+        const lista = await abrirTela('ADMINISTRADOR');
+        const primeira = within(lista).getAllByRole('listitem')[0];
+        await agir(() => fireEvent.click(within(primeira).getByRole('button', { name: 'Dar baixa' })));
+        return screen.findByRole('dialog');
+    }
+
+    const postsDaBaixa = () => fetchMock.mock.calls.filter(([url, init]) => url === '/api/cobrancas/c1/pagamento-manual' && init?.method === 'POST');
+
+    it('oferece "Dar baixa" só nas pendentes e só ao administrador', async () => {
+        const lista = await abrirTela('ADMINISTRADOR');
+
+        expect(within(lista).getAllByRole('button', { name: 'Dar baixa' })).toHaveLength(2); // c1 e c3; c2 já está paga
+    });
+
+    it.each(['MORADOR', 'SINDICO'] as const)('não oferece "Dar baixa" ao perfil %s', async (perfil) => {
+        const lista = await abrirTela(perfil);
+
+        expect(within(lista).queryByRole('button', { name: 'Dar baixa' })).toBeNull();
+    });
+
+    it('registra a baixa com a data de hoje por padrão, avisa e recarrega a listagem', async () => {
+        const dialogo = await abrirBaixa();
+        const consultasAntes = urlsChamadas().filter((u) => u.startsWith('/api/cobrancas?')).length;
+
+        expect((within(dialogo).getByLabelText('Data do pagamento') as HTMLInputElement).value).toBe('2026-11-11');
+        await agir(() => fireEvent.click(within(dialogo).getByRole('button', { name: 'Confirmar baixa' })));
+
+        expect(await screen.findByText(/Baixa registrada: .*333,33.* · Unidade 101\./)).toBeTruthy();
+        expect(JSON.parse(String(postsDaBaixa()[0][1]!.body))).toEqual({ dataPagamento: '2026-11-11' });
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(urlsChamadas().filter((u) => u.startsWith('/api/cobrancas?')).length).toBeGreaterThan(consultasAntes);
+    });
+
+    it('envia a data escolhida', async () => {
+        const dialogo = await abrirBaixa();
+
+        await agir(() => fireEvent.change(within(dialogo).getByLabelText('Data do pagamento'), { target: { value: '2026-11-05' } }));
+        await agir(() => fireEvent.click(within(dialogo).getByRole('button', { name: 'Confirmar baixa' })));
+
+        expect(JSON.parse(String(postsDaBaixa()[0][1]!.body))).toEqual({ dataPagamento: '2026-11-05' });
+    });
+
+    it.each([
+        ['futura', '2026-11-12'],
+        ['anterior ao mês de referência', '2026-10-31'],
+        ['em branco', ''],
+    ])('bloqueia a confirmação com data %s', async (_descricao, data) => {
+        const dialogo = await abrirBaixa();
+
+        await agir(() => fireEvent.change(within(dialogo).getByLabelText('Data do pagamento'), { target: { value: data } }));
+
+        expect((within(dialogo).getByRole('button', { name: 'Confirmar baixa' }) as HTMLButtonElement).disabled).toBe(true);
+        expect(postsDaBaixa()).toHaveLength(0);
+    });
+
+    it('aceita o primeiro dia do mês de referência e o dia de hoje', async () => {
+        const dialogo = await abrirBaixa();
+
+        for (const data of ['2026-11-01', '2026-11-11']) {
+            await agir(() => fireEvent.change(within(dialogo).getByLabelText('Data do pagamento'), { target: { value: data } }));
+            expect((within(dialogo).getByRole('button', { name: 'Confirmar baixa' }) as HTMLButtonElement).disabled).toBe(false);
+        }
+    });
+
+    it('avisa e atualiza a listagem quando a cobrança já foi paga por outro meio', async () => {
+        rotas['POST /api/cobrancas/c1/pagamento-manual'] = { status: 409, corpo: { detail: 'Esta cobrança já está paga' } };
+        const dialogo = await abrirBaixa();
+        const consultasAntes = urlsChamadas().filter((u) => u.startsWith('/api/cobrancas?')).length;
+
+        await agir(() => fireEvent.click(within(dialogo).getByRole('button', { name: 'Confirmar baixa' })));
+
+        expect((await within(dialogo).findByRole('alert')).textContent).toBe('Esta cobrança já está paga');
+        expect(urlsChamadas().filter((u) => u.startsWith('/api/cobrancas?')).length).toBeGreaterThan(consultasAntes);
+    });
+
+    it('mostra a mensagem da API quando a data é recusada', async () => {
+        rotas['POST /api/cobrancas/c1/pagamento-manual'] = { status: 422, corpo: { detail: 'A data de pagamento não pode ser futura' } };
+        const dialogo = await abrirBaixa();
+
+        await agir(() => fireEvent.click(within(dialogo).getByRole('button', { name: 'Confirmar baixa' })));
+
+        expect((await within(dialogo).findByRole('alert')).textContent).toBe('A data de pagamento não pode ser futura');
     });
 });
 

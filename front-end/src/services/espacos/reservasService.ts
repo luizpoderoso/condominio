@@ -9,7 +9,7 @@ import type {
     Unidade,
 } from './tipos';
 
-// ---------- UC04: Solicitar Reserva ----------
+// ---------- Solicitar Reserva ----------
 
 /** GET /espacos */
 export function listarEspacosAtivos(): Promise<EspacoDeLazer[]> {
@@ -42,7 +42,7 @@ export function solicitarReserva(idEspaco: string, dados: SolicitarReservaReques
     });
 }
 
-// ---------- UC05: Gerenciar Reservas ----------
+// ---------- Gerenciar Reservas ----------
 
 /** GET /espacos/reservas — Morador recebe apenas as reservas das suas unidades. */
 export function listarReservas(filtros: FiltrosReservas = {}): Promise<Reserva[]> {

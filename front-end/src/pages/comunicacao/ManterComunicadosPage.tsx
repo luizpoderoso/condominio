@@ -26,9 +26,9 @@ function StatusBadge({ status }: { status: StatusComunicado }) {
 }
 
 /**
- * UC — Manter Comunicados (listagem, consulta, publicação e inativação).
+ * Manter Comunicados (listagem, consulta, publicação e inativação).
  * Todos os perfis leem os comunicados; só Síndico e Administrador publicam, inativam
- * e enxergam os inativos (RNC06, RNC07).
+ * e enxergam os inativos.
  */
 export default function ManterComunicadosPage() {
   const { perfilAtivo } = useAuth();
@@ -91,7 +91,7 @@ export default function ManterComunicadosPage() {
       // O novo comunicado é o mais recente e está ativo: mostra a lista a partir dele
       setFiltros({ ...filtros, status: "ATIVO" });
       setNumeroPagina(0);
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroPublicacao(mensagem(e));
     } finally {
@@ -105,7 +105,7 @@ export default function ManterComunicadosPage() {
       await inativarComunicado(paraInativar.id);
       setParaInativar(null);
       setSucesso("Comunicado inativado. Ele deixa de aparecer para moradores e porteiros.");
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroInativacao(mensagem(e));
     }
@@ -203,41 +203,41 @@ export default function ManterComunicadosPage() {
 
       {noMural ? (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Lista de comunicados">
-          {demais.map((c) => (
-            <li key={c.id}>
+          {demais.map((comunicado) => (
+            <li key={comunicado.id}>
               <button
                 type="button"
-                onClick={() => setParaLer(c)}
+                onClick={() => setParaLer(comunicado)}
                 className="block h-full w-full cursor-pointer rounded-xl border bg-card p-5 text-left shadow transition-shadow hover:shadow-md"
               >
                 <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <CalendarDays size={14} />{formatarDataCurta(c.dataPublicacao)}
-                  {c.status === "INATIVO" && <Badge variant="muted" className="ml-auto">Inativo</Badge>}
+                  <CalendarDays size={14} />{formatarDataCurta(comunicado.dataPublicacao)}
+                  {comunicado.status === "INATIVO" && <Badge variant="muted" className="ml-auto">Inativo</Badge>}
                 </span>
-                <span className="mt-3 block font-semibold">{c.titulo}</span>
-                <span className="mt-2 block line-clamp-3 whitespace-pre-line text-sm text-muted-foreground">{c.conteudo}</span>
+                <span className="mt-3 block font-semibold">{comunicado.titulo}</span>
+                <span className="mt-2 block line-clamp-3 whitespace-pre-line text-sm text-muted-foreground">{comunicado.conteudo}</span>
               </button>
             </li>
           ))}
         </ul>
       ) : (
         <ul className="grid gap-3" aria-label="Lista de comunicados">
-          {comunicados.map((c) => (
-            <li key={c.id}>
-              <Card className={c.status === "INATIVO" ? "opacity-70" : undefined}>
+          {comunicados.map((comunicado) => (
+            <li key={comunicado.id}>
+              <Card className={comunicado.status === "INATIVO" ? "opacity-70" : undefined}>
                 <CardContent className="space-y-3 p-4 sm:p-5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <strong className="text-base">{c.titulo}</strong>
-                    <StatusBadge status={c.status} />
+                    <strong className="text-base">{comunicado.titulo}</strong>
+                    <StatusBadge status={comunicado.status} />
                   </div>
-                  <p className="line-clamp-2 whitespace-pre-line text-sm">{c.conteudo}</p>
+                  <p className="line-clamp-2 whitespace-pre-line text-sm">{comunicado.conteudo}</p>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <span className="flex items-center gap-1.5 text-sm text-muted-foreground"><CalendarDays size={14} />{formatarDataHora(c.dataPublicacao)}</span>
-                    <span className="flex items-center gap-1.5 text-sm text-muted-foreground"><User size={14} />{c.nomeEmissor}</span>
+                    <span className="flex items-center gap-1.5 text-sm text-muted-foreground"><CalendarDays size={14} />{formatarDataHora(comunicado.dataPublicacao)}</span>
+                    <span className="flex items-center gap-1.5 text-sm text-muted-foreground"><User size={14} />{comunicado.nomeEmissor}</span>
                     <div className="ml-auto flex gap-2">
-                      <Button variant="outline" size="sm" onClick={() => setParaLer(c)}>Ler completo</Button>
-                      {c.status === "ATIVO" && (
-                        <Button variant="outline" size="sm" className="text-destructive" onClick={() => { setErroInativacao(""); setParaInativar(c); }}>
+                      <Button variant="outline" size="sm" onClick={() => setParaLer(comunicado)}>Ler completo</Button>
+                      {comunicado.status === "ATIVO" && (
+                        <Button variant="outline" size="sm" className="text-destructive" onClick={() => { setErroInativacao(""); setParaInativar(comunicado); }}>
                           <Ban />Inativar
                         </Button>
                       )}

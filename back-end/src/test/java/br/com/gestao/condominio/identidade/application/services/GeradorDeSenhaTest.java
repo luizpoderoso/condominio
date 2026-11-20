@@ -8,7 +8,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** feat: redefinir senha do usuário - geração da senha aleatória */
+/** Redefinir senha do usuário: geração da senha aleatória */
 class GeradorDeSenhaTest {
 
     private static final int REPETICOES = 2_000;

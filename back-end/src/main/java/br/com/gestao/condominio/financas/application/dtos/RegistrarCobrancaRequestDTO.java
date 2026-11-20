@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
 import java.time.YearMonth;
 
-/** O valor da cobrança não vem do cliente: é sempre calculado pelo sistema (RF40). */
+/** O valor da cobrança não vem do cliente: é sempre calculado pelo sistema. */
 public record RegistrarCobrancaRequestDTO (
     @NotNull(message = "O mês de referência é obrigatório")
     YearMonth mesReferencia,

@@ -13,4 +13,5 @@ public interface IEspacosIntegrationService {
     List<UnidadeHabitacional> buscarUnidadesAtivasEOcupadas(StatusAtividade statusAtividade, StatusUsuario statusUsuario);
     boolean isUnidadeDoMorador(UUID idUnidade, UUID idRequisitante);
     void registrarInadimplencia(List<UUID> idsUnidades);
+    void marcarUnidadeComoAdimplente(UUID idUnidade);
 }

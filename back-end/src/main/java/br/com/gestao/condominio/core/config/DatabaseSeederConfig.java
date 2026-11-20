@@ -1,7 +1,7 @@
 package br.com.gestao.condominio.core.config;
 
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
-import br.com.gestao.condominio.espacos.domain.entities.VinculoHabitacional;
+import br.com.gestao.condominio.identidade.domain.entities.VinculoHabitacional;
 import br.com.gestao.condominio.espacos.domain.enums.StatusAtividade;
 import br.com.gestao.condominio.espacos.domain.enums.StatusInadimplencia;
 import br.com.gestao.condominio.espacos.infrastructure.repository.UnidadeHabitacionalRepository;
@@ -14,6 +14,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDate;
 
@@ -24,8 +25,11 @@ public class DatabaseSeederConfig {
     CommandLineRunner initDatabase(
             UsuarioRepository usuarioRepository,
             UnidadeHabitacionalRepository unidadeRepository,
-            PasswordEncoder encoder) {
-        return args -> {
+            PasswordEncoder encoder,
+            TransactionTemplate transacao) {
+        // Tudo numa transação: as entidades buscadas continuam ligadas à sessão,
+        // e as listas carregadas sob demanda (papéis, vínculos) podem ser lidas e alteradas
+        return args -> transacao.executeWithoutResult(status -> {
             String emailAdmin = "admin@cond.com.br";
 
             Usuario admin = usuarioRepository.findByEmail(emailAdmin).orElseGet(() -> {
@@ -39,14 +43,14 @@ public class DatabaseSeederConfig {
             });
 
             for (Papel papel : Papel.values()) {
-                if (admin.getPapeis().stream().noneMatch(p -> p.getPapel() == papel)) {
+                if (admin.getPapeis().stream().noneMatch(papelUsuario -> papelUsuario.getPapel() == papel)) {
                     admin.getPapeis().add(new PapelUsuario(papel));
                 }
             }
             usuarioRepository.save(admin);
 
             UnidadeHabitacional unidade = unidadeRepository.findAll().stream()
-                    .filter(u -> u.getNome().equals("101") && u.getBloco().equals("A"))
+                    .filter(candidata -> candidata.getNome().equals("101") && candidata.getBloco().equals("A"))
                     .findFirst()
                     .orElseGet(() -> {
                         UnidadeHabitacional novaUnidade = new UnidadeHabitacional();
@@ -64,13 +68,13 @@ public class DatabaseSeederConfig {
 
             if (!unidadeRepository.existsByIdAndVinculos_Usuario_Id(unidade.getId(), admin.getId())) {
                 VinculoHabitacional vinculo = new VinculoHabitacional();
-                vinculo.setUsuario(admin);
-                vinculo.setUnidade(unidade);
+                vinculo.setIdUsuario(admin.getId());
+                vinculo.setIdUnidade(unidade.getId());
                 unidade.getVinculos().add(vinculo);
                 unidadeRepository.save(unidade);
             }
 
             System.out.println("✅ SEEDER: Usuário de teste disponível! (Login: " + emailAdmin + " | Senha: admin123)");
-        };
+        });
     }
 }

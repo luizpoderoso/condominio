@@ -10,8 +10,10 @@ import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Paginacao } from "@/components/ui/paginacao";
 import { Textarea } from "@/components/ui/textarea";
+import { BuscaDeUnidade, manterDialogoComListaAberta } from "@/components/espacos/BuscaDeUnidade";
 import { dataDeHoje, formatarDataHora } from "@/lib/datas";
 import { fimDoDia, inicioDoDia } from "@/lib/instantes";
+import { rotuloUnidade } from "@/lib/unidades";
 import { mensagemDeErro as mensagem } from "@/services/api";
 import type { Pagina } from "@/services/comunicacao/tipos";
 import { listarUnidades } from "@/services/espacos/unidadesService";
@@ -31,7 +33,6 @@ const LIMITE_LINHAS_RESUMIDAS = 2;
 const FILTROS_VAZIOS = { status: "" as StatusEncomenda | "", de: "", ate: "" };
 const NOVA_VAZIA = { unidadeId: "", porte: "" as PorteEncomenda | "", descricao: "" };
 
-const rotuloUnidade = (u: { nome: string; bloco: string }) => `${u.nome} – Bloco ${u.bloco}`;
 
 function descricaoLonga(descricao: string | null): boolean {
   return Boolean(descricao) && (descricao!.length > LIMITE_DESCRICAO_RESUMIDA || descricao!.split("\n").length > LIMITE_LINHAS_RESUMIDAS);
@@ -43,7 +44,7 @@ function StatusBadge({ status }: { status: StatusEncomenda }) {
 }
 
 /**
- * UC — Manter Encomendas (listagem, registro e atualização de status).
+ * Manter Encomendas (listagem, registro e atualização de status).
  * Todos os perfis consultam; o Morador vê só as encomendas das suas unidades.
  * Porteiro e Administrador registram e marcam a encomenda como entregue ou cancelada.
  * Entregue e cancelada são estados finais: só uma encomenda pendente pode mudar.
@@ -142,7 +143,7 @@ export default function ManterEncomendasPage() {
       setRegistrando(false);
       setSucesso(`Encomenda registrada para a unidade ${rotuloUnidade({ nome: registrada.unidadeDestinoNome, bloco: registrada.unidadeDestinoBloco })}.`);
       setNumeroPagina(0); // a mais recente aparece na primeira página
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroRegistro(mensagem(e));
     } finally {
@@ -166,7 +167,7 @@ export default function ManterEncomendasPage() {
         ? `Encomenda da unidade ${unidade} marcada como entregue.`
         : `Encomenda da unidade ${unidade} cancelada.`);
       setAcao(null);
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroAcao(mensagem(e));
     } finally {
@@ -201,8 +202,8 @@ export default function ManterEncomendasPage() {
           <NativeSelect id="filtro-status" className="w-44" value={rascunho.status}
             onChange={(e) => setRascunho({ ...rascunho, status: e.target.value as StatusEncomenda | "" })}>
             <option value="">Todos</option>
-            {(Object.keys(ROTULO_STATUS_ENCOMENDA) as StatusEncomenda[]).map((s) => (
-              <option key={s} value={s}>{ROTULO_STATUS_ENCOMENDA[s]}</option>
+            {(Object.keys(ROTULO_STATUS_ENCOMENDA) as StatusEncomenda[]).map((status) => (
+              <option key={status} value={status}>{ROTULO_STATUS_ENCOMENDA[status]}</option>
             ))}
           </NativeSelect>
         </div>
@@ -303,7 +304,7 @@ export default function ManterEncomendasPage() {
       </Dialog>
 
       <Dialog open={registrando} onOpenChange={setRegistrando}>
-        <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
+        <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg" onEscapeKeyDown={manterDialogoComListaAberta}>
           <DialogTitle>Nova encomenda</DialogTitle>
           <DialogDescription>A encomenda é registrada como pendente, com a data e a hora atuais.</DialogDescription>
 
@@ -315,17 +316,15 @@ export default function ManterEncomendasPage() {
             <form onSubmit={registrar} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="unidade-encomenda">Unidade habitacional</Label>
-                <NativeSelect id="unidade-encomenda" value={nova.unidadeId} onChange={(e) => setNova({ ...nova, unidadeId: e.target.value })}>
-                  <option value="">Selecione…</option>
-                  {unidades.map((u) => <option key={u.id} value={u.id}>{rotuloUnidade(u)}</option>)}
-                </NativeSelect>
+                <BuscaDeUnidade id="unidade-encomenda" unidades={unidades} valor={nova.unidadeId}
+                  aoSelecionar={(id) => setNova((atual) => ({ ...atual, unidadeId: id }))} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="porte-encomenda">Porte (opcional)</Label>
                 <NativeSelect id="porte-encomenda" value={nova.porte} onChange={(e) => setNova({ ...nova, porte: e.target.value as PorteEncomenda | "" })}>
                   <option value="">Não informado</option>
-                  {(Object.keys(ROTULO_PORTE_ENCOMENDA) as PorteEncomenda[]).map((p) => (
-                    <option key={p} value={p}>{ROTULO_PORTE_ENCOMENDA[p]}</option>
+                  {(Object.keys(ROTULO_PORTE_ENCOMENDA) as PorteEncomenda[]).map((porte) => (
+                    <option key={porte} value={porte}>{ROTULO_PORTE_ENCOMENDA[porte]}</option>
                   ))}
                 </NativeSelect>
               </div>

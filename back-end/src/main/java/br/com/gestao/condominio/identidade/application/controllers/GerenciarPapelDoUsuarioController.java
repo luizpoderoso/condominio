@@ -40,21 +40,26 @@ public class GerenciarPapelDoUsuarioController {
 
     @DeleteMapping("/{idPapel}")
     @Transactional
-    @PreAuthorize("hasAnyRole('PORTEIRO','SINDICO','ADMINISTRADOR')")
+    @PreAuthorize("hasAnyRole('SINDICO','ADMINISTRADOR')")
     public void removerPapel(@PathVariable UUID idPapel) {
         Usuario usuario = usuarioRepository.findByPapeisId(idPapel)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não foi encontrado."));
 
-        PapelUsuario papelAlvo = usuario.getPapeis().stream().filter(p -> p.getId().equals(idPapel)).findFirst()
+        // Redundância
+        PapelUsuario papelAlvo = usuario.getPapeis().stream().filter(papelUsuario -> papelUsuario.getId().equals(idPapel)).findFirst()
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Papel não foi encontrado."));
 
         assegurarAutorizacao(papelAlvo.getPapel());
 
-        // RF11
+        // O único Administrador ativo não pode perder o papel de Administrador
         if (papelAlvo.getPapel() == Papel.ADMINISTRADOR) {
             Integer qtdAdminsAtivos = usuarioRepository.countByPapeisPapelAndStatus(Papel.ADMINISTRADOR, StatusUsuario.ATIVO);
             if (qtdAdminsAtivos == 1)
                 throw new RegraDeNegocioException("Não é possível desvincular o papel de Administrador do único Administrador ativo no sistema.");
+        }
+        // O morador não poder ser removido se ainda tiver um vinculo a alguma unidade habitacional
+        if (papelAlvo.getPapel() == Papel.MORADOR && !usuario.getVinculos().isEmpty()) {
+            throw new RegraDeNegocioException("O usuário possui vínculo com uma unidade habitacional. Remova o vínculo antes de desvincular o papel de Morador.");
         }
 
         usuario.removerPapel(idPapel);
@@ -64,10 +69,10 @@ public class GerenciarPapelDoUsuarioController {
     private void assegurarAutorizacao(Papel papelAlvo) {
         // Autorização do papel
         switch (usuarioContext.obterUsuarioLogado().papel()) {
-            // Porteiro só pode gerenciar papel de morador
+            // Porteiro só pode adicionar papel de morador (remoção bloqueada no @PreAuthorize)
             case PORTEIRO:
                 if (papelAlvo != Papel.MORADOR)
-                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Porteiro só pode gerenciar papel de Morador.");
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Porteiro só pode adicionar papel de Morador.");
                 break;
 
             // Síndico só pode gerenciar papel de morador e porteiro
@@ -79,6 +84,10 @@ public class GerenciarPapelDoUsuarioController {
             // Morador não pode gerenciar papel (redundância por segurança)
             case MORADOR:
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Morador não pode gerenciar papel.");
+            
+            // Apenas para remover o warning
+            case ADMINISTRADOR:
+                break;
         }
     }
 }

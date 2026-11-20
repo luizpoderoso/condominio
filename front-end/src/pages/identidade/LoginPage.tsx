@@ -11,7 +11,7 @@ import { ErroServico, mensagemDeErro } from "@/services/api";
 import { ROTULO_PERFIL, type Perfil, type PreAutenticacao } from "@/services/identidade/tipos";
 
 /**
- * UC01 — Iniciar Sessão, em duas etapas:
+ * Iniciar Sessão, em duas etapas:
  * 1. e-mail e senha → o back-end devolve um token de pré-autenticação e os papéis do usuário;
  * 2. escolha do papel → o back-end devolve o token de acesso.
  */

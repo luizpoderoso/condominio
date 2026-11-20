@@ -30,7 +30,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
-/** feat: redefinir senha do usuário pelo administrador (POST /usuarios/{id}/redefinir-senha) */
+/** Redefinir senha do usuário pelo administrador (POST /usuarios/{id}/redefinir-senha) */
 @ExtendWith(MockitoExtension.class)
 class RedefinirSenhaDoUsuarioControllerTest {
 
@@ -92,7 +92,7 @@ class RedefinirSenhaDoUsuarioControllerTest {
     }
 
     @Test
-    @DisplayName("Deve gravar apenas o hash: a senha em texto puro vai só na resposta (RNF03)")
+    @DisplayName("Deve gravar apenas o hash: a senha em texto puro vai só na resposta")
     void deveGravarApenasOHash() {
         usuarioAlvoExiste();
         senhaGeradaE(NOVA_SENHA, HASH_NOVO);
@@ -168,7 +168,7 @@ class RedefinirSenhaDoUsuarioControllerTest {
     }
 
     @Test
-    @DisplayName("Deve restringir a rota ao Administrador (RF09, RF12)")
+    @DisplayName("Deve restringir a rota ao Administrador")
     void deveRestringirAoAdministrador() {
         PreAuthorize autorizacao = RedefinirSenhaDoUsuarioController.class.getAnnotation(PreAuthorize.class);
 

@@ -1,9 +1,12 @@
 package br.com.gestao.condominio.identidade.application.controllers;
 
 import br.com.gestao.condominio.core.exception.ConflitoException;
+import br.com.gestao.condominio.core.security.UsuarioAutenticado;
+import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.identidade.application.dtos.CadastrarUsuarioRequestDTO;
 import br.com.gestao.condominio.identidade.application.dtos.UsuarioDTO;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
+import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,6 +22,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -35,6 +39,9 @@ class ManterUsuariosControllerCadastroTest {
 
     @Mock
     private PasswordEncoder encoder;
+
+    @Mock
+    private UsuarioContext usuarioContext;
 
     @InjectMocks
     private ManterUsuariosController controller;
@@ -57,6 +64,7 @@ class ManterUsuariosControllerCadastroTest {
     void deveCadastrarUsuarioComSucesso() {
         when(usuarioRepository.existsByEmailOrCpf(requisicao.email(), requisicao.cpf())).thenReturn(false);
         when(encoder.encode(SENHA)).thenReturn(SENHA_HASH);
+        when(usuarioContext.obterUsuarioLogado()).thenReturn(new UsuarioAutenticado(UUID.randomUUID(), Papel.ADMINISTRADOR));
 
         ResponseEntity<UsuarioDTO> resposta = controller.cadastrarUsuario(requisicao);
 
@@ -74,6 +82,7 @@ class ManterUsuariosControllerCadastroTest {
     void deveSalvarUsuarioComDadosDaRequisicao() {
         when(usuarioRepository.existsByEmailOrCpf(requisicao.email(), requisicao.cpf())).thenReturn(false);
         when(encoder.encode(SENHA)).thenReturn(SENHA_HASH);
+        when(usuarioContext.obterUsuarioLogado()).thenReturn(new UsuarioAutenticado(UUID.randomUUID(), Papel.ADMINISTRADOR));
 
         controller.cadastrarUsuario(requisicao);
 
@@ -93,6 +102,7 @@ class ManterUsuariosControllerCadastroTest {
     void deveSalvarSenhaComHash() {
         when(usuarioRepository.existsByEmailOrCpf(requisicao.email(), requisicao.cpf())).thenReturn(false);
         when(encoder.encode(SENHA)).thenReturn(SENHA_HASH);
+        when(usuarioContext.obterUsuarioLogado()).thenReturn(new UsuarioAutenticado(UUID.randomUUID(), Papel.ADMINISTRADOR));
 
         controller.cadastrarUsuario(requisicao);
 
@@ -113,5 +123,39 @@ class ManterUsuariosControllerCadastroTest {
 
         verify(usuarioRepository, never()).save(any());
         verifyNoInteractions(encoder);
+    }
+
+    @Test
+    @DisplayName("Porteiro deve cadastrar usuário já com papel MORADOR atribuído")
+    void porteiroCadastraUsuarioComPapelMorador() {
+        when(usuarioRepository.existsByEmailOrCpf(requisicao.email(), requisicao.cpf())).thenReturn(false);
+        when(encoder.encode(SENHA)).thenReturn(SENHA_HASH);
+        when(usuarioContext.obterUsuarioLogado()).thenReturn(new UsuarioAutenticado(UUID.randomUUID(), Papel.PORTEIRO));
+
+        controller.cadastrarUsuario(requisicao);
+
+        ArgumentCaptor<Usuario> captor = ArgumentCaptor.forClass(Usuario.class);
+        verify(usuarioRepository).save(captor.capture());
+        Usuario salvo = captor.getValue();
+
+        assertTrue(salvo.getPapeis().stream().anyMatch(p -> p.getPapel() == Papel.MORADOR),
+                "Usuário criado por porteiro deve ter o papel MORADOR");
+    }
+
+    @Test
+    @DisplayName("Administrador deve cadastrar usuário sem papel atribuído automaticamente")
+    void administradorCadastraUsuarioSemPapelAutomatico() {
+        when(usuarioRepository.existsByEmailOrCpf(requisicao.email(), requisicao.cpf())).thenReturn(false);
+        when(encoder.encode(SENHA)).thenReturn(SENHA_HASH);
+        when(usuarioContext.obterUsuarioLogado()).thenReturn(new UsuarioAutenticado(UUID.randomUUID(), Papel.ADMINISTRADOR));
+
+        controller.cadastrarUsuario(requisicao);
+
+        ArgumentCaptor<Usuario> captor = ArgumentCaptor.forClass(Usuario.class);
+        verify(usuarioRepository).save(captor.capture());
+        Usuario salvo = captor.getValue();
+
+        assertTrue(salvo.getPapeis().isEmpty(),
+                "Usuário criado por administrador não deve ter papel atribuído automaticamente");
     }
 }

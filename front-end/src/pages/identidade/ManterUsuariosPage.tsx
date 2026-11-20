@@ -40,9 +40,9 @@ function AvisoSucesso({ aviso }: { aviso: Aviso }) {
 }
 
 /**
- * UC — Manter Usuários (cadastro, listagem, detalhes, edição, inativação e redefinição de senha) e Gerenciar Papel do Usuário.
- * Porteiro, Síndico e Administrador cadastram e consultam usuários; só o Administrador edita, inativa e redefine a senha (RF09).
- * O usuário logado não edita, inativa nem redefine a própria senha por aqui (RF10 — isso é feito em Minha conta),
+ * Manter Usuários (cadastro, listagem, detalhes, edição, inativação e redefinição de senha) e Gerenciar Papel do Usuário.
+ * Porteiro, Síndico e Administrador cadastram e consultam usuários; só o Administrador edita, inativa e redefine a senha.
+ * O usuário logado não edita, inativa nem redefine a própria senha por aqui (isso é feito em Minha conta),
  * e usuários inativos não podem ser editados.
  * A nova senha aparece uma única vez, para o Administrador repassá-la ao usuário.
  * Nos detalhes, cada perfil adiciona e remove só os papéis da sua alçada (PAPEIS_GERENCIAVEIS);
@@ -54,7 +54,7 @@ export default function ManterUsuariosPage() {
   const idLogado = sessao?.usuario.id;
 
   const [usuarios, setUsuarios] = useState<Usuario[] | null>(null);
-  const [filtros, setFiltros] = useState({ busca: "", status: "ATIVO" as StatusUsuario | "" });
+  const [filtros, setFiltros] = useState({ busca: "", status: "ATIVO" as StatusUsuario | "", papel: "" as Perfil | "" });
   const [recarga, setRecarga] = useState(0); // muda a cada cadastro/edição/inativação para refazer a consulta
   const [erroLista, setErroLista] = useState("");
   const [sucesso, setSucesso] = useState<Aviso | null>(null);
@@ -85,7 +85,7 @@ export default function ManterUsuariosPage() {
 
   useEffect(() => {
     let atual = true; // descarta respostas de consultas antigas enquanto o usuário digita
-    listarUsuarios({ busca: filtros.busca.trim(), status: filtros.status || undefined })
+    listarUsuarios({ busca: filtros.busca.trim(), status: filtros.status || undefined, papel: filtros.papel || undefined })
       .then((lista) => { if (atual) { setErroLista(""); setUsuarios(lista); } })
       .catch((e) => { if (atual) { setUsuarios(null); setErroLista(mensagem(e)); } });
     return () => { atual = false; };
@@ -97,7 +97,7 @@ export default function ManterUsuariosPage() {
     setCadastrando(false);
     setSucesso({ titulo: "Usuário cadastrado", texto: `Usuário ${usuario.nomeCompleto} cadastrado.` });
     setLembreteSenha(true);
-    setRecarga((n) => n + 1);
+    setRecarga((contador) => contador + 1);
     void abrirDetalhe(usuario.id); // segue direto para os detalhes, para atribuir os papéis
   }
 
@@ -182,7 +182,7 @@ export default function ManterUsuariosPage() {
       setLembreteSenha(false);
     }
     fecharEdicao();
-    setRecarga((n) => n + 1);
+    setRecarga((contador) => contador + 1);
   }
 
   function abrirInativacao(usuario: Usuario) {
@@ -199,7 +199,7 @@ export default function ManterUsuariosPage() {
       setSucesso({ titulo: "Usuário inativado", texto: `${inativando.nomeCompleto} foi inativado(a). As sessões ativas dessa conta foram encerradas.`, neutro: true });
       setLembreteSenha(false);
       setInativando(null);
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroInativacao(mensagem(e));
     } finally {
@@ -250,7 +250,7 @@ export default function ManterUsuariosPage() {
 
   /** Papéis da alçada do perfil que o usuário detalhado (ativo) ainda não possui. */
   const papeisDisponiveis = detalhe?.status === "ATIVO"
-    ? papeisGerenciaveis.filter((papel) => !detalhe.papeis?.some((p) => p.papel === papel))
+    ? papeisGerenciaveis.filter((papel) => !detalhe.papeis?.some((papelDoUsuario) => papelDoUsuario.papel === papel))
     : [];
 
   return (
@@ -285,6 +285,14 @@ export default function ManterUsuariosPage() {
             <option value="INATIVO">Inativos</option>
           </NativeSelect>
         </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="filtro-papel" className="text-xs text-muted-foreground">Papel</Label>
+          <NativeSelect id="filtro-papel" className="w-40" value={filtros.papel}
+            onChange={(e) => setFiltros({ ...filtros, papel: e.target.value as Perfil | "" })}>
+            <option value="">Todos</option>
+            {(Object.keys(ROTULO_PERFIL) as Perfil[]).map((papel) => <option key={papel} value={papel}>{ROTULO_PERFIL[papel]}</option>)}
+          </NativeSelect>
+        </div>
       </div>
 
       {sucesso && <AvisoSucesso aviso={sucesso} />}
@@ -302,56 +310,56 @@ export default function ManterUsuariosPage() {
       )}
 
       <ul className="grid gap-3 sm:grid-cols-2" aria-label="Lista de usuários">
-        {usuarios?.map((u) => {
-          const ehVoce = u.id === idLogado;
+        {usuarios?.map((usuario) => {
+          const ehVoce = usuario.id === idLogado;
           return (
-            <li key={u.id}>
-              <Card className={u.status === "INATIVO" ? "h-full opacity-70" : "h-full"}>
+            <li key={usuario.id}>
+              <Card className={usuario.status === "INATIVO" ? "h-full opacity-70" : "h-full"}>
                 <CardContent className="flex h-full flex-col gap-3 p-4 sm:p-5">
                   <div className="flex items-start gap-3">
                     <div className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground">
-                      {iniciais(u.nomeCompleto)}
+                      {iniciais(usuario.nomeCompleto)}
                     </div>
                     <div className="min-w-0">
-                      <strong className="block truncate text-base">{u.nomeCompleto}</strong>
-                      <span className="block truncate text-sm text-muted-foreground">{u.email}</span>
+                      <strong className="block truncate text-base">{usuario.nomeCompleto}</strong>
+                      <span className="block truncate text-sm text-muted-foreground">{usuario.email}</span>
                     </div>
                   </div>
                   <dl className="grid grid-cols-2 gap-2 text-sm">
                     <div>
                       <dt className="text-xs text-muted-foreground">CPF</dt>
-                      <dd>{mascararCpf(u.cpf)}</dd>
+                      <dd>{mascararCpf(usuario.cpf)}</dd>
                     </div>
                     <div>
                       <dt className="text-xs text-muted-foreground">Nascimento</dt>
-                      <dd>{formatarDataNumerica(u.dataNascimento)}</dd>
+                      <dd>{formatarDataNumerica(usuario.dataNascimento)}</dd>
                     </div>
                   </dl>
                   <div className="flex flex-wrap gap-2">
-                    {u.status === "ATIVO"
+                    {usuario.status === "ATIVO"
                       ? <Badge><CircleCheck />Ativo</Badge>
                       : <Badge variant="muted"><Ban />Inativo</Badge>}
                     {ehVoce && <Badge variant="muted">Você</Badge>}
                   </div>
                   <div className="mt-auto flex flex-wrap justify-end gap-2 pt-1">
-                    <Button variant="outline" size="sm" onClick={() => abrirDetalhe(u.id)}
-                      aria-label={`Ver detalhes de ${u.nomeCompleto}`}>
+                    <Button variant="outline" size="sm" onClick={() => abrirDetalhe(usuario.id)}
+                      aria-label={`Ver detalhes de ${usuario.nomeCompleto}`}>
                       Ver detalhes
                     </Button>
-                    {podeRedefinirSenha(u) && (
-                        <Button variant="outline" size="sm" onClick={() => abrirRedefinicao(u)}
-                          aria-label={`Redefinir senha de ${u.nomeCompleto}`}>
+                    {podeRedefinirSenha(usuario) && (
+                        <Button variant="outline" size="sm" onClick={() => abrirRedefinicao(usuario)}
+                          aria-label={`Redefinir senha de ${usuario.nomeCompleto}`}>
                           <KeyRound />Redefinir senha
                         </Button>
                     )}
-                    {podeAdministrarUsuario(u) && (
+                    {podeAdministrarUsuario(usuario) && (
                       <>
-                        <Button variant="outline" size="sm" onClick={() => abrirEdicao(u, "lista")}
-                          aria-label={`Editar ${u.nomeCompleto}`}>
+                        <Button variant="outline" size="sm" onClick={() => abrirEdicao(usuario, "lista")}
+                          aria-label={`Editar ${usuario.nomeCompleto}`}>
                           <Pencil />Editar
                         </Button>
-                        <Button variant="outline" size="sm" className="text-destructive" onClick={() => abrirInativacao(u)}
-                          aria-label={`Inativar ${u.nomeCompleto}`}>
+                        <Button variant="outline" size="sm" className="text-destructive" onClick={() => abrirInativacao(usuario)}
+                          aria-label={`Inativar ${usuario.nomeCompleto}`}>
                           <Ban />Inativar
                         </Button>
                       </>
@@ -384,7 +392,7 @@ export default function ManterUsuariosPage() {
       </Dialog>
 
       <Dialog open={detalhando} onOpenChange={setDetalhando}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent className="w-[calc(100%-2rem)] rounded-lg sm:max-w-xl">
           <DialogTitle>{detalhe?.nomeCompleto ?? "Usuário"}</DialogTitle>
           <DialogDescription>{detalhe ? detalhe.email : "Detalhes do usuário."}</DialogDescription>
 
@@ -421,16 +429,16 @@ export default function ManterUsuariosPage() {
                 <h3 className="text-xs font-medium text-muted-foreground">Papéis</h3>
                 {detalhe.papeis && detalhe.papeis.length > 0 ? (
                   <ul className="flex flex-wrap gap-2" aria-label="Papéis do usuário">
-                    {detalhe.papeis.map((p) => {
-                      const rotulo = ROTULO_PERFIL[p.papel] ?? p.papel;
+                    {detalhe.papeis.map((papelDoUsuario) => {
+                      const rotulo = ROTULO_PERFIL[papelDoUsuario.papel] ?? papelDoUsuario.papel;
                       return (
-                        <li key={p.id}>
-                          <Badge variant="muted" className={podeGerenciarPapel(detalhe, p.papel) ? "pr-1" : undefined}>
+                        <li key={papelDoUsuario.id}>
+                          <Badge variant="muted" className={podeGerenciarPapel(detalhe, papelDoUsuario.papel) ? "pr-1" : undefined}>
                             {rotulo}
-                            {podeGerenciarPapel(detalhe, p.papel) && (
-                              <button type="button" className="rounded p-0.5 hover:bg-background hover:text-destructive disabled:opacity-50"
+                            {podeGerenciarPapel(detalhe, papelDoUsuario.papel) && (
+                              <button type="button" className="cursor-pointer rounded p-0.5 hover:bg-background hover:text-destructive disabled:cursor-not-allowed disabled:opacity-50"
                                 aria-label={`Remover papel ${rotulo}`} disabled={enviandoPapel}
-                                onClick={() => { setErroPapel(""); setRemovendoPapel(p); }}>
+                                onClick={() => { setErroPapel(""); setRemovendoPapel(papelDoUsuario); }}>
                                 <X />
                               </button>
                             )}

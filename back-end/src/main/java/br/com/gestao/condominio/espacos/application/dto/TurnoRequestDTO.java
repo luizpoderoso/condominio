@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import java.time.LocalTime;
 import java.util.UUID;
 
-/** Turno informado no cadastro ou na edição de um espaço de lazer. {@code id} nulo indica um turno novo. */
+/** Turno informado no cadastro ou na edição de um espaço de lazer. Um id nulo indica um turno novo. */
 public record TurnoRequestDTO(
         UUID id,
 

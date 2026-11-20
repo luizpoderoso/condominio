@@ -46,7 +46,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/** feat: manter encomendas - registro de encomenda */
+/** Manter encomendas: registro de encomenda */
 @ExtendWith(MockitoExtension.class)
 class ManterEncomendasControllerRegistroTest {
 

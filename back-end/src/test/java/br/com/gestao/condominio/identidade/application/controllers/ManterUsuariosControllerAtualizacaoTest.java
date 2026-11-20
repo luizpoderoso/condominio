@@ -34,7 +34,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
-/** feat: manter usuários - atualização de dados cadastrais pelo administrador (PATCH /usuarios/{id}) */
+/** Manter usuários: atualização de dados cadastrais pelo administrador (PATCH /usuarios/{id}) */
 @ExtendWith(MockitoExtension.class)
 class ManterUsuariosControllerAtualizacaoTest {
 

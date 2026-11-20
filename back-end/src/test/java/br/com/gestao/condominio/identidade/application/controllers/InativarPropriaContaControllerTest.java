@@ -65,15 +65,15 @@ class InativarPropriaContaControllerTest {
     @Test
     @DisplayName("Deve inativar a conta com sucesso quando todas as validações passarem")
     void deveInativarContaComSucesso() {
-        // Arrange
+        // Preparação
         when(usuarioContext.obterUsuarioLogado()).thenReturn(usuarioAutenticado);
         when(usuarioRepository.findById(usuarioId)).thenReturn(Optional.of(usuario));
         when(financasIntegrationService.usuarioPossuiPendenciasFinanceiras(usuario)).thenReturn(false);
 
-        // Act
+        // Execução
         controller.inativarConta();
 
-        // Assert
+        // Verificação
         assertEquals(StatusUsuario.INATIVO, usuario.getStatus());
 
         verify(sessaoRepository).revogarSessoesAtivasDoUsuario(eq(usuarioId), any(Instant.class));
@@ -83,11 +83,11 @@ class InativarPropriaContaControllerTest {
     @Test
     @DisplayName("Deve lançar RecursoNaoEncontradoException quando o usuário não existir no banco")
     void deveLancarExcecaoQuandoUsuarioNaoEncontrado() {
-        // Arrange
+        // Preparação
         when(usuarioContext.obterUsuarioLogado()).thenReturn(usuarioAutenticado);
         when(usuarioRepository.findById(usuarioId)).thenReturn(Optional.empty());
 
-        // Act & Assert
+        // Execução e verificação
         assertThrows(RecursoNaoEncontradoException.class, () -> controller.inativarConta());
 
         // Garante que não executou as ações seguintes
@@ -98,13 +98,13 @@ class InativarPropriaContaControllerTest {
     @Test
     @DisplayName("Deve lançar ConflitoException quando o usuário já estiver inativo")
     void deveLancarExcecaoQuandoUsuarioJaEstiverInativo() {
-        // Arrange
+        // Preparação
         usuario.setStatus(StatusUsuario.INATIVO);
 
         when(usuarioContext.obterUsuarioLogado()).thenReturn(usuarioAutenticado);
         when(usuarioRepository.findById(usuarioId)).thenReturn(Optional.of(usuario));
 
-        // Act & Assert
+        // Execução e verificação
         assertThrows(ConflitoException.class, () -> controller.inativarConta());
 
         verifyNoInteractions(financasIntegrationService, sessaoRepository);
@@ -114,12 +114,12 @@ class InativarPropriaContaControllerTest {
     @Test
     @DisplayName("Deve lançar RegraDeNegocioException quando o usuário possuir pendências financeiras")
     void deveLancarExcecaoQuandoUsuarioTiverPendenciasFinanceiras() {
-        // Arrange
+        // Preparação
         when(usuarioContext.obterUsuarioLogado()).thenReturn(usuarioAutenticado);
         when(usuarioRepository.findById(usuarioId)).thenReturn(Optional.of(usuario));
         when(financasIntegrationService.usuarioPossuiPendenciasFinanceiras(usuario)).thenReturn(true); // Retorna true para pendências
 
-        // Act & Assert
+        // Execução e verificação
         assertThrows(RegraDeNegocioException.class, () -> controller.inativarConta());
 
         verifyNoInteractions(sessaoRepository);

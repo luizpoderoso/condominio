@@ -12,7 +12,7 @@ import java.time.Instant;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** feat: adicionar fluxo de atualização de status do chamado — regras da entidade. */
+/** Fluxo de atualização de status do chamado — regras da entidade. */
 class ChamadoAtualizacaoStatusTest {
 
     private static final Instant AGORA = Instant.parse("2026-11-12T15:00:00Z");

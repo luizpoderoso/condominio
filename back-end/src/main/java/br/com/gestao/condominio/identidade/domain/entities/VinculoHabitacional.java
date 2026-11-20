@@ -1,5 +1,6 @@
-package br.com.gestao.condominio.espacos.domain.entities;
+package br.com.gestao.condominio.identidade.domain.entities;
 
+import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -9,9 +10,6 @@ import lombok.Setter;
 import java.util.UUID;
 
 import org.hibernate.annotations.UuidGenerator;
-
-// Importar a classe Usuario do Módulo de Identidade
-import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 
 @Entity
 @Table(name = "vinculo_habitacional", uniqueConstraints = {
@@ -29,11 +27,17 @@ public class VinculoHabitacional {
     @Column(name = "id_vinculo")
     private UUID id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_usuario", nullable = false)
-    private Usuario usuario;
+    @Column(name = "id_usuario", nullable = false)
+    private UUID idUsuario;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_unidade", nullable = false)
+    @JoinColumn(name = "id_usuario", insertable = false, updatable = false)
+    private Usuario usuario;
+
+    @Column(name = "id_unidade", nullable = false)
+    private UUID idUnidade;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_unidade", insertable = false, updatable = false)
     private UnidadeHabitacional unidade;
 }

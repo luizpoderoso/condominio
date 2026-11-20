@@ -13,7 +13,7 @@ const classeLink = ({ isActive }: { isActive: boolean }) =>
 /** Agrupa as funcionalidades pelo grupo do menu, mantendo a ordem do registro. */
 function agrupar(funcionalidades: Funcionalidade[]) {
   const grupos = new Map<string, Funcionalidade[]>();
-  funcionalidades.forEach((f) => grupos.set(f.grupo, [...(grupos.get(f.grupo) ?? []), f]));
+  funcionalidades.forEach((funcionalidade) => grupos.set(funcionalidade.grupo, [...(grupos.get(funcionalidade.grupo) ?? []), funcionalidade]));
   return [...grupos.entries()];
 }
 

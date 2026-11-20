@@ -30,7 +30,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/** feat: adicionar fluxo de consulta de chamados */
+/** Fluxo de consulta de chamados */
 @ExtendWith(MockitoExtension.class)
 class GerenciarChamadosControllerConsultaTest {
 
