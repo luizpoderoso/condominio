@@ -284,7 +284,7 @@ describe('Inativar usuário', () => {
     it('mostra o erro do servidor (ex.: pendências financeiras) no diálogo', async () => {
         rotas['DELETE /api/usuarios/u2'] = {
             status: 422,
-            corpo: { detail: 'O usuário não pode ser inativado se possuir pendências financeiras' },
+            corpo: { detail: 'O usuário não pode ser inativado se possuir pendências financeiras.' },
         };
         iniciarSessaoDeTeste('ADMINISTRADOR');
         renderizarApp('/usuarios');

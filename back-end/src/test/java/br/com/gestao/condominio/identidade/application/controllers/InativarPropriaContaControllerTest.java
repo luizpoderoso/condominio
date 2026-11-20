@@ -99,7 +99,7 @@ class InativarPropriaContaControllerTest {
     @DisplayName("Deve lançar ConflitoException quando o usuário já estiver inativo")
     void deveLancarExcecaoQuandoUsuarioJaEstiverInativo() {
         // Preparação
-        usuario.setStatus(StatusUsuario.INATIVO);
+        usuario.setStatus(StatusUsuario.INATIVO, usuarioSemPendencias -> false);
 
         when(usuarioContext.obterUsuarioLogado()).thenReturn(usuarioAutenticado);
         when(usuarioRepository.findById(usuarioId)).thenReturn(Optional.of(usuario));
@@ -124,5 +124,64 @@ class InativarPropriaContaControllerTest {
 
         verifyNoInteractions(sessaoRepository);
         verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Deve lançar RegraDeNegocioException quando o usuário possuir vínculo a uma unidade habitacional")
+    void deveLancarExcecaoQuandoUsuarioPossuirVinculo() {
+        // Preparação
+        usuario.adicionarPapel(Papel.MORADOR);
+        usuario.adicionarVinculo(UUID.randomUUID());
+
+        when(usuarioContext.obterUsuarioLogado()).thenReturn(usuarioAutenticado);
+        when(usuarioRepository.findById(usuarioId)).thenReturn(Optional.of(usuario));
+
+        // Execução e verificação
+        RegraDeNegocioException excecao = assertThrows(RegraDeNegocioException.class, () -> controller.inativarConta());
+        assertTrue(excecao.getMessage().contains("vínculo"));
+
+        // O vínculo é checado antes das finanças, e as sessões não são revogadas
+        assertEquals(StatusUsuario.ATIVO, usuario.getStatus());
+        verifyNoInteractions(financasIntegrationService, sessaoRepository);
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Deve lançar RegraDeNegocioException quando o único administrador ativo tentar inativar a própria conta")
+    void deveLancarExcecaoQuandoUnicoAdministradorAtivo() {
+        // Preparação
+        usuario.adicionarPapel(Papel.ADMINISTRADOR);
+
+        when(usuarioContext.obterUsuarioLogado()).thenReturn(usuarioAutenticado);
+        when(usuarioRepository.findById(usuarioId)).thenReturn(Optional.of(usuario));
+        when(usuarioRepository.countByPapeisPapelAndStatus(Papel.ADMINISTRADOR, StatusUsuario.ATIVO)).thenReturn(1);
+
+        // Execução e verificação
+        RegraDeNegocioException excecao = assertThrows(RegraDeNegocioException.class, () -> controller.inativarConta());
+        assertTrue(excecao.getMessage().contains("administrador"));
+
+        assertEquals(StatusUsuario.ATIVO, usuario.getStatus());
+        verifyNoInteractions(financasIntegrationService, sessaoRepository);
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Deve inativar a conta do administrador quando houver outro administrador ativo")
+    void deveInativarAdministradorQuandoHouverOutroAtivo() {
+        // Preparação
+        usuario.adicionarPapel(Papel.ADMINISTRADOR);
+
+        when(usuarioContext.obterUsuarioLogado()).thenReturn(usuarioAutenticado);
+        when(usuarioRepository.findById(usuarioId)).thenReturn(Optional.of(usuario));
+        when(usuarioRepository.countByPapeisPapelAndStatus(Papel.ADMINISTRADOR, StatusUsuario.ATIVO)).thenReturn(2);
+        when(financasIntegrationService.usuarioPossuiPendenciasFinanceiras(usuario)).thenReturn(false);
+
+        // Execução
+        controller.inativarConta();
+
+        // Verificação
+        assertEquals(StatusUsuario.INATIVO, usuario.getStatus());
+        verify(sessaoRepository).revogarSessoesAtivasDoUsuario(eq(usuarioId), any(Instant.class));
+        verify(usuarioRepository).save(usuario);
     }
 }

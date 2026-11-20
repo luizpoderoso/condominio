@@ -158,7 +158,7 @@ class RedefinirSenhaDoUsuarioControllerTest {
     @Test
     @DisplayName("Deve lançar RegraDeNegocioException quando o usuário estiver inativo")
     void deveLancarExcecaoQuandoUsuarioInativo() {
-        usuarioAlvo.setStatus(StatusUsuario.INATIVO);
+        usuarioAlvo.setStatus(StatusUsuario.INATIVO, usuarioSemPendencias -> false);
         usuarioAlvoExiste();
 
         assertThatThrownBy(() -> controller.redefinirSenha(ID_ALVO))

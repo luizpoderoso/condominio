@@ -142,7 +142,7 @@ class ManterUsuariosControllerInativacaoTest {
     @Test
     @DisplayName("Deve lançar ConflitoException quando o usuário já estiver inativo, sem consultar finanças")
     void deveLancarExcecaoQuandoUsuarioJaInativo() {
-        usuarioAlvo.setStatus(StatusUsuario.INATIVO);
+        usuarioAlvo.setStatus(StatusUsuario.INATIVO, usuarioSemPendencias -> false);
         usuarioAlvoExiste();
 
         assertThatThrownBy(() -> controller.inativarUsuario(ID_ALVO))
@@ -155,7 +155,7 @@ class ManterUsuariosControllerInativacaoTest {
     @Test
     @DisplayName("Usuário já inativo com pendências deve receber ConflitoException, não RegraDeNegocioException")
     void usuarioInativoComPendenciasRecebeConflito() {
-        usuarioAlvo.setStatus(StatusUsuario.INATIVO);
+        usuarioAlvo.setStatus(StatusUsuario.INATIVO, usuarioSemPendencias -> false);
         usuarioAlvoExiste();
         lenient().when(financasIntegrationService.usuarioPossuiPendenciasFinanceiras(usuarioAlvo)).thenReturn(true);
 
@@ -174,6 +174,26 @@ class ManterUsuariosControllerInativacaoTest {
 
         assertThat(usuarioAlvo.getStatus()).isEqualTo(StatusUsuario.ATIVO);
         assertThat(usuarioAlvo.getNomeCompleto()).isEqualTo("Maria da Silva");
+        assertNadaFoiAlterado();
+    }
+
+    @Test
+    @DisplayName("Deve lançar RegraDeNegocioException quando o usuário possuir vínculo a uma unidade habitacional")
+    void deveLancarExcecaoQuandoUsuarioPossuirVinculo() {
+        usuarioAlvo.adicionarPapel(Papel.MORADOR);
+        usuarioAlvo.adicionarVinculo(UUID.randomUUID());
+        usuarioAlvoExiste();
+
+        assertThatThrownBy(() -> controller.inativarUsuario(ID_ALVO))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessageContaining("vínculo");
+
+        assertThat(usuarioAlvo.getStatus()).isEqualTo(StatusUsuario.ATIVO);
+        assertThat(usuarioAlvo.getNomeCompleto()).isEqualTo("Maria da Silva");
+        assertThat(usuarioAlvo.getEmail()).isEqualTo("maria@email.com");
+        assertThat(usuarioAlvo.getCpf()).isEqualTo("12345678909");
+        // O vínculo é checado antes das finanças
+        verifyNoInteractions(financasIntegrationService);
         assertNadaFoiAlterado();
     }
 }

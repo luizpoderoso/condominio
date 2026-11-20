@@ -117,19 +117,9 @@ public class ManterUsuariosController {
         if (usuarioContext.obterUsuarioLogado().id().equals(usuario.getId()))
             throw new RegraDeNegocioException("O usuário não pode inativar a própria conta por essa rota.");
 
-        // Redundante com Usuario.setStatus, mas evita consultar finanças e revogar sessões à toa
-        if (usuario.getStatus() == StatusUsuario.INATIVO)
-            throw new ConflitoException("Usuário já está inativo");
-
-        boolean possuiPendencias = financasIntegrationService.usuarioPossuiPendenciasFinanceiras(usuario);
-        if (possuiPendencias)
-            throw new RegraDeNegocioException("O usuário não pode ser inativado se possuir pendências financeiras");
+        usuario.setStatus(StatusUsuario.INATIVO, financasIntegrationService);
 
         sessaoRepository.revogarSessoesAtivasDoUsuario(usuario.getId(), Instant.now());
-
-        // todo: o usuário deve ser inativado se ele possuir vínculo com alguma unidade habitacional?
-
-        usuario.setStatus(StatusUsuario.INATIVO);
 
         usuarioRepository.save(usuario);
     }

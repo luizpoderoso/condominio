@@ -121,6 +121,7 @@ export default function MinhaContaPage() {
           <DialogDescription>
             Você será desconectado agora e não conseguirá mais entrar no sistema com o e-mail {email}.
             Para reativar a conta, será preciso procurar a administração do condomínio.
+            Não é possível inativar a conta com pendências financeiras ou vínculo a uma unidade habitacional.
           </DialogDescription>
           {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
           <DialogFooter className="gap-2">
