@@ -16,6 +16,9 @@ import br.com.gestao.condominio.identidade.infrastructure.repositories.UsuarioRe
 import br.com.gestao.condominio.identidade.infrastructure.specifications.UsuarioSpecifications;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
@@ -71,9 +74,10 @@ public class ManterUsuariosController {
     @GetMapping
     @Transactional(readOnly = true)
     @PreAuthorize("hasAnyRole('PORTEIRO','SINDICO','ADMINISTRADOR')")
-    public List<UsuarioDTO> listarUsuarios(@RequestParam(required = false) String busca,
+    public Page<UsuarioDTO> listarUsuarios(@RequestParam(required = false) String busca,
                                            @RequestParam(required = false) StatusUsuario status,
-                                           @RequestParam(required = false) Papel papel) {
+                                           @RequestParam(required = false) Papel papel,
+                                           Pageable pageable) {
         List<Specification<Usuario>> filtros = new ArrayList<>();
         if (busca != null && !busca.isBlank()) filtros.add(UsuarioSpecifications.nomeCompletoContem(busca));
         if (status != null) filtros.add(UsuarioSpecifications.comStatus(status));
@@ -84,8 +88,9 @@ public class ManterUsuariosController {
             filtros.add(UsuarioSpecifications.comPapel(Papel.MORADOR));
         }
 
-        return usuarioRepository.findAll(Specification.allOf(filtros), ORDEM_LISTAGEM)
-                .stream().map(UsuarioDTO::de).toList();
+        // A ordenação é fixa: a enviada pelo cliente é ignorada
+        Pageable paginacao = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), ORDEM_LISTAGEM);
+        return usuarioRepository.findAll(Specification.allOf(filtros), paginacao).map(UsuarioDTO::de);
     }
 
     @GetMapping("/{id}")

@@ -11,6 +11,9 @@ import br.com.gestao.condominio.espacos.infrastructure.repository.ReservaReposit
 import br.com.gestao.condominio.espacos.infrastructure.specifications.ReservaSpecifications;
 import br.com.gestao.condominio.espacos.infrastructure.repository.UnidadeHabitacionalRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
@@ -42,10 +45,11 @@ public class GerenciarReservasController {
     // Listagem de Reservas: Morador vê apenas as reservas das suas unidades
     @GetMapping
     @Transactional(readOnly = true)
-    public List<ReservaResponseDTO> listarReservas(
+    public Page<ReservaResponseDTO> listarReservas(
             @RequestParam(required = false) UUID idUnidade,
             @RequestParam(required = false) LocalDate dataInicio,
-            @RequestParam(required = false) LocalDate dataFim) {
+            @RequestParam(required = false) LocalDate dataFim,
+            Pageable pageable) {
 
         if (dataInicio != null && dataFim != null && dataInicio.isAfter(dataFim)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A data inicial deve ser anterior ou igual à data final");
@@ -59,9 +63,9 @@ public class GerenciarReservasController {
         if (dataInicio != null) filtros.add(ReservaSpecifications.aPartirDe(dataInicio));
         if (dataFim != null) filtros.add(ReservaSpecifications.ate(dataFim));
 
-        return reservaRepo.findAll(Specification.allOf(filtros), ORDEM_LISTAGEM).stream()
-                .map(ReservaResponseDTO::de)
-                .toList();
+        // A ordenação é fixa: a enviada pelo cliente é ignorada
+        Pageable paginacao = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), ORDEM_LISTAGEM);
+        return reservaRepo.findAll(Specification.allOf(filtros), paginacao).map(ReservaResponseDTO::de);
     }
 
     // Solicitação de Cancelamento de Reserva

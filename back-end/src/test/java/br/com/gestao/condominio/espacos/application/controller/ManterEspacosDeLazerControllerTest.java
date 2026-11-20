@@ -92,29 +92,39 @@ class ManterEspacosDeLazerControllerTest {
         void listaAtivosEInativosOrdenadosPorNomeComOsTurnos() throws Exception {
             listar("", "MORADOR")
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$[*].id", contains(quadraId.toString(), salaoId.toString())))
-                    .andExpect(jsonPath("$[0].status").value("INATIVO"))
-                    .andExpect(jsonPath("$[1].capacidadeMaxima").value(80))
-                    .andExpect(jsonPath("$[1].turnos[*].id", contains(
+                    .andExpect(jsonPath("$.content[*].id", contains(quadraId.toString(), salaoId.toString())))
+                    .andExpect(jsonPath("$.content[0].status").value("INATIVO"))
+                    .andExpect(jsonPath("$.content[1].capacidadeMaxima").value(80))
+                    .andExpect(jsonPath("$.content[1].turnos[*].id", contains(
                             turnoManha.toString(), turnoTarde.toString(), turnoNoite.toString())))
-                    .andExpect(jsonPath("$[1].turnos[0].horarioInicio").value("08:00:00"));
+                    .andExpect(jsonPath("$.content[1].turnos[0].horarioInicio").value("08:00:00"));
         }
 
         @Test
         void filtraPorStatus() throws Exception {
             listar("?status=ATIVO", "PORTEIRO")
-                    .andExpect(jsonPath("$[*].id", contains(salaoId.toString())));
+                    .andExpect(jsonPath("$.content[*].id", contains(salaoId.toString())));
         }
 
         @Test
         void buscaPorNomeSemDiferenciarMaiusculas() throws Exception {
             listar("?busca=QUAD", "SINDICO")
-                    .andExpect(jsonPath("$[*].id", contains(quadraId.toString())));
+                    .andExpect(jsonPath("$.content[*].id", contains(quadraId.toString())));
         }
 
         @Test
         void buscaSemResultadoRetornaListaVazia() throws Exception {
-            listar("?busca=piscina", "ADMINISTRADOR").andExpect(jsonPath("$", hasSize(0)));
+            listar("?busca=piscina", "ADMINISTRADOR").andExpect(jsonPath("$.content", hasSize(0)));
+        }
+
+        @Test
+        void paginaARespostaComOsTurnosDeCadaEspaco() throws Exception {
+            listar("?page=1&size=1", "SINDICO")
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.content[*].id", contains(salaoId.toString())))
+                    .andExpect(jsonPath("$.content[0].turnos", hasSize(3)))
+                    .andExpect(jsonPath("$.totalElements").value(2))
+                    .andExpect(jsonPath("$.totalPages").value(2));
         }
 
         @Test

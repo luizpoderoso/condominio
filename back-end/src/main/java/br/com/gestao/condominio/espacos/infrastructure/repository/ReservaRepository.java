@@ -2,7 +2,8 @@ package br.com.gestao.condominio.espacos.infrastructure.repository;
 
 import br.com.gestao.condominio.espacos.domain.entities.Reserva;
 import br.com.gestao.condominio.espacos.domain.enums.StatusReserva;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -26,7 +27,7 @@ public interface ReservaRepository extends JpaRepository<Reserva, UUID>, JpaSpec
     // Listagem de reservas: carrega espaço, turno e unidade numa única consulta
     @Override
     @EntityGraph(attributePaths = {"espaco", "turno", "unidade"})
-    List<Reserva> findAll(Specification<Reserva> spec, Sort sort);
+    Page<Reserva> findAll(Specification<Reserva> spec, Pageable pageable);
 
     // Cancelamento: carrega o turno junto, necessário para validar o prazo
     @Override

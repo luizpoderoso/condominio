@@ -113,39 +113,52 @@ class GerenciarReservasControllerTest {
         void moradorVeApenasAsReservasDasSuasUnidades() throws Exception {
             listar(moradorId, "MORADOR")
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$[*].idReserva", contains(
+                    .andExpect(jsonPath("$.content[*].idReserva", contains(
                             reservaCanceladaDoMoradorId.toString(), reservaDoMoradorId.toString())));
         }
 
         @Test
         void retornaOsDadosDaReserva() throws Exception {
             listar(moradorId, "MORADOR")
-                    .andExpect(jsonPath("$[1].idEspaco").value(salaoId.toString()))
-                    .andExpect(jsonPath("$[1].espacoNome").value("Salão de Festas"))
-                    .andExpect(jsonPath("$[1].dataReserva").value("2026-11-12"))
-                    .andExpect(jsonPath("$[1].horarioInicio").value("08:00:00"))
-                    .andExpect(jsonPath("$[1].horarioTermino").value("12:00:00"))
-                    .andExpect(jsonPath("$[1].idUnidade").value(unidade101Id.toString()))
-                    .andExpect(jsonPath("$[1].unidadeNome").value("101"))
-                    .andExpect(jsonPath("$[1].unidadeBloco").value("A"))
-                    .andExpect(jsonPath("$[1].status").value("ATIVA"));
+                    .andExpect(jsonPath("$.content[1].idEspaco").value(salaoId.toString()))
+                    .andExpect(jsonPath("$.content[1].espacoNome").value("Salão de Festas"))
+                    .andExpect(jsonPath("$.content[1].dataReserva").value("2026-11-12"))
+                    .andExpect(jsonPath("$.content[1].horarioInicio").value("08:00:00"))
+                    .andExpect(jsonPath("$.content[1].horarioTermino").value("12:00:00"))
+                    .andExpect(jsonPath("$.content[1].idUnidade").value(unidade101Id.toString()))
+                    .andExpect(jsonPath("$.content[1].unidadeNome").value("101"))
+                    .andExpect(jsonPath("$.content[1].unidadeBloco").value("A"))
+                    .andExpect(jsonPath("$.content[1].status").value("ATIVA"));
         }
 
         @Test
         void porteiroVeTodasAsReservasDaMaisRecenteParaAMaisAntiga() throws Exception {
             listar(porteiroId, "PORTEIRO")
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$[*].idReserva", contains(
+                    .andExpect(jsonPath("$.content[*].idReserva", contains(
                             reservaCanceladaDoMoradorId.toString(),
                             reservaDoVizinhoId.toString(),
                             reservaDoMoradorId.toString())));
         }
 
         @Test
+        void paginaARespostaMantendoAOrdemDaMaisRecente() throws Exception {
+            mockMvc.perform(get("/api/espacos/reservas")
+                            .with(autenticacao.como(porteiroId, "PORTEIRO"))
+                            .param("page", "1")
+                            .param("size", "2")
+                            .param("sort", "dataReserva,asc"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.content[*].idReserva", contains(reservaDoMoradorId.toString())))
+                    .andExpect(jsonPath("$.totalElements").value(3))
+                    .andExpect(jsonPath("$.totalPages").value(2));
+        }
+
+        @Test
         void filtraPorUnidade() throws Exception {
             listar(porteiroId, "SINDICO", "idUnidade", unidade202Id.toString())
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$[*].idReserva", contains(reservaDoVizinhoId.toString())));
+                    .andExpect(jsonPath("$.content[*].idReserva", contains(reservaDoVizinhoId.toString())));
         }
 
         @Test
@@ -155,7 +168,7 @@ class GerenciarReservasControllerTest {
                             .param("dataInicio", "2026-11-12")
                             .param("dataFim", "2026-11-15"))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$[*].idReserva", contains(
+                    .andExpect(jsonPath("$.content[*].idReserva", contains(
                             reservaDoVizinhoId.toString(), reservaDoMoradorId.toString())));
         }
 
@@ -163,7 +176,7 @@ class GerenciarReservasControllerTest {
         void moradorNaoVeReservasDeUnidadeDeTerceirosMesmoFiltrando() throws Exception {
             listar(moradorId, "MORADOR", "idUnidade", unidade202Id.toString())
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$", hasSize(0)));
+                    .andExpect(jsonPath("$.content", hasSize(0)));
         }
 
         @Test
