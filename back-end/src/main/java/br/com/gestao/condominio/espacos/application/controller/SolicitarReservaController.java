@@ -55,13 +55,13 @@ public class SolicitarReservaController {
 
         List<Reserva> reservasDaData = reservaRepo.findByEspacoIdAndDataReservaAndStatus(idEspaco, data, StatusReserva.ATIVA);
         List<UUID> turnosOcupadosIds = reservasDaData.stream()
-                .map(r -> r.getTurno().getId())
+                .map(reserva -> reserva.getTurno().getId())
                 .toList();
 
         // Filtragem de turnos disponíveis
         return espaco.getTurnos().stream()
                 .filter(turno -> !turnosOcupadosIds.contains(turno.getId()))
-                .map(t -> new TurnoDTO(t.getId(), t.getHorarioInicio(), t.getHorarioTermino()))
+                .map(turno -> new TurnoDTO(turno.getId(), turno.getHorarioInicio(), turno.getHorarioTermino()))
                 .toList();
     }
 
@@ -72,7 +72,7 @@ public class SolicitarReservaController {
         UUID idRequisitante = usuarioContext.obterUsuarioLogado().id();
         return unidadeRepo.findByVinculos_Usuario_IdAndStatusAtividadeOrderByBlocoAscNomeAsc(idRequisitante, StatusAtividade.ATIVO)
                 .stream()
-                .map(u -> new UnidadeHabitacionalDTO(u.getId(), u.getNome(), u.getBloco()))
+                .map(unidade -> new UnidadeHabitacionalDTO(unidade.getId(), unidade.getNome(), unidade.getBloco()))
                 .toList();
     }
 
@@ -115,7 +115,7 @@ public class SolicitarReservaController {
         }
 
         Turno turno = espaco.getTurnos().stream()
-                .filter(t -> t.getId().equals(dto.idTurno()))
+                .filter(candidato -> candidato.getId().equals(dto.idTurno()))
                 .findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Turno inválido para este espaço"));
 

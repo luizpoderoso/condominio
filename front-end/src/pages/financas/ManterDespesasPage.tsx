@@ -98,7 +98,7 @@ export default function ManterDespesasPage() {
         setNumeroPagina(0);
       }
       setEdicao(null);
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroFormulario(mensagem(e));
     } finally {
@@ -112,7 +112,7 @@ export default function ManterDespesasPage() {
       await inativarDespesa(paraInativar.id);
       setParaInativar(null);
       setSucesso("Despesa inativada. Ela deixa de entrar no cálculo da cota.");
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroInativacao(mensagem(e));
     }
@@ -159,21 +159,21 @@ export default function ManterDespesasPage() {
       )}
 
       <ul className="grid gap-3" aria-label="Lista de despesas">
-        {despesas.map((d) => (
-          <li key={d.id}>
-            <Card className={d.status === "INATIVA" ? "opacity-70" : undefined}>
+        {despesas.map((despesa) => (
+          <li key={despesa.id}>
+            <Card className={despesa.status === "INATIVA" ? "opacity-70" : undefined}>
               <CardContent className="space-y-3 p-4 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <strong className="text-lg">{formatarMoeda(d.valor)}</strong>
-                  <StatusBadge status={d.status} />
+                  <strong className="text-lg">{formatarMoeda(despesa.valor)}</strong>
+                  <StatusBadge status={despesa.status} />
                 </div>
-                <p className="whitespace-pre-line text-sm">{d.detalhes}</p>
+                <p className="whitespace-pre-line text-sm">{despesa.detalhes}</p>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <span className="flex items-center gap-1.5 text-sm capitalize text-muted-foreground"><CalendarDays size={14} />{formatarMes(d.mesReferencia)}</span>
-                  {ehAdministrador && d.status === "ATIVA" && (
+                  <span className="flex items-center gap-1.5 text-sm capitalize text-muted-foreground"><CalendarDays size={14} />{formatarMes(despesa.mesReferencia)}</span>
+                  {ehAdministrador && despesa.status === "ATIVA" && (
                     <div className="ml-auto flex gap-2">
-                      <Button variant="outline" size="sm" onClick={() => abrirAtualizacao(d)}><Pencil />Editar</Button>
-                      <Button variant="outline" size="sm" className="text-destructive" onClick={() => { setErroInativacao(""); setParaInativar(d); }}>
+                      <Button variant="outline" size="sm" onClick={() => abrirAtualizacao(despesa)}><Pencil />Editar</Button>
+                      <Button variant="outline" size="sm" className="text-destructive" onClick={() => { setErroInativacao(""); setParaInativar(despesa); }}>
                         <Ban />Inativar
                       </Button>
                     </div>

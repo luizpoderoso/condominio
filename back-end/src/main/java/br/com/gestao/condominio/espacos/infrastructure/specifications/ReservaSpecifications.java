@@ -17,25 +17,25 @@ public final class ReservaSpecifications {
 
     /** Reservas de unidades às quais o usuário está vinculado. */
     public static Specification<Reserva> deUnidadesDoUsuario(UUID idUsuario) {
-        return (reserva, query, cb) -> {
+        return (reserva, query, criteriaBuilder) -> {
             Subquery<Integer> vinculo = query.subquery(Integer.class);
-            Root<VinculoHabitacional> v = vinculo.from(VinculoHabitacional.class);
-            vinculo.select(cb.literal(1)).where(
-                    cb.equal(v.get("unidade"), reserva.get("unidade")),
-                    cb.equal(v.get("usuario").get("id"), idUsuario));
-            return cb.exists(vinculo);
+            Root<VinculoHabitacional> vinculoHabitacional = vinculo.from(VinculoHabitacional.class);
+            vinculo.select(criteriaBuilder.literal(1)).where(
+                    criteriaBuilder.equal(vinculoHabitacional.get("unidade"), reserva.get("unidade")),
+                    criteriaBuilder.equal(vinculoHabitacional.get("usuario").get("id"), idUsuario));
+            return criteriaBuilder.exists(vinculo);
         };
     }
 
     public static Specification<Reserva> daUnidade(UUID idUnidade) {
-        return (reserva, query, cb) -> cb.equal(reserva.get("unidade").get("id"), idUnidade);
+        return (reserva, query, criteriaBuilder) -> criteriaBuilder.equal(reserva.get("unidade").get("id"), idUnidade);
     }
 
     public static Specification<Reserva> aPartirDe(LocalDate dataInicio) {
-        return (reserva, query, cb) -> cb.greaterThanOrEqualTo(reserva.get("dataReserva"), dataInicio);
+        return (reserva, query, criteriaBuilder) -> criteriaBuilder.greaterThanOrEqualTo(reserva.get("dataReserva"), dataInicio);
     }
 
     public static Specification<Reserva> ate(LocalDate dataFim) {
-        return (reserva, query, cb) -> cb.lessThanOrEqualTo(reserva.get("dataReserva"), dataFim);
+        return (reserva, query, criteriaBuilder) -> criteriaBuilder.lessThanOrEqualTo(reserva.get("dataReserva"), dataFim);
     }
 }

@@ -103,10 +103,10 @@ class ManterCobrancasControllerTest {
 
     @Test
     void emiteUmaCobrancaPendenteParaCadaUnidadeComOValorCalculado() {
-        UnidadeHabitacional a = unidade("101"), b = unidade("102"), c = unidade("103");
-        unidadesOcupadas(a, b, c);
+        UnidadeHabitacional unidade101 = unidade("101"), unidade102 = unidade("102"), unidade103 = unidade("103");
+        unidadesOcupadas(unidade101, unidade102, unidade103);
         despesasDoMes("1000.00");
-        when(cobrancaRepo.saveAll(anyList())).thenAnswer(i -> i.getArgument(0));
+        when(cobrancaRepo.saveAll(anyList())).thenAnswer(invocacao -> invocacao.getArgument(0));
 
         List<CobrancaResponseDTO> resposta = controller.registrarCobrancas(new RegistrarCobrancaRequestDTO(MES, VENCIMENTO));
 
@@ -155,10 +155,10 @@ class ManterCobrancasControllerTest {
 
     @Test
     void naoEmiteCobrancaDuplicadaParaOMesmoMes() {
-        UnidadeHabitacional a = unidade("101");
-        unidadesOcupadas(a);
+        UnidadeHabitacional unidade101 = unidade("101");
+        unidadesOcupadas(unidade101);
         despesasDoMes("500.00");
-        when(cobrancaRepo.existsByUnidadeIdAndMesReferencia(a.getId(), LocalDate.of(2026, 11, 1))).thenReturn(true);
+        when(cobrancaRepo.existsByUnidadeIdAndMesReferencia(unidade101.getId(), LocalDate.of(2026, 11, 1))).thenReturn(true);
 
         assertThatThrownBy(() -> controller.registrarCobrancas(new RegistrarCobrancaRequestDTO(MES, VENCIMENTO)))
                 .isInstanceOf(RegraDeNegocioException.class);

@@ -11,28 +11,28 @@ import java.util.ArrayList;
 
 public class ComunicadoSpecs {
     public static Specification<Comunicado> comFiltro(ComunicadoFiltroDTO filtro, ZoneId zona) {
-        return (root, query, cb) -> {
+        return (root, query, criteriaBuilder) -> {
             if (filtro == null) {
-                return cb.conjunction();
+                return criteriaBuilder.conjunction();
             }
 
             var predicates = new ArrayList<Predicate>();
 
             if (filtro.status() != null) {
-                predicates.add(cb.equal(root.get("status"), filtro.status()));
+                predicates.add(criteriaBuilder.equal(root.get("status"), filtro.status()));
             }
 
             if (filtro.de() != null) {
                 Instant inicio = filtro.de().atStartOfDay(zona).toInstant();
-                predicates.add(cb.greaterThanOrEqualTo(root.<Instant>get("dataPublicacao"), inicio));
+                predicates.add(criteriaBuilder.greaterThanOrEqualTo(root.<Instant>get("dataPublicacao"), inicio));
             }
 
             if (filtro.ate() != null) {
                 Instant fim = filtro.ate().plusDays(1).atStartOfDay(zona).toInstant();
-                predicates.add(cb.lessThan(root.<Instant>get("dataPublicacao"), fim));
+                predicates.add(criteriaBuilder.lessThan(root.<Instant>get("dataPublicacao"), fim));
             }
 
-            return cb.and(predicates.toArray(new Predicate[0]));
+            return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
         };
     }
 }

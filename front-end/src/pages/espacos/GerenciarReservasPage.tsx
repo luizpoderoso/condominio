@@ -16,7 +16,7 @@ import type { Reserva, Unidade } from "@/services/espacos/tipos";
 
 /** Unidades distintas presentes numa lista de reservas, ordenadas por bloco e nome. */
 function unidadesDasReservas(reservas: Reserva[]): Unidade[] {
-  const porId = new Map(reservas.map((r) => [r.idUnidade, { id: r.idUnidade, nome: r.unidadeNome, bloco: r.unidadeBloco }]));
+  const porId = new Map(reservas.map((reserva) => [reserva.idUnidade, { id: reserva.idUnidade, nome: reserva.unidadeNome, bloco: reserva.unidadeBloco }]));
   return [...porId.values()].sort((a, b) => `${a.bloco}${a.nome}`.localeCompare(`${b.bloco}${b.nome}`));
 }
 
@@ -85,7 +85,7 @@ export default function GerenciarReservasPage() {
             <Label htmlFor="filtro-unidade">Unidade</Label>
             <NativeSelect id="filtro-unidade" value={filtros.idUnidade} onChange={(e) => setFiltros({ ...filtros, idUnidade: e.target.value })}>
               <option value="">Todas</option>
-              {unidades.map((u) => <option key={u.id} value={u.id}>{u.nome} – Bloco {u.bloco}</option>)}
+              {unidades.map((unidade) => <option key={unidade.id} value={unidade.id}>{unidade.nome} – Bloco {unidade.bloco}</option>)}
             </NativeSelect>
           </div>
           <div className="space-y-2">
@@ -107,23 +107,23 @@ export default function GerenciarReservasPage() {
       )}
 
       <ul className="grid gap-3" aria-label="Lista de reservas">
-        {reservas.map((r) => (
-          <li key={r.idReserva}>
-            <Card className={r.status === "CANCELADA" ? "opacity-70" : undefined}>
+        {reservas.map((reserva) => (
+          <li key={reserva.idReserva}>
+            <Card className={reserva.status === "CANCELADA" ? "opacity-70" : undefined}>
               <CardContent className="flex flex-wrap items-center gap-4 p-4 sm:p-5">
                 <div className="min-w-0 flex-1 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <strong className="text-base">{r.espacoNome}</strong>
-                    <StatusBadge status={r.status} />
+                    <strong className="text-base">{reserva.espacoNome}</strong>
+                    <StatusBadge status={reserva.status} />
                   </div>
                   <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                    <span className="flex items-center gap-1.5"><CalendarDays size={14} />{formatarData(r.dataReserva)}</span>
-                    <span className="flex items-center gap-1.5"><Clock size={14} />{formatarHorario(r.horarioInicio)} – {formatarHorario(r.horarioTermino)}</span>
-                    <span className="flex items-center gap-1.5"><Home size={14} />{r.unidadeNome} – Bloco {r.unidadeBloco}</span>
+                    <span className="flex items-center gap-1.5"><CalendarDays size={14} />{formatarData(reserva.dataReserva)}</span>
+                    <span className="flex items-center gap-1.5"><Clock size={14} />{formatarHorario(reserva.horarioInicio)} – {formatarHorario(reserva.horarioTermino)}</span>
+                    <span className="flex items-center gap-1.5"><Home size={14} />{reserva.unidadeNome} – Bloco {reserva.unidadeBloco}</span>
                   </div>
                 </div>
-                {r.status === "ATIVA" && (
-                  <Button variant="outline" size="sm" className="text-destructive" onClick={() => { setErroCancelamento(""); setParaCancelar(r); }}>
+                {reserva.status === "ATIVA" && (
+                  <Button variant="outline" size="sm" className="text-destructive" onClick={() => { setErroCancelamento(""); setParaCancelar(reserva); }}>
                     <Ban />Cancelar
                   </Button>
                 )}

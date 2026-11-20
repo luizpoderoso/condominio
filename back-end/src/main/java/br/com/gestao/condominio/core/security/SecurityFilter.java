@@ -1,10 +1,14 @@
 package br.com.gestao.condominio.core.security;
 
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.jspecify.annotations.NonNull;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -16,6 +20,8 @@ import java.util.List;
 
 @Component
 public class SecurityFilter extends OncePerRequestFilter {
+
+    private static final Logger log = LoggerFactory.getLogger(SecurityFilter.class);
 
     private final JwtTokenProvider jwtTokenProvider;
 
@@ -51,11 +57,16 @@ public class SecurityFilter extends OncePerRequestFilter {
 
                 SecurityContextHolder.getContext().setAuthentication(authentication);
 
-            } catch (Exception e) {
-                System.err.println("Falha ao processar o Token JWT no Filtro: " + e.getMessage());
-                e.printStackTrace();
-
+            } catch (ExpiredJwtException e) {
+                // Caso esperado: a requisição segue sem autenticação e, se a rota for protegida,
+                // o AutenticacaoEntryPoint responde 401 dizendo que a sessão expirou
                 SecurityContextHolder.clearContext();
+                request.setAttribute(AutenticacaoEntryPoint.ATRIBUTO_ERRO_TOKEN, AutenticacaoEntryPoint.TOKEN_EXPIRADO);
+            } catch (JwtException | IllegalArgumentException e) {
+                // Assinatura inválida, token malformado ou adulterado
+                log.debug("Token JWT inválido: {}", e.getMessage());
+                SecurityContextHolder.clearContext();
+                request.setAttribute(AutenticacaoEntryPoint.ATRIBUTO_ERRO_TOKEN, AutenticacaoEntryPoint.TOKEN_INVALIDO);
             }
         }
 

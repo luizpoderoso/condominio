@@ -16,19 +16,19 @@ public final class UsuarioSpecifications {
     public static Specification<Usuario> nomeCompletoContem(String termo) {
         String padrao = "%" + termo.trim().toLowerCase(Locale.ROOT) + "%";
 
-        return (usuario, query, cb) ->
-                cb.like(cb.lower(usuario.get("nomeCompleto")), padrao);
+        return (usuario, query, criteriaBuilder) ->
+                criteriaBuilder.like(criteriaBuilder.lower(usuario.get("nomeCompleto")), padrao);
     }
 
     // todo: decidir se fica pois não está previsto nos requisitos
     public static Specification<Usuario> comStatus(StatusUsuario status) {
-        return (usuario, query, cb) ->
-                cb.equal(usuario.get("status"), status);
+        return (usuario, query, criteriaBuilder) ->
+                criteriaBuilder.equal(usuario.get("status"), status);
     }
 
     // Usuários que possuem o papel informado.
     public static Specification<Usuario> comPapel(Papel papel) {
-        return (usuario, query, cb) ->
-                cb.equal(usuario.join("papeis").get("papel"), papel);
+        return (usuario, query, criteriaBuilder) ->
+                criteriaBuilder.equal(usuario.join("papeis").get("papel"), papel);
     }
 }

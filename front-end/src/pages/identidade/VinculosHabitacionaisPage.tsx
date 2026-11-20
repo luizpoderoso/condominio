@@ -49,10 +49,10 @@ export default function VinculosHabitacionaisPage() {
       .catch((e) => setErroUnidades(mensagem(e)));
   }, []);
 
-  const unidadePorId = new Map(unidades.map((u) => [u.id, u]));
+  const unidadePorId = new Map(unidades.map((unidade) => [unidade.id, unidade]));
   const vinculos = detalhe?.vinculos ?? [];
   const unidadesDisponiveis = unidades
-    .filter((u) => u.statusAtividade === "ATIVO" && !vinculos.some((v) => v.idUnidade === u.id))
+    .filter((unidade) => unidade.statusAtividade === "ATIVO" && !vinculos.some((vinculo) => vinculo.idUnidade === unidade.id))
     .sort((a, b) => rotuloUnidade(a).localeCompare(rotuloUnidade(b), "pt-BR", { numeric: true }));
   const selecionadaInadimplente = unidadePorId.get(novaUnidade)?.statusInadimplencia === "INADIMPLENTE";
 
@@ -131,19 +131,19 @@ export default function VinculosHabitacionaisPage() {
       )}
 
       <ul className="grid gap-3 sm:grid-cols-2" aria-label="Lista de moradores">
-        {moradores?.map((m) => (
-          <li key={m.id}>
+        {moradores?.map((morador) => (
+          <li key={morador.id}>
             <Card className="h-full">
               <CardContent className="flex h-full flex-wrap items-center gap-3 p-4 sm:p-5">
                 <div className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground">
-                  {iniciais(m.nomeCompleto)}
+                  {iniciais(morador.nomeCompleto)}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <strong className="block truncate text-base">{m.nomeCompleto}</strong>
-                  <span className="block truncate text-sm text-muted-foreground">{m.email}</span>
+                  <strong className="block truncate text-base">{morador.nomeCompleto}</strong>
+                  <span className="block truncate text-sm text-muted-foreground">{morador.email}</span>
                 </div>
-                <Button variant="outline" size="sm" onClick={() => abrirGerenciamento(m)}
-                  aria-label={`Gerenciar vínculos de ${m.nomeCompleto}`}>
+                <Button variant="outline" size="sm" onClick={() => abrirGerenciamento(morador)}
+                  aria-label={`Gerenciar vínculos de ${morador.nomeCompleto}`}>
                   <Link2 />Gerenciar vínculos
                 </Button>
               </CardContent>
@@ -165,17 +165,17 @@ export default function VinculosHabitacionaisPage() {
             <div className="space-y-4">
               {vinculos.length > 0 ? (
                 <ul className="grid gap-2" aria-label="Vínculos do morador">
-                  {vinculos.map((v) => {
-                    const unidade = unidadeDoVinculo(v);
+                  {vinculos.map((vinculo) => {
+                    const unidade = unidadeDoVinculo(vinculo);
                     return (
-                      <li key={v.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm">
+                      <li key={vinculo.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm">
                         <Home size={16} className="text-muted-foreground" />
-                        <span className="font-medium">{nomeDoVinculo(v)}</span>
+                        <span className="font-medium">{nomeDoVinculo(vinculo)}</span>
                         {unidade?.statusAtividade === "INATIVO" && <Badge variant="muted">Inativa</Badge>}
                         {unidade?.statusInadimplencia === "INADIMPLENTE" && <Badge variant="warning">Inadimplente</Badge>}
                         <button type="button" className="cursor-pointer ml-auto rounded p-1 text-muted-foreground hover:bg-muted hover:text-destructive disabled:cursor-not-allowed disabled:opacity-50"
-                          aria-label={`Remover vínculo com ${nomeDoVinculo(v)}`} disabled={enviando}
-                          onClick={() => { setErroVinculo(""); setRemovendo(v); }}>
+                          aria-label={`Remover vínculo com ${nomeDoVinculo(vinculo)}`} disabled={enviando}
+                          onClick={() => { setErroVinculo(""); setRemovendo(vinculo); }}>
                           <X className="size-4" />
                         </button>
                       </li>
@@ -210,7 +210,7 @@ export default function VinculosHabitacionaisPage() {
                       {/* key: depois de adicionar ou remover um vínculo, o campo volta vazio */}
                       <BuscaDeUnidade key={`${detalhe.id}-${vinculos.length}`} id="nova-unidade"
                         unidades={unidadesDisponiveis} valor={novaUnidade} aoSelecionar={setNovaUnidade}
-                        detalheDaSugestao={(u) => u.statusInadimplencia === "INADIMPLENTE" && <Badge variant="warning">Inadimplente</Badge>} />
+                        detalheDaSugestao={(unidade) => unidade.statusInadimplencia === "INADIMPLENTE" && <Badge variant="warning">Inadimplente</Badge>} />
                     </div>
                     <Button type="submit" variant="outline" disabled={!novaUnidade || enviando}>
                       <Plus />{enviando && !removendo ? "Adicionando…" : "Adicionar"}

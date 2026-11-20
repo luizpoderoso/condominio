@@ -67,8 +67,8 @@ class ManterVisitantesControllerListarVisitasTest {
         return visita;
     }
 
-    private static VisitaResponseDTO dto(Visita v) {
-        return VisitaResponseDTO.de(v);
+    private static VisitaResponseDTO dto(Visita visita) {
+        return VisitaResponseDTO.de(visita);
     }
 
     // ---------- ordenação e conversão ----------

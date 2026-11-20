@@ -9,10 +9,10 @@ public record HistoricoChamadoResponseDTO(
         StatusChamado statusRegistrado,
         Instant dataAlteracao
 ) {
-    public static HistoricoChamadoResponseDTO de(HistoricoDeChamado h) {
+    public static HistoricoChamadoResponseDTO de(HistoricoDeChamado historico) {
         return new HistoricoChamadoResponseDTO(
-                h.getStatusRegistrado(),
-                h.getDataAlteracao()
+                historico.getStatusRegistrado(),
+                historico.getDataAlteracao()
         );
     }
 }

@@ -46,7 +46,7 @@ public class GerenciarPapelDoUsuarioController {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não foi encontrado."));
 
         // Redundância
-        PapelUsuario papelAlvo = usuario.getPapeis().stream().filter(p -> p.getId().equals(idPapel)).findFirst()
+        PapelUsuario papelAlvo = usuario.getPapeis().stream().filter(papelUsuario -> papelUsuario.getId().equals(idPapel)).findFirst()
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Papel não foi encontrado."));
 
         assegurarAutorizacao(papelAlvo.getPapel());

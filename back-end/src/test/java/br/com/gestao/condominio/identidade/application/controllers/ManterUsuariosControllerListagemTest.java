@@ -57,7 +57,7 @@ class ManterUsuariosControllerListagemTest {
 
     // Critérios falsos para executar a Specification enviada ao repositório
     Root<Usuario> root;
-    CriteriaBuilder cb;
+    CriteriaBuilder criteriaBuilder;
     Path<Object> caminhoNome;
     Path<Object> caminhoStatus;
     Join<Object, Object> joinPapeis;
@@ -71,7 +71,7 @@ class ManterUsuariosControllerListagemTest {
         lenient().when(usuarioRepository.findAll(any(Specification.class), any(Sort.class))).thenReturn(List.of());
 
         root = mock(Root.class);
-        cb = mock(CriteriaBuilder.class);
+        criteriaBuilder = mock(CriteriaBuilder.class);
         caminhoNome = mock(Path.class);
         caminhoStatus = mock(Path.class);
         caminhoPapel = mock(Path.class);
@@ -94,32 +94,32 @@ class ManterUsuariosControllerListagemTest {
     /** Captura a Specification enviada ao repositório e a executa contra os critérios falsos. */
     private void executarSpecificationEnviada() {
         verify(usuarioRepository).findAll(specCaptor.capture(), sortCaptor.capture());
-        specCaptor.getValue().toPredicate(root, mock(CriteriaQuery.class), cb);
+        specCaptor.getValue().toPredicate(root, mock(CriteriaQuery.class), criteriaBuilder);
     }
 
     private void assertFiltrouPorNome(String padraoEsperado) {
-        verify(cb).like(any(), eq(padraoEsperado));
+        verify(criteriaBuilder).like(any(), eq(padraoEsperado));
     }
 
     private void assertNaoFiltrouPorNome() {
-        verify(cb, never()).like(any(), anyString());
+        verify(criteriaBuilder, never()).like(any(), anyString());
     }
 
     private void assertFiltrouPorStatus(StatusUsuario status) {
-        verify(cb).equal(caminhoStatus, status);
+        verify(criteriaBuilder).equal(caminhoStatus, status);
     }
 
     private void assertNaoFiltrouPorStatus() {
-        verify(cb, never()).equal(eq(caminhoStatus), any(Object.class));
+        verify(criteriaBuilder, never()).equal(eq(caminhoStatus), any(Object.class));
     }
 
     private void assertFiltrouPorPapel(Papel papel) {
-        verify(cb).equal(caminhoPapel, papel);
+        verify(criteriaBuilder).equal(caminhoPapel, papel);
     }
 
     private void assertNaoFiltrouPorPapel() {
         verify(root, never()).join(anyString());
-        verify(cb, never()).equal(eq(caminhoPapel), any(Object.class));
+        verify(criteriaBuilder, never()).equal(eq(caminhoPapel), any(Object.class));
     }
 
     @Test
@@ -242,6 +242,6 @@ class ManterUsuariosControllerListagemTest {
         controller.listarUsuarios(null, null, null);
         executarSpecificationEnviada();
 
-        verify(cb).equal(caminhoPapel, Papel.MORADOR);
+        verify(criteriaBuilder).equal(caminhoPapel, Papel.MORADOR);
     }
 }

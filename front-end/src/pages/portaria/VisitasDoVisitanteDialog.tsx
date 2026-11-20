@@ -83,7 +83,7 @@ function Conteudo({ visitante, onFechar }: { visitante: Visitante; onFechar: () 
       setAdicionando(false);
       setSucesso(`Visita registrada na unidade ${rotuloUnidade({ nome: visita.nomeUnidade, bloco: visita.blocoUnidade })}.`);
       setNumeroPagina(0); // a mais recente aparece na primeira página
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroRegistro(mensagem(e));
     } finally {
@@ -133,10 +133,10 @@ function Conteudo({ visitante, onFechar }: { visitante: Visitante; onFechar: () 
         )}
 
         <ul className="grid gap-2" aria-label="Visitas do visitante">
-          {visitas.map((v) => (
-            <li key={v.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg border border-border p-3 text-sm">
-              <span className="flex items-center gap-1.5 font-medium"><Home size={14} />Unidade {rotuloUnidade({ nome: v.nomeUnidade, bloco: v.blocoUnidade })}</span>
-              <span className="flex items-center gap-1.5 text-muted-foreground"><CalendarDays size={14} />{formatarDataHora(v.dataEHoraVisita)}</span>
+          {visitas.map((visita) => (
+            <li key={visita.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg border border-border p-3 text-sm">
+              <span className="flex items-center gap-1.5 font-medium"><Home size={14} />Unidade {rotuloUnidade({ nome: visita.nomeUnidade, bloco: visita.blocoUnidade })}</span>
+              <span className="flex items-center gap-1.5 text-muted-foreground"><CalendarDays size={14} />{formatarDataHora(visita.dataEHoraVisita)}</span>
             </li>
           ))}
         </ul>

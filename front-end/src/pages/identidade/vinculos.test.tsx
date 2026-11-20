@@ -26,7 +26,7 @@ const agir = (interacao: () => void) => act(async () => interacao());
 /** Digita na busca de unidade do diálogo e devolve o texto das sugestões. */
 async function buscarUnidade(dialogo: HTMLElement, busca: string) {
     await agir(() => fireEvent.change(within(dialogo).getByLabelText('Adicionar unidade'), { target: { value: busca } }));
-    return within(dialogo).queryAllByRole('option').map((o) => o.textContent);
+    return within(dialogo).queryAllByRole('option').map((opcao) => opcao.textContent);
 }
 
 /** Digita na busca de unidade do diálogo e escolhe a sugestão. */

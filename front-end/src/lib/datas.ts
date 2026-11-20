@@ -70,8 +70,8 @@ export const MES_VALIDO = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 /** `true` se for `AAAA-MM` com ano de 4 dígitos dentro da faixa aceita. */
 export function mesValido(mes: string): boolean {
-    const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(mes);
-    return m !== null && Number(m[1]) >= ANO_MINIMO && Number(m[1]) <= ANO_MAXIMO;
+    const correspondencia = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(mes);
+    return correspondencia !== null && Number(correspondencia[1]) >= ANO_MINIMO && Number(correspondencia[1]) <= ANO_MAXIMO;
 }
 
 /** `AAAA-MM-DD` → "25/11/2026" (sem passar por UTC, para não "virar o dia"). */

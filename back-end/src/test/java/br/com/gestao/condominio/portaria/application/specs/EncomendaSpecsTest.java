@@ -35,14 +35,14 @@ class EncomendaSpecsTest {
 
     Root<Encomenda> root;
     CriteriaQuery<?> query;
-    CriteriaBuilder cb;
+    CriteriaBuilder criteriaBuilder;
     Path<Instant> caminhoData;
 
     @BeforeEach
     void preparar() {
         root = mock(Root.class);
         query = mock(CriteriaQuery.class);
-        cb = mock(CriteriaBuilder.class);
+        criteriaBuilder = mock(CriteriaBuilder.class);
         caminhoData = mock(Path.class);
         when(root.<Instant>get("dataRecebimento")).thenReturn(caminhoData);
     }
@@ -51,39 +51,39 @@ class EncomendaSpecsTest {
 
     @Test
     void dataInicialEInclusiva() {
-        EncomendaSpecs.comData(DE, ATE, AGORA).toPredicate(root, query, cb);
+        EncomendaSpecs.comData(DE, ATE, AGORA).toPredicate(root, query, criteriaBuilder);
 
-        verify(cb).greaterThanOrEqualTo(caminhoData, DE);
+        verify(criteriaBuilder).greaterThanOrEqualTo(caminhoData, DE);
     }
 
     @Test
     void semDataInicialNaoLimitaOComeco() {
-        EncomendaSpecs.comData(null, ATE, AGORA).toPredicate(root, query, cb);
+        EncomendaSpecs.comData(null, ATE, AGORA).toPredicate(root, query, criteriaBuilder);
 
-        verify(cb, never()).greaterThanOrEqualTo(eq(caminhoData), any(Instant.class));
+        verify(criteriaBuilder, never()).greaterThanOrEqualTo(eq(caminhoData), any(Instant.class));
     }
 
     @Test
     void dataFinalEInclusiva() {
-        EncomendaSpecs.comData(DE, ATE, AGORA).toPredicate(root, query, cb);
+        EncomendaSpecs.comData(DE, ATE, AGORA).toPredicate(root, query, criteriaBuilder);
 
-        verify(cb).lessThanOrEqualTo(caminhoData, ATE);
-        verify(cb, never()).lessThanOrEqualTo(caminhoData, AGORA);
+        verify(criteriaBuilder).lessThanOrEqualTo(caminhoData, ATE);
+        verify(criteriaBuilder, never()).lessThanOrEqualTo(caminhoData, AGORA);
     }
 
     @Test
     void semDataFinalOLimiteEOInstanteAtual() {
-        EncomendaSpecs.comData(DE, null, AGORA).toPredicate(root, query, cb);
+        EncomendaSpecs.comData(DE, null, AGORA).toPredicate(root, query, criteriaBuilder);
 
-        verify(cb).lessThanOrEqualTo(caminhoData, AGORA);
+        verify(criteriaBuilder).lessThanOrEqualTo(caminhoData, AGORA);
     }
 
     @Test
     void semPeriodoSoExcluiEncomendasDoFuturo() {
-        EncomendaSpecs.comData(null, null, AGORA).toPredicate(root, query, cb);
+        EncomendaSpecs.comData(null, null, AGORA).toPredicate(root, query, criteriaBuilder);
 
-        verify(cb, never()).greaterThanOrEqualTo(eq(caminhoData), any(Instant.class));
-        verify(cb).lessThanOrEqualTo(caminhoData, AGORA);
+        verify(criteriaBuilder, never()).greaterThanOrEqualTo(eq(caminhoData), any(Instant.class));
+        verify(criteriaBuilder).lessThanOrEqualTo(caminhoData, AGORA);
     }
 
     @Test
@@ -91,11 +91,11 @@ class EncomendaSpecsTest {
         Predicate depois = mock(Predicate.class);
         Predicate antes = mock(Predicate.class);
         Predicate combinado = mock(Predicate.class);
-        when(cb.greaterThanOrEqualTo(caminhoData, DE)).thenReturn(depois);
-        when(cb.lessThanOrEqualTo(caminhoData, ATE)).thenReturn(antes);
-        when(cb.and(new Predicate[]{depois, antes})).thenReturn(combinado); // a Specification usa a versão varargs de and()
+        when(criteriaBuilder.greaterThanOrEqualTo(caminhoData, DE)).thenReturn(depois);
+        when(criteriaBuilder.lessThanOrEqualTo(caminhoData, ATE)).thenReturn(antes);
+        when(criteriaBuilder.and(new Predicate[]{depois, antes})).thenReturn(combinado); // a Specification usa a versão varargs de and()
 
-        Predicate resultado = EncomendaSpecs.comData(DE, ATE, AGORA).toPredicate(root, query, cb);
+        Predicate resultado = EncomendaSpecs.comData(DE, ATE, AGORA).toPredicate(root, query, criteriaBuilder);
 
         assertThat(resultado).isSameAs(combinado);
     }
@@ -107,9 +107,9 @@ class EncomendaSpecsTest {
         Path<Object> caminhoStatus = mock(Path.class);
         Predicate igual = mock(Predicate.class);
         when(root.get("status")).thenReturn(caminhoStatus);
-        when(cb.equal(caminhoStatus, StatusEncomenda.ENTREGUE)).thenReturn(igual);
+        when(criteriaBuilder.equal(caminhoStatus, StatusEncomenda.ENTREGUE)).thenReturn(igual);
 
-        Predicate resultado = EncomendaSpecs.comStatus(StatusEncomenda.ENTREGUE).toPredicate(root, query, cb);
+        Predicate resultado = EncomendaSpecs.comStatus(StatusEncomenda.ENTREGUE).toPredicate(root, query, criteriaBuilder);
 
         assertThat(resultado).isSameAs(igual);
     }
@@ -117,12 +117,12 @@ class EncomendaSpecsTest {
     @Test
     void semStatusNaoFiltraNada() {
         Predicate todas = mock(Predicate.class);
-        when(cb.conjunction()).thenReturn(todas);
+        when(criteriaBuilder.conjunction()).thenReturn(todas);
 
-        Predicate resultado = EncomendaSpecs.comStatus(null).toPredicate(root, query, cb);
+        Predicate resultado = EncomendaSpecs.comStatus(null).toPredicate(root, query, criteriaBuilder);
 
         assertThat(resultado).isSameAs(todas);
-        verify(cb, never()).equal(any(), any(Object.class));
+        verify(criteriaBuilder, never()).equal(any(), any(Object.class));
     }
 
     // ---------- dasUnidades ----------
@@ -137,7 +137,7 @@ class EncomendaSpecsTest {
         when(unidade.get("id")).thenReturn(idDaUnidade);
         when(idDaUnidade.in(ids)).thenReturn(dentro);
 
-        Predicate resultado = EncomendaSpecs.dasUnidades(ids).toPredicate(root, query, cb);
+        Predicate resultado = EncomendaSpecs.dasUnidades(ids).toPredicate(root, query, criteriaBuilder);
 
         assertThat(resultado).isSameAs(dentro);
     }
@@ -145,9 +145,9 @@ class EncomendaSpecsTest {
     @Test
     void semUnidadesNaoDevolveNenhumaEncomenda() {
         Predicate nenhuma = mock(Predicate.class);
-        when(cb.disjunction()).thenReturn(nenhuma);
+        when(criteriaBuilder.disjunction()).thenReturn(nenhuma);
 
-        Predicate resultado = EncomendaSpecs.dasUnidades(Set.of()).toPredicate(root, query, cb);
+        Predicate resultado = EncomendaSpecs.dasUnidades(Set.of()).toPredicate(root, query, criteriaBuilder);
 
         assertThat(resultado).isSameAs(nenhuma);
     }
