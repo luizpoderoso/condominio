@@ -36,16 +36,16 @@ public class AtualizarSessaoController {
     public SessaoAutorizadaDTO atualizarSessao(@RequestBody @Valid AtualizarSessaoRequestDTO requestDTO) {
         // Nesse caso é 401 mesmo porque é a sessão do usuário
         Sessao sessao = sessaoRepository.findByToken(requestDTO.refreshToken())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sessão não foi encontrada."));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sessão inválida. Autentique-se novamente."));
 
         if (!sessao.ehValida())
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sessão expirou! Autentique-se novamente.");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sessão inválida. Autentique-se novamente.");
 
         Usuario usuario = usuarioRepository.findById(sessao.getIdUsuario())
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado."));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sessão inválida. Autentique-se novamente."));
 
         if (usuario.getStatus() == StatusUsuario.INATIVO)
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sessão expirou! Autentique-se novamente.");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sessão inválida. Autentique-se novamente.");
 
         Papel papel = sessao.getPapel();
 
