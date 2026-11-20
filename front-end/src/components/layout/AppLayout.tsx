@@ -18,8 +18,8 @@ export function AppLayout() {
 
   return (
     <div className="flex min-h-screen bg-background">
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-sidebar px-4 py-5 lg:flex">
-        <Link to="/" className="mb-8 flex items-center gap-3 px-2">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col self-start border-r border-border bg-sidebar px-4 py-5 lg:flex">
+        <Link to="/" className="mb-8 flex shrink-0 items-center gap-3 px-2">
           <div className="grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground"><Building2 size={22} /></div>
           <div className="leading-tight">
             <strong className="font-display text-lg">Condomínio</strong>
@@ -27,7 +27,7 @@ export function AppLayout() {
           </div>
         </Link>
 
-        <nav aria-label="Menu principal" className="space-y-6">
+        <nav aria-label="Menu principal" className="-mx-1 mb-4 min-h-0 flex-1 space-y-6 overflow-y-auto px-1">
           <NavLink to="/" end className={classeLink}><LayoutDashboard size={18} strokeWidth={1.8} />Início</NavLink>
           {agruparFuncionalidades(funcionalidades).map(([grupo, itens]) => (
             <div key={grupo}>
@@ -44,7 +44,7 @@ export function AppLayout() {
         <NavLink
           to={CAMINHO_MINHA_CONTA}
           title="Minha conta"
-          className={({ isActive }) => cn("mt-auto flex items-center gap-3 rounded-xl border border-border p-3 transition-colors", isActive ? "bg-accent" : "hover:bg-muted")}
+          className={({ isActive }) => cn("flex shrink-0 items-center gap-3 rounded-xl border border-border p-3 transition-colors", isActive ? "bg-accent" : "hover:bg-muted")}
         >
           <div className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground">{iniciais(sessao.usuario.nomeCompleto)}</div>
           <div className="min-w-0 leading-tight">
