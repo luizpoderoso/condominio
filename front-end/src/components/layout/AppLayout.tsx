@@ -2,20 +2,13 @@ import { Link, NavLink, Outlet } from "react-router-dom";
 import { Building2, LayoutDashboard, LogOut, UserRound } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
-import { CAMINHO_MINHA_CONTA, funcionalidadesDoPerfil, type Funcionalidade } from "@/routes/funcionalidades";
+import { agruparFuncionalidades, CAMINHO_MINHA_CONTA, funcionalidadesDoPerfil } from "@/routes/funcionalidades";
 import { ROTULO_PERFIL } from "@/services/identidade/tipos";
 import { cn, iniciais } from "@/lib/utils";
 
 const classeItem = "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium";
 const classeLink = ({ isActive }: { isActive: boolean }) =>
   cn(classeItem, isActive ? "bg-accent text-accent-foreground" : "text-foreground hover:bg-muted");
-
-/** Agrupa as funcionalidades pelo grupo do menu, mantendo a ordem do registro. */
-function agrupar(funcionalidades: Funcionalidade[]) {
-  const grupos = new Map<string, Funcionalidade[]>();
-  funcionalidades.forEach((funcionalidade) => grupos.set(funcionalidade.grupo, [...(grupos.get(funcionalidade.grupo) ?? []), funcionalidade]));
-  return [...grupos.entries()];
-}
 
 /** Estrutura das telas autenticadas: menu lateral, cabeçalho com o usuário e o conteúdo da rota. */
 export function AppLayout() {
@@ -25,8 +18,8 @@ export function AppLayout() {
 
   return (
     <div className="flex min-h-screen bg-background">
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-sidebar px-4 py-5 lg:flex">
-        <Link to="/" className="mb-8 flex items-center gap-3 px-2">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col self-start border-r border-border bg-sidebar px-4 py-5 lg:flex">
+        <Link to="/" className="mb-8 flex shrink-0 items-center gap-3 px-2">
           <div className="grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground"><Building2 size={22} /></div>
           <div className="leading-tight">
             <strong className="font-display text-lg">Condomínio</strong>
@@ -34,9 +27,9 @@ export function AppLayout() {
           </div>
         </Link>
 
-        <nav aria-label="Menu principal" className="space-y-6">
+        <nav aria-label="Menu principal" className="-mx-1 mb-4 min-h-0 flex-1 space-y-6 overflow-y-auto px-1">
           <NavLink to="/" end className={classeLink}><LayoutDashboard size={18} strokeWidth={1.8} />Início</NavLink>
-          {agrupar(funcionalidades).map(([grupo, itens]) => (
+          {agruparFuncionalidades(funcionalidades).map(([grupo, itens]) => (
             <div key={grupo}>
               <p className="mb-2 px-3 text-[11px] font-semibold tracking-widest text-muted-foreground">{grupo}</p>
               {itens.map(({ caminho, titulo, icone: Icone }) => (
@@ -51,7 +44,7 @@ export function AppLayout() {
         <NavLink
           to={CAMINHO_MINHA_CONTA}
           title="Minha conta"
-          className={({ isActive }) => cn("mt-auto flex items-center gap-3 rounded-xl border border-border p-3 transition-colors", isActive ? "bg-accent" : "hover:bg-muted")}
+          className={({ isActive }) => cn("flex shrink-0 items-center gap-3 rounded-xl border border-border p-3 transition-colors", isActive ? "bg-accent" : "hover:bg-muted")}
         >
           <div className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground">{iniciais(sessao.usuario.nomeCompleto)}</div>
           <div className="min-w-0 leading-tight">
