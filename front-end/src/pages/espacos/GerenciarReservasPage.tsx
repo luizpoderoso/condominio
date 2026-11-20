@@ -7,8 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
+import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
 import { Input, NativeSelect } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { formatarData, formatarHorario } from "@/lib/datas";
 import { cancelarReserva, listarReservas } from "@/services/espacos/reservasService";
 import { mensagemDeErro as mensagem } from "@/services/api";
@@ -79,25 +79,20 @@ export default function GerenciarReservasPage() {
         {ehMorador && <Button asChild><Link to="/reservas/nova"><CalendarPlus />Nova reserva</Link></Button>}
       </div>
 
-      <Card>
-        <CardContent className="grid gap-4 pt-6 sm:grid-cols-3">
-          <div className="space-y-2">
-            <Label htmlFor="filtro-unidade">Unidade</Label>
-            <NativeSelect id="filtro-unidade" value={filtros.idUnidade} onChange={(e) => setFiltros({ ...filtros, idUnidade: e.target.value })}>
-              <option value="">Todas</option>
-              {unidades.map((unidade) => <option key={unidade.id} value={unidade.id}>{unidade.nome} – Bloco {unidade.bloco}</option>)}
-            </NativeSelect>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="filtro-inicio">De</Label>
-            <Input id="filtro-inicio" type="date" value={filtros.dataInicio} onChange={(e) => setFiltros({ ...filtros, dataInicio: e.target.value })} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="filtro-fim">Até</Label>
-            <Input id="filtro-fim" type="date" value={filtros.dataFim} onChange={(e) => setFiltros({ ...filtros, dataFim: e.target.value })} />
-          </div>
-        </CardContent>
-      </Card>
+      <Filtros>
+        <CampoDeFiltro id="filtro-unidade" rotulo="Unidade" className="sm:w-48">
+          <NativeSelect id="filtro-unidade" value={filtros.idUnidade} onChange={(e) => setFiltros({ ...filtros, idUnidade: e.target.value })}>
+            <option value="">Todas</option>
+            {unidades.map((unidade) => <option key={unidade.id} value={unidade.id}>{unidade.nome} – Bloco {unidade.bloco}</option>)}
+          </NativeSelect>
+        </CampoDeFiltro>
+        <CampoDeFiltro id="filtro-inicio" rotulo="De" className="sm:w-44">
+          <Input id="filtro-inicio" type="date" value={filtros.dataInicio} onChange={(e) => setFiltros({ ...filtros, dataInicio: e.target.value })} />
+        </CampoDeFiltro>
+        <CampoDeFiltro id="filtro-fim" rotulo="Até" className="sm:w-44">
+          <Input id="filtro-fim" type="date" value={filtros.dataFim} onChange={(e) => setFiltros({ ...filtros, dataFim: e.target.value })} />
+        </CampoDeFiltro>
+      </Filtros>
 
       {sucesso && <Alert><CircleCheck className="size-4" /><AlertDescription>{sucesso}</AlertDescription></Alert>}
       {erroLista && <Alert variant="destructive"><TriangleAlert className="size-4" /><AlertDescription>{erroLista}</AlertDescription></Alert>}

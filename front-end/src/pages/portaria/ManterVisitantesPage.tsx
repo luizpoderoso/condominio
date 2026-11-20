@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Ban, CircleCheck, Eye, Filter, Plus, Search, TriangleAlert, User } from "lucide-react";
+import { Ban, CircleCheck, Eye, Plus, Search, TriangleAlert, User } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
 import { Paginacao } from "@/components/ui/paginacao";
 import { formatarCpf, somenteDigitos } from "@/lib/cpf";
 import { mensagemDeErro as mensagem } from "@/services/api";
@@ -122,17 +123,15 @@ export default function ManterVisitantesPage() {
         <Button onClick={abrirRegistro}><Plus />Novo visitante</Button>
       </div>
 
-      <div className="flex flex-wrap items-end gap-4 border-b border-border pb-6">
-        <span className="flex items-center gap-2 pb-2 text-sm text-muted-foreground"><Filter size={16} />Filtros</span>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-nome" className="text-xs text-muted-foreground">Nome do visitante</Label>
+      <Filtros>
+        <CampoDeFiltro id="filtro-nome" rotulo="Nome do visitante" className="sm:w-64">
           <div className="relative">
             <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input id="filtro-nome" className="w-64 pl-8" placeholder="Ex.: Carlos" value={busca}
+            <Input id="filtro-nome" className="pl-8" placeholder="Ex.: Carlos" value={busca}
               onChange={(e) => alterarBusca(e.target.value)} />
           </div>
-        </div>
-      </div>
+        </CampoDeFiltro>
+      </Filtros>
 
       {sucesso && <Alert><CircleCheck className="size-4" /><AlertDescription>{sucesso}</AlertDescription></Alert>}
       {erroLista && <Alert variant="destructive"><TriangleAlert className="size-4" /><AlertDescription>{erroLista}</AlertDescription></Alert>}

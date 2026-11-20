@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Ban, CalendarDays, CircleCheck, Clock, Filter, Pencil, Plus, RotateCcw, Search, Trash2, Trees, TriangleAlert, Users } from "lucide-react";
+import { Ban, CalendarDays, CircleCheck, Clock, Pencil, Plus, RotateCcw, Search, Trash2, Trees, TriangleAlert, Users } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
 import { dataDeHoje, formatarHorario } from "@/lib/datas";
 import { mensagemDeErro as mensagem } from "@/services/api";
 import {
@@ -114,26 +115,23 @@ export default function EspacosDeLazerPage() {
         {podeGerenciar && <Button onClick={() => abrirFormulario(null)}><Plus />Novo espaço</Button>}
       </div>
 
-      <div className="flex flex-wrap items-end gap-4 border-b border-border pb-6">
-        <span className="flex items-center gap-2 pb-2 text-sm text-muted-foreground"><Filter size={16} />Filtros</span>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-busca" className="text-xs text-muted-foreground">Nome do espaço</Label>
+      <Filtros>
+        <CampoDeFiltro id="filtro-busca" rotulo="Nome do espaço" className="sm:w-56">
           <div className="relative">
             <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input id="filtro-busca" className="w-56 pl-8" placeholder="Ex.: Salão" value={filtros.busca}
+            <Input id="filtro-busca" className="pl-8" placeholder="Ex.: Salão" value={filtros.busca}
               onChange={(e) => setFiltros({ ...filtros, busca: e.target.value })} />
           </div>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-status" className="text-xs text-muted-foreground">Status</Label>
-          <NativeSelect id="filtro-status" className="w-40" value={filtros.status}
+        </CampoDeFiltro>
+        <CampoDeFiltro id="filtro-status" rotulo="Status" className="sm:w-40">
+          <NativeSelect id="filtro-status" value={filtros.status}
             onChange={(e) => setFiltros({ ...filtros, status: e.target.value as StatusAtividade | "" })}>
             <option value="">Todos</option>
             <option value="ATIVO">Ativos</option>
             <option value="INATIVO">Inativos</option>
           </NativeSelect>
-        </div>
-      </div>
+        </CampoDeFiltro>
+      </Filtros>
 
       {sucesso && <Alert><CircleCheck className="size-4" /><AlertDescription>{sucesso}</AlertDescription></Alert>}
       {erroLista && <Alert variant="destructive"><TriangleAlert className="size-4" /><AlertDescription>{erroLista}</AlertDescription></Alert>}

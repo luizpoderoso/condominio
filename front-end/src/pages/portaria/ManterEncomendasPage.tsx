@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Ban, CalendarDays, CircleCheck, Filter, PackageCheck, Plus, TriangleAlert } from "lucide-react";
+import { Ban, CalendarDays, CircleCheck, PackageCheck, Plus, TriangleAlert } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
 import { Paginacao } from "@/components/ui/paginacao";
 import { Textarea } from "@/components/ui/textarea";
 import { BuscaDeUnidade, manterDialogoComListaAberta } from "@/components/espacos/BuscaDeUnidade";
@@ -195,34 +196,30 @@ export default function ManterEncomendasPage() {
         {podeGerir && <Button onClick={abrirRegistro}><Plus />Nova encomenda</Button>}
       </div>
 
-      <form onSubmit={filtrar} className="flex flex-wrap items-end gap-4 border-b border-border pb-6">
-        <span className="flex items-center gap-2 pb-2 text-sm text-muted-foreground"><Filter size={16} />Filtros</span>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-status" className="text-xs text-muted-foreground">Status</Label>
-          <NativeSelect id="filtro-status" className="w-44" value={rascunho.status}
+      <Filtros onSubmit={filtrar}>
+        <CampoDeFiltro id="filtro-status" rotulo="Status" className="sm:w-44">
+          <NativeSelect id="filtro-status" value={rascunho.status}
             onChange={(e) => setRascunho({ ...rascunho, status: e.target.value as StatusEncomenda | "" })}>
             <option value="">Todos</option>
             {(Object.keys(ROTULO_STATUS_ENCOMENDA) as StatusEncomenda[]).map((status) => (
               <option key={status} value={status}>{ROTULO_STATUS_ENCOMENDA[status]}</option>
             ))}
           </NativeSelect>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-de" className="text-xs text-muted-foreground">De</Label>
-          <Input id="filtro-de" type="date" className="w-44" max={dataDeHoje()} value={rascunho.de}
+        </CampoDeFiltro>
+        <CampoDeFiltro id="filtro-de" rotulo="De" className="sm:w-44">
+          <Input id="filtro-de" type="date" max={dataDeHoje()} value={rascunho.de}
             onChange={(e) => setRascunho({ ...rascunho, de: e.target.value })} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-ate" className="text-xs text-muted-foreground">Até</Label>
-          <Input id="filtro-ate" type="date" className="w-44" value={rascunho.ate}
+        </CampoDeFiltro>
+        <CampoDeFiltro id="filtro-ate" rotulo="Até" className="sm:w-44">
+          <Input id="filtro-ate" type="date" value={rascunho.ate}
             onChange={(e) => setRascunho({ ...rascunho, ate: e.target.value })} />
-        </div>
+        </CampoDeFiltro>
         <div className="flex gap-2">
           <Button type="submit">Filtrar</Button>
           <Button type="button" variant="ghost" onClick={limparFiltros}>Limpar</Button>
         </div>
         {erroFiltro && <p role="alert" className="w-full text-sm text-destructive">{erroFiltro}</p>}
-      </form>
+      </Filtros>
 
       {sucesso && <Alert><CircleCheck className="size-4" /><AlertDescription>{sucesso}</AlertDescription></Alert>}
       {erroLista && <Alert variant="destructive"><TriangleAlert className="size-4" /><AlertDescription>{erroLista}</AlertDescription></Alert>}

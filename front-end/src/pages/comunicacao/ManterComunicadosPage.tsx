@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { ArrowRight, Ban, CalendarDays, CircleCheck, Filter, Megaphone, Plus, TriangleAlert, User } from "lucide-react";
+import { ArrowRight, Ban, CalendarDays, CircleCheck, Megaphone, Plus, TriangleAlert, User } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
 import { Paginacao } from "@/components/ui/paginacao";
 import { Textarea } from "@/components/ui/textarea";
 import { formatarDataCurta, formatarDataHora } from "@/lib/datas";
@@ -150,26 +151,22 @@ export default function ManterComunicadosPage() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-end gap-4 border-b border-border pb-6">
-        <span className="flex items-center gap-2 pb-2 text-sm text-muted-foreground"><Filter size={16} />Filtros</span>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-de" className="text-xs text-muted-foreground">De</Label>
-          <Input id="filtro-de" type="date" className="w-44" value={filtros.de} onChange={(e) => alterarFiltro({ de: e.target.value })} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-ate" className="text-xs text-muted-foreground">Até</Label>
-          <Input id="filtro-ate" type="date" className="w-44" value={filtros.ate} onChange={(e) => alterarFiltro({ ate: e.target.value })} />
-        </div>
+      <Filtros>
+        <CampoDeFiltro id="filtro-de" rotulo="De" className="sm:w-44">
+          <Input id="filtro-de" type="date" value={filtros.de} onChange={(e) => alterarFiltro({ de: e.target.value })} />
+        </CampoDeFiltro>
+        <CampoDeFiltro id="filtro-ate" rotulo="Até" className="sm:w-44">
+          <Input id="filtro-ate" type="date" value={filtros.ate} onChange={(e) => alterarFiltro({ ate: e.target.value })} />
+        </CampoDeFiltro>
         {podeGerenciar && (
-          <div className="space-y-1.5">
-            <Label htmlFor="filtro-status" className="text-xs text-muted-foreground">Status</Label>
-            <NativeSelect id="filtro-status" className="w-40" value={filtros.status} onChange={(e) => alterarFiltro({ status: e.target.value as StatusComunicado })}>
+          <CampoDeFiltro id="filtro-status" rotulo="Status" className="sm:w-40">
+            <NativeSelect id="filtro-status" value={filtros.status} onChange={(e) => alterarFiltro({ status: e.target.value as StatusComunicado })}>
               <option value="ATIVO">Ativos</option>
               <option value="INATIVO">Inativos</option>
             </NativeSelect>
-          </div>
+          </CampoDeFiltro>
         )}
-      </div>
+      </Filtros>
 
       {sucesso && <Alert><CircleCheck className="size-4" /><AlertDescription>{sucesso}</AlertDescription></Alert>}
       {erroLista && <Alert variant="destructive"><TriangleAlert className="size-4" /><AlertDescription>{erroLista}</AlertDescription></Alert>}

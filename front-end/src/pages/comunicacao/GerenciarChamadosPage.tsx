@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { CalendarDays, CircleCheck, Filter, Home, Plus, TriangleAlert } from "lucide-react";
+import { CalendarDays, CircleCheck, Home, Plus, TriangleAlert } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
 import { Paginacao } from "@/components/ui/paginacao";
 import { Textarea } from "@/components/ui/textarea";
 import { formatarDataHora } from "@/lib/datas";
@@ -189,25 +190,21 @@ export default function GerenciarChamadosPage() {
         {!ehEquipe && <Button onClick={abrirEmissao}><Plus />Novo chamado</Button>}
       </div>
 
-      <form onSubmit={filtrar} className="flex flex-wrap items-end gap-4 border-b border-border pb-6">
-        <span className="flex items-center gap-2 pb-2 text-sm text-muted-foreground"><Filter size={16} />Filtros</span>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-titulo" className="text-xs text-muted-foreground">Título</Label>
-          <Input id="filtro-titulo" className="w-56" value={rascunho.titulo} onChange={(e) => setRascunho({ ...rascunho, titulo: e.target.value })} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-de" className="text-xs text-muted-foreground">De</Label>
-          <Input id="filtro-de" type="date" className="w-44" value={rascunho.de} onChange={(e) => setRascunho({ ...rascunho, de: e.target.value })} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-ate" className="text-xs text-muted-foreground">Até</Label>
-          <Input id="filtro-ate" type="date" className="w-44" value={rascunho.ate} onChange={(e) => setRascunho({ ...rascunho, ate: e.target.value })} />
-        </div>
+      <Filtros onSubmit={filtrar}>
+        <CampoDeFiltro id="filtro-titulo" rotulo="Título" className="sm:w-56">
+          <Input id="filtro-titulo" value={rascunho.titulo} onChange={(e) => setRascunho({ ...rascunho, titulo: e.target.value })} />
+        </CampoDeFiltro>
+        <CampoDeFiltro id="filtro-de" rotulo="De" className="sm:w-44">
+          <Input id="filtro-de" type="date" value={rascunho.de} onChange={(e) => setRascunho({ ...rascunho, de: e.target.value })} />
+        </CampoDeFiltro>
+        <CampoDeFiltro id="filtro-ate" rotulo="Até" className="sm:w-44">
+          <Input id="filtro-ate" type="date" value={rascunho.ate} onChange={(e) => setRascunho({ ...rascunho, ate: e.target.value })} />
+        </CampoDeFiltro>
         <div className="flex gap-2">
           <Button type="submit">Filtrar</Button>
           <Button type="button" variant="ghost" onClick={limparFiltros}>Limpar</Button>
         </div>
-      </form>
+      </Filtros>
 
       {sucesso && <Alert><CircleCheck className="size-4" /><AlertDescription>{sucesso}</AlertDescription></Alert>}
       {erroLista && <Alert variant="destructive"><TriangleAlert className="size-4" /><AlertDescription>{erroLista}</AlertDescription></Alert>}
