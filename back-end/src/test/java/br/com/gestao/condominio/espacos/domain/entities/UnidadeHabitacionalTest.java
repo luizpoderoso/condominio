@@ -70,4 +70,23 @@ class UnidadeHabitacionalTest {
                 .isInstanceOf(ConflitoException.class)
                 .hasMessageContaining("já está ativa");
     }
+
+    @Test
+    void registrarInadimplenciaMudaStatusParaInadimplente() {
+        UnidadeHabitacional unidade = UnidadeHabitacional.cadastrar("101", "A");
+
+        unidade.registrarInadimplencia();
+
+        assertThat(unidade.getStatusInadimplencia()).isEqualTo(StatusInadimplencia.INADIMPLENTE);
+    }
+
+    @Test
+    void registrarAdimplenciaVoltaStatusParaAdimplente() {
+        UnidadeHabitacional unidade = UnidadeHabitacional.cadastrar("101", "A");
+        unidade.registrarInadimplencia();
+
+        unidade.registrarAdimplencia();
+
+        assertThat(unidade.getStatusInadimplencia()).isEqualTo(StatusInadimplencia.ADIMPLENTE);
+    }
 }
