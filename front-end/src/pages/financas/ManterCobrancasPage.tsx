@@ -298,7 +298,7 @@ export default function ManterCobrancasPage() {
       {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
 
       <Dialog open={pagando !== null} onOpenChange={(aberto) => { if (!aberto) setPagando(null); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <DialogTitle>Pagar cobrança</DialogTitle>
           {pagando && (
             <div className="space-y-4">
@@ -330,7 +330,7 @@ export default function ManterCobrancasPage() {
       </Dialog>
 
       <Dialog open={baixando !== null} onOpenChange={(aberto) => { if (!aberto) setBaixando(null); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <DialogTitle>Dar baixa na cobrança</DialogTitle>
           {baixando && (
             <form onSubmit={darBaixa} className="space-y-4">
@@ -353,7 +353,7 @@ export default function ManterCobrancasPage() {
       </Dialog>
 
       <Dialog open={emitindo} onOpenChange={(aberto) => { if (!aberto) setEmitindo(false); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <DialogTitle>Emitir cobranças</DialogTitle>
           <DialogDescription>Uma cobrança por unidade ativa e ocupada, com o mesmo valor, calculado pelo sistema.</DialogDescription>
           <form onSubmit={emitir} className="space-y-4">

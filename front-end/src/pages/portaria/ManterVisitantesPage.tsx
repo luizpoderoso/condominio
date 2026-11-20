@@ -173,7 +173,7 @@ export default function ManterVisitantesPage() {
       {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
 
       <Dialog open={registrando} onOpenChange={setRegistrando}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <DialogTitle>Novo visitante</DialogTitle>
           <DialogDescription>O visitante é registrado como ativo. Não é possível registrar dois visitantes com o mesmo CPF.</DialogDescription>
           <form onSubmit={registrar} className="space-y-4">
@@ -201,7 +201,7 @@ export default function ManterVisitantesPage() {
       <VisitasDoVisitanteDialog visitante={paraDetalhar} onFechar={() => setParaDetalhar(null)} />
 
       <Dialog open={Boolean(paraInativar)} onOpenChange={(aberto) => { if (!aberto) setParaInativar(null); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>
           <DialogTitle>Inativar visitante?</DialogTitle>
           <DialogDescription>

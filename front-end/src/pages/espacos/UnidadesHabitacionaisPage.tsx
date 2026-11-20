@@ -178,7 +178,7 @@ export default function UnidadesHabitacionaisPage() {
       </ul>
 
       <Dialog open={cadastrando} onOpenChange={setCadastrando}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <DialogTitle>Nova unidade habitacional</DialogTitle>
           <DialogDescription>A unidade é cadastrada como ativa e adimplente. Nome e bloco não podem se repetir.</DialogDescription>
           <form onSubmit={cadastrar} className="space-y-4">
@@ -204,7 +204,7 @@ export default function UnidadesHabitacionaisPage() {
       </Dialog>
 
       <Dialog open={Boolean(alteracao)} onOpenChange={(aberto) => { if (!aberto) setAlteracao(null); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           {inativando && <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>}
           <DialogTitle>{inativando ? "Inativar unidade?" : "Reativar unidade?"}</DialogTitle>
           <DialogDescription>

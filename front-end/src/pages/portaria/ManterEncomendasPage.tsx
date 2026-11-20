@@ -280,7 +280,7 @@ export default function ManterEncomendasPage() {
       {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
 
       <Dialog open={Boolean(detalhe)} onOpenChange={(aberto) => { if (!aberto) setDetalhe(null); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <DialogTitle>
             {detalhe ? `Encomenda da unidade ${rotuloUnidade({ nome: detalhe.unidadeDestinoNome, bloco: detalhe.unidadeDestinoBloco })}` : "Encomenda"}
           </DialogTitle>
@@ -301,7 +301,7 @@ export default function ManterEncomendasPage() {
       </Dialog>
 
       <Dialog open={registrando} onOpenChange={setRegistrando}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg" onEscapeKeyDown={manterDialogoComListaAberta}>
+        <DialogContent onEscapeKeyDown={manterDialogoComListaAberta}>
           <DialogTitle>Nova encomenda</DialogTitle>
           <DialogDescription>A encomenda é registrada como pendente, com a data e a hora atuais.</DialogDescription>
 
@@ -342,7 +342,7 @@ export default function ManterEncomendasPage() {
       </Dialog>
 
       <Dialog open={Boolean(acao)} onOpenChange={(aberto) => { if (!aberto) setAcao(null); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>
           <DialogTitle>{entrega ? "Confirmar entrega?" : "Cancelar encomenda?"}</DialogTitle>
           <DialogDescription>

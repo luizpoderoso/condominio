@@ -199,7 +199,7 @@ export default function EspacosDeLazerPage() {
       )}
 
       <Dialog open={Boolean(alteracao)} onOpenChange={(aberto) => { if (!aberto) setAlteracao(null); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           {inativando && <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>}
           <DialogTitle>{inativando ? "Inativar espaço?" : "Reativar espaço?"}</DialogTitle>
           <DialogDescription>
@@ -238,7 +238,7 @@ function DialogoDisponibilidade({ espaco, aoFechar }: { espaco: EspacoDeLazerDet
 
   return (
     <Dialog open onOpenChange={(aberto) => { if (!aberto) aoFechar(); }}>
-      <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+      <DialogContent>
         <DialogTitle>{espaco.nome}</DialogTitle>
         <DialogDescription>
           Capacidade para até {espaco.capacidadeMaxima} pessoas.
@@ -306,7 +306,7 @@ function DialogoFormulario({ inicial, aoFechar, aoSalvar }: {
 
   return (
     <Dialog open onOpenChange={(aberto) => { if (!aberto) aoFechar(); }}>
-      <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+      <DialogContent>
         <DialogTitle>{editando ? "Editar espaço de lazer" : "Novo espaço de lazer"}</DialogTitle>
         <DialogDescription>
           {editando

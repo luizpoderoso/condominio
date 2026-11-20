@@ -238,7 +238,7 @@ export default function GerenciarChamadosPage() {
       {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
 
       <Dialog open={aberto} onOpenChange={setAberto}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <DialogTitle>{detalhe?.titulo ?? "Chamado"}</DialogTitle>
           <DialogDescription>
             {detalhe ? <>{detalhe.nomeUnidade} – Bloco {detalhe.blocoUnidade}</> : "Detalhes do chamado."}
@@ -309,7 +309,7 @@ export default function GerenciarChamadosPage() {
       </Dialog>
 
       <Dialog open={emitindo} onOpenChange={setEmitindo}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <DialogTitle>Novo chamado</DialogTitle>
           <DialogDescription>Descreva o problema de manutenção para a equipe do condomínio.</DialogDescription>
 

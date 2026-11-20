@@ -250,7 +250,7 @@ export default function ManterComunicadosPage() {
       {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
 
       <Dialog open={Boolean(paraLer)} onOpenChange={(aberto) => { if (!aberto) setParaLer(null); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <DialogTitle>{paraLer?.titulo}</DialogTitle>
           <DialogDescription>
             {paraLer && <>Publicado em {formatarDataHora(paraLer.dataPublicacao)} por {paraLer.nomeEmissor}.</>}
@@ -261,7 +261,7 @@ export default function ManterComunicadosPage() {
       </Dialog>
 
       <Dialog open={publicando} onOpenChange={setPublicando}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <DialogTitle>Novo comunicado</DialogTitle>
           <DialogDescription>O comunicado fica visível para todos os moradores e porteiros assim que for publicado.</DialogDescription>
           <form onSubmit={publicar} className="space-y-4">
@@ -284,7 +284,7 @@ export default function ManterComunicadosPage() {
       </Dialog>
 
       <Dialog open={Boolean(paraInativar)} onOpenChange={(aberto) => { if (!aberto) setParaInativar(null); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>
           <DialogTitle>Inativar comunicado?</DialogTitle>
           <DialogDescription>

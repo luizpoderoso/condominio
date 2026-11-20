@@ -186,7 +186,7 @@ export default function ManterDespesasPage() {
       {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
 
       <Dialog open={edicao !== null} onOpenChange={(aberto) => { if (!aberto) setEdicao(null); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <DialogTitle>{edicao?.id ? "Editar despesa" : "Nova despesa"}</DialogTitle>
           <DialogDescription>Despesas ativas do mês de referência entram no cálculo da cota condominial.</DialogDescription>
           <form onSubmit={salvar} className="space-y-4">
@@ -218,7 +218,7 @@ export default function ManterDespesasPage() {
       </Dialog>
 
       <Dialog open={Boolean(paraInativar)} onOpenChange={(aberto) => { if (!aberto) setParaInativar(null); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>
           <DialogTitle>Inativar despesa?</DialogTitle>
           <DialogDescription>

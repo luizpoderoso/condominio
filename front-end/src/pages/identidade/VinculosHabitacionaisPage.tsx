@@ -152,7 +152,7 @@ export default function VinculosHabitacionaisPage() {
       </ul>
 
       <Dialog open={Boolean(gerenciando)} onOpenChange={(aberto) => { if (!aberto && !enviando) setGerenciando(null); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg" onEscapeKeyDown={manterDialogoComListaAberta}>
+        <DialogContent onEscapeKeyDown={manterDialogoComListaAberta}>
           <DialogTitle>Vínculos de {gerenciando?.nomeCompleto}</DialogTitle>
           <DialogDescription>Unidades habitacionais a que o morador está vinculado.</DialogDescription>
 

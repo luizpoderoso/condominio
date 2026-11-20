@@ -370,7 +370,7 @@ export default function ManterUsuariosPage() {
       </ul>
 
       <Dialog open={cadastrando} onOpenChange={setCadastrando}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <DialogTitle>Novo usuário</DialogTitle>
           <DialogDescription>O usuário é cadastrado como ativo. E-mail e CPF não podem se repetir. Em seguida, você poderá atribuir os papéis dele.</DialogDescription>
           {cadastrando && <FormularioUsuario modo="criacao" aoEnviar={cadastrar} aoCancelar={() => setCadastrando(false)} />}
@@ -378,7 +378,7 @@ export default function ManterUsuariosPage() {
       </Dialog>
 
       <Dialog open={Boolean(editando)} onOpenChange={(aberto) => { if (!aberto) fecharEdicao(); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <DialogTitle>Editar usuário</DialogTitle>
           <DialogDescription>Altere os dados cadastrais de {editando?.usuario.nomeCompleto}. E-mail e CPF não podem pertencer a outro usuário.</DialogDescription>
           {editando && (
@@ -389,7 +389,7 @@ export default function ManterUsuariosPage() {
       </Dialog>
 
       <Dialog open={detalhando} onOpenChange={setDetalhando}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg sm:max-w-xl">
+        <DialogContent className="sm:max-w-xl">
           <DialogTitle>{detalhe?.nomeCompleto ?? "Usuário"}</DialogTitle>
           <DialogDescription>{detalhe ? detalhe.email : "Detalhes do usuário."}</DialogDescription>
 
@@ -497,7 +497,7 @@ export default function ManterUsuariosPage() {
       </Dialog>
 
       <Dialog open={Boolean(inativando)} onOpenChange={(aberto) => { if (!aberto) setInativando(null); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>
           <DialogTitle>Inativar usuário?</DialogTitle>
           <DialogDescription>
@@ -515,7 +515,7 @@ export default function ManterUsuariosPage() {
 
       <Dialog open={Boolean(redefinindo)} onOpenChange={(aberto) => { if (!aberto) fecharRedefinicao(); }}>
         {/* Com a senha na tela, clique fora e Esc não fecham: ela só aparece uma vez */}
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg"
+        <DialogContent
           onInteractOutside={(e) => { if (novaSenha) e.preventDefault(); }}
           onEscapeKeyDown={(e) => { if (novaSenha) e.preventDefault(); }}>
           <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><KeyRound size={22} /></div>

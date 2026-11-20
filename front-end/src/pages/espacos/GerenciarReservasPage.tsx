@@ -129,7 +129,7 @@ export default function GerenciarReservasPage() {
       </ul>
 
       <Dialog open={Boolean(paraCancelar)} onOpenChange={(aberto) => { if (!aberto) setParaCancelar(null); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>
           <DialogTitle>Cancelar reserva?</DialogTitle>
           <DialogDescription>
