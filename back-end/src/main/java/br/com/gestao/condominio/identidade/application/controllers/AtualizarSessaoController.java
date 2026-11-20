@@ -8,10 +8,8 @@ import br.com.gestao.condominio.identidade.domain.entities.Sessao;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
-import br.com.gestao.condominio.identidade.domain.mappers.PapelMapper;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.SessaoRepository;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.UsuarioRepository;
-import io.jsonwebtoken.Claims;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -36,30 +34,22 @@ public class AtualizarSessaoController {
     @PostMapping("/atualizar")
     @Transactional
     public SessaoAutorizadaDTO atualizarSessao(@RequestBody @Valid AtualizarSessaoRequestDTO requestDTO) {
+        // Nesse caso é 401 mesmo porque é a sessão do usuário
         Sessao sessao = sessaoRepository.findByToken(requestDTO.refreshToken())
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Sessão não foi encontrada."));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sessão não foi encontrada."));
 
         if (!sessao.ehValida())
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sessão expirou! Autentique-se novamente.");
 
-        Claims claims = jwtTokenProvider.obterTodosOsDadosDoToken(requestDTO.token());
-
-        if (!jwtTokenProvider.ehTokenDeAcesso(claims))
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Token de acesso inválido.");
-
-        UUID idUsuario = UUID.fromString(claims.getSubject());
-        if (!idUsuario.equals(sessao.getIdUsuario()))
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Token de acesso inválido.");
-
-        Usuario usuario = usuarioRepository.findById(idUsuario)
+        Usuario usuario = usuarioRepository.findById(sessao.getIdUsuario())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado."));
 
         if (usuario.getStatus() == StatusUsuario.INATIVO)
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuário inativo não pode atualizar sessão.");
 
-        sessaoRepository.revogarSessoesAtivasDoUsuario(sessao.getIdUsuario(), Instant.now());
+        Papel papel = sessao.getPapel();
 
-        Papel papel = PapelMapper.de(claims.get("papel", String.class));
+        sessaoRepository.revogarSessoesAtivasDoUsuario(sessao.getIdUsuario(), Instant.now());
 
         String accessToken = jwtTokenProvider.gerarToken(usuario, papel);
         String refreshToken = UUID.randomUUID().toString();
