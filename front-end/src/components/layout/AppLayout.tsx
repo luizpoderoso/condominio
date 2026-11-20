@@ -2,20 +2,13 @@ import { Link, NavLink, Outlet } from "react-router-dom";
 import { Building2, LayoutDashboard, LogOut, UserRound } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
-import { CAMINHO_MINHA_CONTA, funcionalidadesDoPerfil, type Funcionalidade } from "@/routes/funcionalidades";
+import { agruparFuncionalidades, CAMINHO_MINHA_CONTA, funcionalidadesDoPerfil } from "@/routes/funcionalidades";
 import { ROTULO_PERFIL } from "@/services/identidade/tipos";
 import { cn, iniciais } from "@/lib/utils";
 
 const classeItem = "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium";
 const classeLink = ({ isActive }: { isActive: boolean }) =>
   cn(classeItem, isActive ? "bg-accent text-accent-foreground" : "text-foreground hover:bg-muted");
-
-/** Agrupa as funcionalidades pelo grupo do menu, mantendo a ordem do registro. */
-function agrupar(funcionalidades: Funcionalidade[]) {
-  const grupos = new Map<string, Funcionalidade[]>();
-  funcionalidades.forEach((funcionalidade) => grupos.set(funcionalidade.grupo, [...(grupos.get(funcionalidade.grupo) ?? []), funcionalidade]));
-  return [...grupos.entries()];
-}
 
 /** Estrutura das telas autenticadas: menu lateral, cabeçalho com o usuário e o conteúdo da rota. */
 export function AppLayout() {
@@ -36,7 +29,7 @@ export function AppLayout() {
 
         <nav aria-label="Menu principal" className="space-y-6">
           <NavLink to="/" end className={classeLink}><LayoutDashboard size={18} strokeWidth={1.8} />Início</NavLink>
-          {agrupar(funcionalidades).map(([grupo, itens]) => (
+          {agruparFuncionalidades(funcionalidades).map(([grupo, itens]) => (
             <div key={grupo}>
               <p className="mb-2 px-3 text-[11px] font-semibold tracking-widest text-muted-foreground">{grupo}</p>
               {itens.map(({ caminho, titulo, icone: Icone }) => (

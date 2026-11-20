@@ -142,3 +142,11 @@ export function funcionalidadesDoPerfil(perfil: Perfil | null): Funcionalidade[]
         .filter((funcionalidade: Funcionalidade) => funcionalidade.perfis.includes(perfil))
         .sort((a, b) => posicao(a) - posicao(b));
 }
+
+/** Agrupa as funcionalidades pelo grupo do menu, mantendo a ordem recebida. Usado pelo menu lateral e pela página inicial. */
+export function agruparFuncionalidades(funcionalidades: Funcionalidade[]): [GrupoDoMenu, Funcionalidade[]][] {
+    const grupos = new Map<GrupoDoMenu, Funcionalidade[]>();
+    funcionalidades.forEach((funcionalidade) =>
+        grupos.set(funcionalidade.grupo, [...(grupos.get(funcionalidade.grupo) ?? []), funcionalidade]));
+    return [...grupos.entries()];
+}
