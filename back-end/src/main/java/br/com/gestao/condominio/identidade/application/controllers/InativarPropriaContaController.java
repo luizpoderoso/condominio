@@ -46,10 +46,6 @@ public class InativarPropriaContaController {
         if (possuiPendencias)
             throw new RegraDeNegocioException("O usuário não pode inativar a conta se possuir pendências financeiras");
 
-        // todo: decidir se usuário vinculado a unidades habitacionais pode ter a conta inativada
-
-        sessaoRepository.revogarSessoesAtivasDoUsuario(usuario.getId(), Instant.now());
-
         // Restrição de inativação do Administrador
         boolean ehAdmin = usuario.getPapeis().stream().anyMatch(papelUsuario -> papelUsuario.getPapel() == Papel.ADMINISTRADOR);
         if (ehAdmin) {
@@ -57,6 +53,8 @@ public class InativarPropriaContaController {
             if (qtdDeAdminsAtivos == 1)
                 throw new RegraDeNegocioException("O Administrador não pode inativar a própria conta se não houver outro administrador ativo no sistema.");
         }
+
+        sessaoRepository.revogarSessoesAtivasDoUsuario(usuario.getId(), Instant.now());
 
         usuario.setStatus(StatusUsuario.INATIVO);
 

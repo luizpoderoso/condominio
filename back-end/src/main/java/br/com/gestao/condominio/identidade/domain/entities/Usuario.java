@@ -5,7 +5,6 @@ import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
-import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import jakarta.persistence.*;
 
 import java.time.LocalDate;
@@ -82,9 +81,12 @@ public class Usuario {
 
     public void setStatus(StatusUsuario statusNovo) {
         if (status == statusNovo)
-            throw new ConflitoException("Usuário já possui esse status");
+            throw new ConflitoException("Usuário já possui esse status.");
 
         if (statusNovo == StatusUsuario.INATIVO) {
+            if (!vinculos.isEmpty())
+                throw new RegraDeNegocioException("Não é possível inativar um usuário que possui vínculo a uma unidade habitacional.");
+
             nomeCompleto = "Usuário Anonimizado";
             email = "anonimo@cond.com.br";
             cpf = "00000000000";
