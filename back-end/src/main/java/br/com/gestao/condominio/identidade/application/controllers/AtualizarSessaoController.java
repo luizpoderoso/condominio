@@ -45,7 +45,7 @@ public class AtualizarSessaoController {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado."));
 
         if (usuario.getStatus() == StatusUsuario.INATIVO)
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuário inativo não pode atualizar sessão.");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sessão expirou! Autentique-se novamente.");
 
         Papel papel = sessao.getPapel();
 
