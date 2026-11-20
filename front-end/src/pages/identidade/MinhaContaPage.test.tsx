@@ -59,7 +59,7 @@ describe('Minha conta — inativar a própria conta', () => {
         simularApi({
             'POST /api/auth/inativar': {
                 status: 422,
-                corpo: { detail: 'O usuário não pode inativar a conta se possuir pendências financeiras' },
+                corpo: { detail: 'O usuário não pode ser inativado se possuir pendências financeiras.' },
             },
         });
         renderizarApp('/minha-conta');

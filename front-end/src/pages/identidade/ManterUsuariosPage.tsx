@@ -504,7 +504,7 @@ export default function ManterUsuariosPage() {
           <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>
           <DialogTitle>Inativar usuário?</DialogTitle>
           <DialogDescription>
-            {inativando && <>{inativando.nomeCompleto} não poderá mais acessar o sistema, e as sessões ativas dessa conta serão encerradas. Não é possível inativar usuários com pendências financeiras.</>}
+            {inativando && <>{inativando.nomeCompleto} não poderá mais acessar o sistema, e as sessões ativas dessa conta serão encerradas. Não é possível inativar usuários com pendências financeiras ou vinculados a uma unidade habitacional.</>}
           </DialogDescription>
           {erroInativacao && <p role="alert" className="text-sm text-destructive">{erroInativacao}</p>}
           <DialogFooter className="gap-2">
