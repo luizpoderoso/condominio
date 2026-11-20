@@ -281,9 +281,9 @@ export default function ManterCobrancasPage() {
                   <span>Vencimento: {formatarDataNumerica(cobranca.dataVencimento)}</span>
                   {cobranca.dataPagamento && <span>Paga em {formatarDataNumerica(cobranca.dataPagamento)}</span>}
                 </div>
-                {ehAdministrador && c.status === "PENDENTE" && (
+                {ehAdministrador && cobranca.status === "PENDENTE" && (
                   <div className="flex justify-end">
-                    <Button size="sm" variant="outline" onClick={() => abrirBaixa(c)}>Dar baixa</Button>
+                    <Button size="sm" variant="outline" onClick={() => abrirBaixa(cobranca)}>Dar baixa</Button>
                   </div>
                 )}
                 {ehMorador && cobranca.status === "PENDENTE" && (
