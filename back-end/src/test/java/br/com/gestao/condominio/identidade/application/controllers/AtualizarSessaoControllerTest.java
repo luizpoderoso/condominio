@@ -1,6 +1,5 @@
 package br.com.gestao.condominio.identidade.application.controllers;
 
-import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.security.JwtTokenProvider;
 import br.com.gestao.condominio.identidade.application.dtos.AtualizarSessaoRequestDTO;
 import br.com.gestao.condominio.identidade.application.dtos.SessaoAutorizadaDTO;
@@ -141,10 +140,12 @@ class AtualizarSessaoControllerTest {
     }
 
     @Test
-    void usuarioInexistenteLancaRecursoNaoEncontrado() {
+    void usuarioInexistenteResponde401() {
         when(usuarioRepository.findById(usuario.getId())).thenReturn(Optional.empty());
 
-        assertThatThrownBy(this::atualizar).isInstanceOf(RecursoNaoEncontradoException.class);
+        assertThatThrownBy(this::atualizar)
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED));
         assertNenhumaSessaoAlterada();
     }
 
