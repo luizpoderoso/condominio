@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Filter, Home, Link2, Plus, Search, TriangleAlert, X } from "lucide-react";
+import { Home, Link2, Plus, Search, TriangleAlert, X } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { BuscaDeUnidade, manterDialogoComListaAberta } from "@/components/espacos/BuscaDeUnidade";
 import { rotuloUnidade } from "@/lib/unidades";
 import { Label } from "@/components/ui/label";
+import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
 import { iniciais } from "@/lib/utils";
 import { mensagemDeErro as mensagem } from "@/services/api";
 import { listarUnidades } from "@/services/espacos/unidadesService";
@@ -112,17 +113,15 @@ export default function VinculosHabitacionaisPage() {
         <p className="mt-1 text-sm text-muted-foreground">Gerencie as unidades habitacionais a que cada morador ativo está vinculado.</p>
       </div>
 
-      <div className="flex flex-wrap items-end gap-4 border-b border-border pb-6">
-        <span className="flex items-center gap-2 pb-2 text-sm text-muted-foreground"><Filter size={16} />Filtros</span>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-busca" className="text-xs text-muted-foreground">Nome</Label>
+      <Filtros>
+        <CampoDeFiltro id="filtro-busca" rotulo="Nome" className="sm:w-56">
           <div className="relative">
             <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input id="filtro-busca" className="w-56 pl-8" placeholder="Ex.: Maria" value={busca}
+            <Input id="filtro-busca" className="pl-8" placeholder="Ex.: Maria" value={busca}
               onChange={(e) => setBusca(e.target.value)} />
           </div>
-        </div>
-      </div>
+        </CampoDeFiltro>
+      </Filtros>
 
       {erroLista && <Alert variant="destructive"><TriangleAlert className="size-4" /><AlertDescription>{erroLista}</AlertDescription></Alert>}
 
@@ -153,7 +152,7 @@ export default function VinculosHabitacionaisPage() {
       </ul>
 
       <Dialog open={Boolean(gerenciando)} onOpenChange={(aberto) => { if (!aberto && !enviando) setGerenciando(null); }}>
-        <DialogContent className="max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-lg" onEscapeKeyDown={manterDialogoComListaAberta}>
+        <DialogContent onEscapeKeyDown={manterDialogoComListaAberta}>
           <DialogTitle>Vínculos de {gerenciando?.nomeCompleto}</DialogTitle>
           <DialogDescription>Unidades habitacionais a que o morador está vinculado.</DialogDescription>
 

@@ -115,7 +115,7 @@ export default function MinhaContaPage() {
       </Card>
 
       <Dialog open={confirmando} onOpenChange={(aberto) => { if (!aberto && !enviando) setConfirmando(false); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>
           <DialogTitle>Inativar sua conta?</DialogTitle>
           <DialogDescription>
@@ -204,7 +204,7 @@ function DialogoEditarDados({ usuario, aoFechar, aoSalvar }: {
 
   return (
     <Dialog open onOpenChange={(aberto) => { if (!aberto && !enviando) aoFechar(); }}>
-      <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
+      <DialogContent>
         <DialogTitle>Editar dados cadastrais</DialogTitle>
         <DialogDescription>
           Altere só o que precisar. Para salvar, confirme com sua senha atual.

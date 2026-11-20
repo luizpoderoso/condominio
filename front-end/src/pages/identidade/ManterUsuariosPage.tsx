@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Ban, CircleCheck, Copy, Filter, KeyRound, Pencil, Plus, Search, TriangleAlert, X } from "lucide-react";
+import { Ban, CircleCheck, Copy, KeyRound, Pencil, Plus, Search, TriangleAlert, X } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
 import { mascararCpf } from "@/lib/cpf";
 import { formatarDataNumerica } from "@/lib/datas";
 import { iniciais } from "@/lib/utils";
@@ -266,34 +267,30 @@ export default function ManterUsuariosPage() {
         <Button onClick={() => setCadastrando(true)}><Plus />Novo usuário</Button>
       </div>
 
-      <div className="flex flex-wrap items-end gap-4 border-b border-border pb-6">
-        <span className="flex items-center gap-2 pb-2 text-sm text-muted-foreground"><Filter size={16} />Filtros</span>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-busca" className="text-xs text-muted-foreground">Nome</Label>
+      <Filtros>
+        <CampoDeFiltro id="filtro-busca" rotulo="Nome" className="sm:w-56">
           <div className="relative">
             <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input id="filtro-busca" className="w-56 pl-8" placeholder="Ex.: Maria" value={filtros.busca}
+            <Input id="filtro-busca" className="pl-8" placeholder="Ex.: Maria" value={filtros.busca}
               onChange={(e) => setFiltros({ ...filtros, busca: e.target.value })} />
           </div>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-status" className="text-xs text-muted-foreground">Status</Label>
-          <NativeSelect id="filtro-status" className="w-40" value={filtros.status}
+        </CampoDeFiltro>
+        <CampoDeFiltro id="filtro-status" rotulo="Status" className="sm:w-40">
+          <NativeSelect id="filtro-status" value={filtros.status}
             onChange={(e) => setFiltros({ ...filtros, status: e.target.value as StatusUsuario | "" })}>
             <option value="">Todos</option>
             <option value="ATIVO">Ativos</option>
             <option value="INATIVO">Inativos</option>
           </NativeSelect>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-papel" className="text-xs text-muted-foreground">Papel</Label>
-          <NativeSelect id="filtro-papel" className="w-40" value={filtros.papel}
+        </CampoDeFiltro>
+        <CampoDeFiltro id="filtro-papel" rotulo="Papel" className="sm:w-40">
+          <NativeSelect id="filtro-papel" value={filtros.papel}
             onChange={(e) => setFiltros({ ...filtros, papel: e.target.value as Perfil | "" })}>
             <option value="">Todos</option>
             {(Object.keys(ROTULO_PERFIL) as Perfil[]).map((papel) => <option key={papel} value={papel}>{ROTULO_PERFIL[papel]}</option>)}
           </NativeSelect>
-        </div>
-      </div>
+        </CampoDeFiltro>
+      </Filtros>
 
       {sucesso && <AvisoSucesso aviso={sucesso} />}
       {lembreteSenha && (
@@ -373,7 +370,7 @@ export default function ManterUsuariosPage() {
       </ul>
 
       <Dialog open={cadastrando} onOpenChange={setCadastrando}>
-        <DialogContent className="max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
+        <DialogContent>
           <DialogTitle>Novo usuário</DialogTitle>
           <DialogDescription>O usuário é cadastrado como ativo. E-mail e CPF não podem se repetir. Em seguida, você poderá atribuir os papéis dele.</DialogDescription>
           {cadastrando && <FormularioUsuario modo="criacao" aoEnviar={cadastrar} aoCancelar={() => setCadastrando(false)} />}
@@ -381,7 +378,7 @@ export default function ManterUsuariosPage() {
       </Dialog>
 
       <Dialog open={Boolean(editando)} onOpenChange={(aberto) => { if (!aberto) fecharEdicao(); }}>
-        <DialogContent className="max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
+        <DialogContent>
           <DialogTitle>Editar usuário</DialogTitle>
           <DialogDescription>Altere os dados cadastrais de {editando?.usuario.nomeCompleto}. E-mail e CPF não podem pertencer a outro usuário.</DialogDescription>
           {editando && (
@@ -392,7 +389,7 @@ export default function ManterUsuariosPage() {
       </Dialog>
 
       <Dialog open={detalhando} onOpenChange={setDetalhando}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg sm:max-w-xl">
+        <DialogContent className="sm:max-w-xl">
           <DialogTitle>{detalhe?.nomeCompleto ?? "Usuário"}</DialogTitle>
           <DialogDescription>{detalhe ? detalhe.email : "Detalhes do usuário."}</DialogDescription>
 
@@ -500,7 +497,7 @@ export default function ManterUsuariosPage() {
       </Dialog>
 
       <Dialog open={Boolean(inativando)} onOpenChange={(aberto) => { if (!aberto) setInativando(null); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>
           <DialogTitle>Inativar usuário?</DialogTitle>
           <DialogDescription>
@@ -518,7 +515,7 @@ export default function ManterUsuariosPage() {
 
       <Dialog open={Boolean(redefinindo)} onOpenChange={(aberto) => { if (!aberto) fecharRedefinicao(); }}>
         {/* Com a senha na tela, clique fora e Esc não fecham: ela só aparece uma vez */}
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg"
+        <DialogContent
           onInteractOutside={(e) => { if (novaSenha) e.preventDefault(); }}
           onEscapeKeyDown={(e) => { if (novaSenha) e.preventDefault(); }}>
           <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><KeyRound size={22} /></div>

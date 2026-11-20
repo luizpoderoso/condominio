@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { CalendarDays, CircleCheck, Clock, ExternalLink, Filter, Plus, TriangleAlert } from "lucide-react";
+import { CalendarDays, CircleCheck, Clock, ExternalLink, Plus, TriangleAlert } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
 import { Paginacao } from "@/components/ui/paginacao";
 import { dataDeHoje, formatarDataNumerica, formatarMes, MES_VALIDO, mesAtual, somarDias } from "@/lib/datas";
 import { formatarMoeda } from "@/lib/moeda";
@@ -220,41 +221,36 @@ export default function ManterCobrancasPage() {
         {ehAdministrador && <Button onClick={abrirEmissao}><Plus />Emitir cobranças</Button>}
       </div>
 
-      <div className="flex flex-wrap items-end gap-4 border-b border-border pb-6">
-        <span className="flex items-center gap-2 pb-2 text-sm text-muted-foreground"><Filter size={16} />Filtros</span>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-mes" className="text-xs text-muted-foreground">Mês</Label>
-          <Input id="filtro-mes" type="month" min="2000-01" max="2099-12" className="w-44" value={filtros.mes} onChange={(e) => alterarFiltro({ mes: e.target.value })} />
+      <Filtros>
+        <CampoDeFiltro id="filtro-mes" rotulo="Mês" className="sm:w-44">
+          <Input id="filtro-mes" type="month" min="2000-01" max="2099-12" value={filtros.mes} onChange={(e) => alterarFiltro({ mes: e.target.value })} />
           {!mesDoFiltroValido && <p className="text-xs text-destructive">Informe um mês e um ano válidos (4 dígitos).</p>}
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-status" className="text-xs text-muted-foreground">Status</Label>
-          <NativeSelect id="filtro-status" className="w-40" value={filtros.status} onChange={(e) => alterarFiltro({ status: e.target.value as StatusCobranca | "" })}>
+        </CampoDeFiltro>
+        <CampoDeFiltro id="filtro-status" rotulo="Status" className="sm:w-40">
+          <NativeSelect id="filtro-status" value={filtros.status} onChange={(e) => alterarFiltro({ status: e.target.value as StatusCobranca | "" })}>
             <option value="">Todas</option>
             <option value="PENDENTE">Pendentes</option>
             <option value="PAGA">Pagas</option>
           </NativeSelect>
-        </div>
+        </CampoDeFiltro>
         {ehMorador && unidades.length > 1 && (
-          <div className="space-y-1.5">
-            <Label htmlFor="filtro-unidade" className="text-xs text-muted-foreground">Unidade</Label>
-            <NativeSelect id="filtro-unidade" className="w-48" value={filtros.unidade} onChange={(e) => alterarFiltro({ unidade: e.target.value })}>
+          <CampoDeFiltro id="filtro-unidade" rotulo="Unidade" className="sm:w-48">
+            <NativeSelect id="filtro-unidade" value={filtros.unidade} onChange={(e) => alterarFiltro({ unidade: e.target.value })}>
               <option value="">Todas as minhas</option>
               {unidades.map((unidade) => <option key={unidade.id} value={unidade.id}>{unidade.nome}{unidade.bloco ? ` · Bloco ${unidade.bloco}` : ""}</option>)}
             </NativeSelect>
-          </div>
+          </CampoDeFiltro>
         )}
         {!ehMorador && (
-          <div className="space-y-1.5">
-            <Label htmlFor="filtro-situacao" className="text-xs text-muted-foreground">Situação da unidade</Label>
-            <NativeSelect id="filtro-situacao" className="w-48" value={filtros.situacao} onChange={(e) => alterarFiltro({ situacao: e.target.value as StatusInadimplencia | "" })}>
+          <CampoDeFiltro id="filtro-situacao" rotulo="Situação da unidade" className="sm:w-48">
+            <NativeSelect id="filtro-situacao" value={filtros.situacao} onChange={(e) => alterarFiltro({ situacao: e.target.value as StatusInadimplencia | "" })}>
               <option value="">Todas</option>
               <option value="ADIMPLENTE">Adimplentes</option>
               <option value="INADIMPLENTE">Inadimplentes</option>
             </NativeSelect>
-          </div>
+          </CampoDeFiltro>
         )}
-      </div>
+      </Filtros>
 
       {sucesso && <Alert><CircleCheck className="size-4" /><AlertDescription>{sucesso}</AlertDescription></Alert>}
       {erroPagamento && <Alert variant="destructive"><TriangleAlert className="size-4" /><AlertDescription>{erroPagamento}</AlertDescription></Alert>}
@@ -302,7 +298,7 @@ export default function ManterCobrancasPage() {
       {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
 
       <Dialog open={pagando !== null} onOpenChange={(aberto) => { if (!aberto) setPagando(null); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <DialogTitle>Pagar cobrança</DialogTitle>
           {pagando && (
             <div className="space-y-4">
@@ -334,7 +330,7 @@ export default function ManterCobrancasPage() {
       </Dialog>
 
       <Dialog open={baixando !== null} onOpenChange={(aberto) => { if (!aberto) setBaixando(null); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <DialogTitle>Dar baixa na cobrança</DialogTitle>
           {baixando && (
             <form onSubmit={darBaixa} className="space-y-4">
@@ -357,7 +353,7 @@ export default function ManterCobrancasPage() {
       </Dialog>
 
       <Dialog open={emitindo} onOpenChange={(aberto) => { if (!aberto) setEmitindo(false); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <DialogTitle>Emitir cobranças</DialogTitle>
           <DialogDescription>Uma cobrança por unidade ativa e ocupada, com o mesmo valor, calculado pelo sistema.</DialogDescription>
           <form onSubmit={emitir} className="space-y-4">

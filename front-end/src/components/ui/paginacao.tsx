@@ -13,12 +13,12 @@ export function Paginacao({ pagina, totalPaginas, onMudar }: PaginacaoProps) {
   if (totalPaginas <= 1) return null;
   return (
     <nav aria-label="Paginação" className="flex items-center justify-between gap-3">
-      <Button variant="outline" size="sm" disabled={pagina === 0} onClick={() => onMudar(pagina - 1)}>
-        <ChevronLeft />Anterior
+      <Button variant="outline" size="sm" disabled={pagina === 0} onClick={() => onMudar(pagina - 1)} aria-label="Anterior">
+        <ChevronLeft /><span className="hidden sm:inline">Anterior</span>
       </Button>
       <span className="text-sm text-muted-foreground">Página {pagina + 1} de {totalPaginas}</span>
-      <Button variant="outline" size="sm" disabled={pagina + 1 >= totalPaginas} onClick={() => onMudar(pagina + 1)}>
-        Próxima<ChevronRight />
+      <Button variant="outline" size="sm" disabled={pagina + 1 >= totalPaginas} onClick={() => onMudar(pagina + 1)} aria-label="Próxima">
+        <span className="hidden sm:inline">Próxima</span><ChevronRight />
       </Button>
     </nav>
   );
