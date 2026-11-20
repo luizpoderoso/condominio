@@ -10,6 +10,11 @@ import type { Perfil } from '@/services/identidade/tipos';
  * Para adicionar uma tela nova: crie a página em pages/<modulo>/, registre-a aqui
  * e adicione a <Route> correspondente em App.tsx.
  */
+/** Grupos do menu lateral, na ordem em que aparecem (o menu e a página inicial seguem esta ordem). */
+export const ORDEM_DOS_GRUPOS = ['IDENTIDADE', 'ESPAÇOS', 'COMUNICAÇÃO', 'FINANÇAS', 'PORTARIA'] as const;
+
+export type GrupoDoMenu = (typeof ORDEM_DOS_GRUPOS)[number];
+
 export interface Funcionalidade {
     caminho: string;
     titulo: string;
@@ -18,7 +23,7 @@ export interface Funcionalidade {
     /** Perfis que podem acessar. */
     perfis: Perfil[];
     /** Grupo do menu lateral, normalmente o módulo. */
-    grupo: 'ESPAÇOS' | 'COMUNICAÇÃO' | 'PORTARIA' | 'FINANÇAS' | 'IDENTIDADE';
+    grupo: GrupoDoMenu;
 }
 
 export const FUNCIONALIDADES = {
@@ -126,8 +131,14 @@ export const FUNCIONALIDADES = {
  */
 export const CAMINHO_MINHA_CONTA = '/minha-conta';
 
-/** Funcionalidades que o perfil pode acessar, na ordem do registro. */
+/**
+ * Funcionalidades que o perfil pode acessar, ordenadas pelo grupo (ORDEM_DOS_GRUPOS).
+ * Dentro de cada grupo, vale a ordem do registro.
+ */
 export function funcionalidadesDoPerfil(perfil: Perfil | null): Funcionalidade[] {
     if (!perfil) return [];
-    return Object.values(FUNCIONALIDADES).filter((f: Funcionalidade) => f.perfis.includes(perfil));
+    const posicao = (funcionalidade: Funcionalidade) => ORDEM_DOS_GRUPOS.indexOf(funcionalidade.grupo);
+    return Object.values(FUNCIONALIDADES)
+        .filter((funcionalidade: Funcionalidade) => funcionalidade.perfis.includes(perfil))
+        .sort((a, b) => posicao(a) - posicao(b));
 }
