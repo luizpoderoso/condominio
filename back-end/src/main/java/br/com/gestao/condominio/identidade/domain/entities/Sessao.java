@@ -64,6 +64,6 @@ public class Sessao {
     }
 
     public boolean ehValida() {
-        return Instant.now().isBefore(this.dataExpiracao);
+        return dataRevogacao == null && Instant.now().isBefore(this.dataExpiracao);
     }
 }
