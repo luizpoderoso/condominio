@@ -1,6 +1,5 @@
 package br.com.gestao.condominio.identidade.application.controllers;
 
-import br.com.gestao.condominio.core.exception.ConflitoException;
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import br.com.gestao.condominio.core.interfaces.IFinancasIntegrationService;
@@ -20,7 +19,7 @@ import java.time.Instant;
 @RestController
 @RequestMapping("/auth")
 public class InativarPropriaContaController {
-    IFinancasIntegrationService financasIntegrationService;
+    private final IFinancasIntegrationService financasIntegrationService;
     private final SessaoRepository sessaoRepository;
     private final UsuarioRepository usuarioRepository;
     private final UsuarioContext usuarioContext;
@@ -38,14 +37,6 @@ public class InativarPropriaContaController {
         Usuario usuario = usuarioRepository.findById(usuarioContext.obterUsuarioLogado().id())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não foi encontrado"));
 
-        // Redundante com Usuario.setStatus, mas evita consultar finanças e revogar sessões à toa
-        if (usuario.getStatus() == StatusUsuario.INATIVO)
-            throw new ConflitoException("Usuário já está inativo");
-
-        boolean possuiPendencias = financasIntegrationService.usuarioPossuiPendenciasFinanceiras(usuario);
-        if (possuiPendencias)
-            throw new RegraDeNegocioException("O usuário não pode inativar a conta se possuir pendências financeiras");
-
         // Restrição de inativação do Administrador
         boolean ehAdmin = usuario.getPapeis().stream().anyMatch(papelUsuario -> papelUsuario.getPapel() == Papel.ADMINISTRADOR);
         if (ehAdmin) {
@@ -54,9 +45,9 @@ public class InativarPropriaContaController {
                 throw new RegraDeNegocioException("O Administrador não pode inativar a própria conta se não houver outro administrador ativo no sistema.");
         }
 
-        sessaoRepository.revogarSessoesAtivasDoUsuario(usuario.getId(), Instant.now());
+        usuario.setStatus(StatusUsuario.INATIVO, financasIntegrationService);
 
-        usuario.setStatus(StatusUsuario.INATIVO);
+        sessaoRepository.revogarSessoesAtivasDoUsuario(usuario.getId(), Instant.now());
 
         usuarioRepository.save(usuario);
     }
