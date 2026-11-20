@@ -53,7 +53,7 @@ const ultimosParametros = () => {
 beforeEach(() => {
     rotas = {
         'GET /api/encomendas': { status: 200, corpo: pagina([a101, b202, c303]) },
-        'GET /api/espacos/unidades': { status: 200, corpo: [unidade('u1', '101', 'A'), unidade('u2', '202', 'B')] },
+        'GET /api/espacos/unidades/opcoes': { status: 200, corpo: [unidade('u1', '101', 'A'), unidade('u2', '202', 'B')] },
         'POST /api/encomendas': { status: 201, corpo: encomenda('e4', '101', 'A') },
         'PATCH /api/encomendas/e1/atualizar-status': { status: 200, corpo: { ...a101, status: 'ENTREGUE' } },
     };
@@ -272,7 +272,7 @@ describe('Encomendas — registro', () => {
         await lista();
         await abrirRegistro();
 
-        expect(String(chamadas('GET', '/api/espacos/unidades')[0][0])).toContain('status=ATIVO');
+        expect(String(chamadas('GET', '/api/espacos/unidades/opcoes')[0][0])).toContain('status=ATIVO');
         expect((screen.getByRole('button', { name: 'Registrar encomenda' }) as HTMLButtonElement).disabled).toBe(true);
         await escolherUnidade(screen.getByLabelText('Unidade habitacional'), '101 a', '101 – Bloco A');
         expect((screen.getByRole('button', { name: 'Registrar encomenda' }) as HTMLButtonElement).disabled).toBe(false);
@@ -321,7 +321,7 @@ describe('Encomendas — registro', () => {
     });
 
     it('avisa quando as unidades não carregam', async () => {
-        rotas['GET /api/espacos/unidades'] = { status: 500 };
+        rotas['GET /api/espacos/unidades/opcoes'] = { status: 500 };
         iniciarSessaoDeTeste('PORTEIRO');
         renderizarApp('/encomendas');
         await lista();

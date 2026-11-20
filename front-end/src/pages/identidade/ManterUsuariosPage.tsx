@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } f
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
+import { Paginacao } from "@/components/ui/paginacao";
 import { mascararCpf } from "@/lib/cpf";
 import { formatarDataNumerica } from "@/lib/datas";
 import { iniciais } from "@/lib/utils";
@@ -16,7 +17,10 @@ import { mensagemDeErro as mensagem } from "@/services/api";
 import { adicionarPapel, PAPEIS_GERENCIAVEIS, removerPapel } from "@/services/identidade/papeisService";
 import { atualizarUsuario, buscarUsuario, cadastrarUsuario, inativarUsuario, listarUsuarios, redefinirSenhaDoUsuario } from "@/services/identidade/usuariosService";
 import { ROTULO_PERFIL, type AtualizarUsuarioRequest, type CadastrarUsuarioRequest, type PapelUsuario, type Perfil, type StatusUsuario, type Usuario } from "@/services/identidade/tipos";
+import type { Pagina } from "@/services/comunicacao/tipos";
 import { FormularioUsuario } from "./FormularioUsuario";
+
+const TAMANHO_PAGINA = 10;
 
 /** Edição em andamento e de onde ela foi aberta (para voltar ao mesmo lugar depois de salvar). */
 type Edicao = { usuario: Usuario; origem: "lista" | "detalhes" };
@@ -54,7 +58,8 @@ export default function ManterUsuariosPage() {
   const ehAdministrador = perfilAtivo === "ADMINISTRADOR";
   const idLogado = sessao?.usuario.id;
 
-  const [usuarios, setUsuarios] = useState<Usuario[] | null>(null);
+  const [pagina, setPagina] = useState<Pagina<Usuario> | null>(null);
+  const [numeroPagina, setNumeroPagina] = useState(0);
   const [filtros, setFiltros] = useState({ busca: "", status: "ATIVO" as StatusUsuario | "", papel: "" as Perfil | "" });
   const [recarga, setRecarga] = useState(0); // muda a cada cadastro/edição/inativação para refazer a consulta
   const [erroLista, setErroLista] = useState("");
@@ -86,11 +91,28 @@ export default function ManterUsuariosPage() {
 
   useEffect(() => {
     let atual = true; // descarta respostas de consultas antigas enquanto o usuário digita
-    listarUsuarios({ busca: filtros.busca.trim(), status: filtros.status || undefined, papel: filtros.papel || undefined })
-      .then((lista) => { if (atual) { setErroLista(""); setUsuarios(lista); } })
-      .catch((e) => { if (atual) { setUsuarios(null); setErroLista(mensagem(e)); } });
+    listarUsuarios({
+      busca: filtros.busca.trim(), status: filtros.status || undefined, papel: filtros.papel || undefined,
+      page: numeroPagina, size: TAMANHO_PAGINA,
+    })
+      .then((resultado) => {
+        if (!atual) return;
+        // Inativou o último usuário da última página (com o filtro de ativos): volta para a nova última página
+        if (resultado.content.length === 0 && numeroPagina > 0) {
+          setNumeroPagina(Math.max(resultado.totalPages - 1, 0));
+          return;
+        }
+        setErroLista("");
+        setPagina(resultado);
+      })
+      .catch((e) => { if (atual) { setPagina(null); setErroLista(mensagem(e)); } });
     return () => { atual = false; };
-  }, [filtros, recarga]);
+  }, [filtros, numeroPagina, recarga]);
+
+  function alterarFiltros(novos: typeof filtros) {
+    setFiltros(novos);
+    setNumeroPagina(0); // outro filtro, outra lista: volta para a primeira página
+  }
 
   /** Erros sobem para o FormularioUsuario, que os mostra no próprio formulário. */
   async function cadastrar(dados: CadastrarUsuarioRequest) {
@@ -254,6 +276,8 @@ export default function ManterUsuariosPage() {
     ? papeisGerenciaveis.filter((papel) => !detalhe.papeis?.some((papelDoUsuario) => papelDoUsuario.papel === papel))
     : [];
 
+  const usuarios = pagina?.content;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -272,12 +296,12 @@ export default function ManterUsuariosPage() {
           <div className="relative">
             <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input id="filtro-busca" className="pl-8" placeholder="Ex.: Maria" value={filtros.busca}
-              onChange={(e) => setFiltros({ ...filtros, busca: e.target.value })} />
+              onChange={(e) => alterarFiltros({ ...filtros, busca: e.target.value })} />
           </div>
         </CampoDeFiltro>
         <CampoDeFiltro id="filtro-status" rotulo="Status" className="sm:w-40">
           <NativeSelect id="filtro-status" value={filtros.status}
-            onChange={(e) => setFiltros({ ...filtros, status: e.target.value as StatusUsuario | "" })}>
+            onChange={(e) => alterarFiltros({ ...filtros, status: e.target.value as StatusUsuario | "" })}>
             <option value="">Todos</option>
             <option value="ATIVO">Ativos</option>
             <option value="INATIVO">Inativos</option>
@@ -285,7 +309,7 @@ export default function ManterUsuariosPage() {
         </CampoDeFiltro>
         <CampoDeFiltro id="filtro-papel" rotulo="Papel" className="sm:w-40">
           <NativeSelect id="filtro-papel" value={filtros.papel}
-            onChange={(e) => setFiltros({ ...filtros, papel: e.target.value as Perfil | "" })}>
+            onChange={(e) => alterarFiltros({ ...filtros, papel: e.target.value as Perfil | "" })}>
             <option value="">Todos</option>
             {(Object.keys(ROTULO_PERFIL) as Perfil[]).map((papel) => <option key={papel} value={papel}>{ROTULO_PERFIL[papel]}</option>)}
           </NativeSelect>
@@ -368,6 +392,8 @@ export default function ManterUsuariosPage() {
           );
         })}
       </ul>
+
+      {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
 
       <Dialog open={cadastrando} onOpenChange={setCadastrando}>
         <DialogContent>

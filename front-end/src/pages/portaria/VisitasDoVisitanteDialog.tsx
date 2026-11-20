@@ -12,7 +12,7 @@ import { formatarDataHora } from "@/lib/datas";
 import { mensagemDeErro as mensagem } from "@/services/api";
 import type { Pagina } from "@/services/comunicacao/tipos";
 import type { UnidadeHabitacionalDetalhe } from "@/services/espacos/tipos";
-import { listarUnidades } from "@/services/espacos/unidadesService";
+import { listarOpcoesDeUnidades } from "@/services/espacos/unidadesService";
 import type { Visitante } from "@/services/portaria/tipos";
 import type { Visita } from "@/services/portaria/visitasTipos";
 import { listarVisitasDoVisitante, registrarVisita } from "@/services/portaria/visitasService";
@@ -69,7 +69,7 @@ function Conteudo({ visitante, onFechar }: { visitante: Visitante; onFechar: () 
     setErroUnidades("");
     setUnidades(null);
     setAdicionando(true);
-    listarUnidades({ status: "ATIVO" })
+    listarOpcoesDeUnidades({ status: "ATIVO" })
       .then(setUnidades)
       .catch((e) => setErroUnidades(mensagem(e)));
   }

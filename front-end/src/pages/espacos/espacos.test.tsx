@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EspacoDeLazerDetalhe } from '@/services/espacos/tipos';
-import { iniciarSessaoDeTeste, renderizarApp, simularApi } from '@/test/utils';
+import { iniciarSessaoDeTeste, paginaDeTeste, renderizarApp, simularApi } from '@/test/utils';
 
 const BASE = '/api/espacos/espacos-de-lazer';
 
@@ -31,7 +31,7 @@ const corpoEnviado = (metodo: string) =>
 
 beforeEach(() => {
     rotas = {
-        [`GET ${BASE}`]: { status: 200, corpo: [quadra, salao] },
+        [`GET ${BASE}`]: { status: 200, corpo: paginaDeTeste([quadra, salao]) },
         [`GET ${BASE}/e1/disponibilidade`]: {
             status: 200,
             corpo: [{ ...salao.turnos[0], disponivel: false }, { ...salao.turnos[1], disponivel: true }],
@@ -93,7 +93,7 @@ describe('Visualizar Espaços de Lazer', () => {
     });
 
     it('informa quando nenhum espaço é encontrado', async () => {
-        rotas[`GET ${BASE}`] = { status: 200, corpo: [] };
+        rotas[`GET ${BASE}`] = { status: 200, corpo: paginaDeTeste([]) };
         iniciarSessaoDeTeste('ADMINISTRADOR');
         renderizarApp('/espacos-de-lazer');
 

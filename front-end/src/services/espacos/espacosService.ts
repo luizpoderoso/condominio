@@ -1,5 +1,6 @@
 /** Serviço de Espaços de Lazer: cada função chama uma rota da API do módulo de Espaços. */
 import { apiRequest, montarConsulta } from '@/services/api';
+import type { Pagina } from '@/services/comunicacao/tipos';
 import type { EspacoDeLazerDetalhe, FiltrosEspacos, SalvarEspacoRequest, TurnoDisponibilidade } from './tipos';
 
 const BASE = '/espacos/espacos-de-lazer';
@@ -7,8 +8,8 @@ const NAO_ENCONTRADO = 'Espaço de lazer não encontrado.';
 
 // ---------- Visualizar Espaços de Lazer (todos os perfis) ----------
 
-/** GET /espacos/espacos-de-lazer?busca=&status= — espaços ativos e inativos. */
-export function listarEspacos(filtros: FiltrosEspacos = {}): Promise<EspacoDeLazerDetalhe[]> {
+/** GET /espacos/espacos-de-lazer?busca=&status=&page=&size= — espaços ativos e inativos, ordenados pelo nome. */
+export function listarEspacos(filtros: FiltrosEspacos = {}): Promise<Pagina<EspacoDeLazerDetalhe>> {
     return apiRequest(`${BASE}${montarConsulta(filtros)}`);
 }
 

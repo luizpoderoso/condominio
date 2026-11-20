@@ -1,5 +1,6 @@
 /** Serviço de Reservas: cada função chama uma rota da API do módulo de Espaços. */
-import { apiRequest } from '@/services/api';
+import { apiRequest, montarConsulta } from '@/services/api';
+import type { Pagina } from '@/services/comunicacao/tipos';
 import type {
     EspacoDeLazer,
     FiltrosReservas,
@@ -44,13 +45,12 @@ export function solicitarReserva(idEspaco: string, dados: SolicitarReservaReques
 
 // ---------- Gerenciar Reservas ----------
 
-/** GET /espacos/reservas — Morador recebe apenas as reservas das suas unidades. */
-export function listarReservas(filtros: FiltrosReservas = {}): Promise<Reserva[]> {
-    const parametros = new URLSearchParams(
-        Object.entries(filtros).filter((par): par is [string, string] => Boolean(par[1])),
-    );
-    const consulta = parametros.toString() ? `?${parametros}` : '';
-    return apiRequest(`/espacos/reservas${consulta}`, {
+/**
+ * GET /espacos/reservas?idUnidade=&dataInicio=&dataFim=&page=&size= — da mais recente para a mais antiga.
+ * Morador recebe apenas as reservas das suas unidades.
+ */
+export function listarReservas(filtros: FiltrosReservas = {}): Promise<Pagina<Reserva>> {
+    return apiRequest(`/espacos/reservas${montarConsulta(filtros)}`, {
         mensagens: { 400: 'Período inválido: a data inicial deve ser anterior ou igual à data final.' },
     });
 }

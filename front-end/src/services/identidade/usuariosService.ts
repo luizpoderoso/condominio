@@ -1,9 +1,10 @@
 /** Serviço de Usuários: cada função chama uma rota da API do módulo de Identidade (ManterUsuariosController). */
 import { apiRequest, montarConsulta } from '@/services/api';
+import type { Pagina } from '@/services/comunicacao/tipos';
 import type { AtualizarUsuarioRequest, CadastrarUsuarioRequest, FiltrosUsuarios, SenhaRedefinida, Usuario } from './tipos';
 
-/** GET /usuarios?busca=&status=&papel= — Porteiro, Síndico e Administrador. Ordenado pelo nome. */
-export function listarUsuarios(filtros: FiltrosUsuarios = {}): Promise<Usuario[]> {
+/** GET /usuarios?busca=&status=&papel=&page=&size= — Porteiro, Síndico e Administrador. Ordenado pelo nome. */
+export function listarUsuarios(filtros: FiltrosUsuarios = {}): Promise<Pagina<Usuario>> {
     return apiRequest(`/usuarios${montarConsulta(filtros)}`);
 }
 

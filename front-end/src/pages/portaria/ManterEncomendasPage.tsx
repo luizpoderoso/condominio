@@ -17,7 +17,7 @@ import { fimDoDia, inicioDoDia } from "@/lib/instantes";
 import { rotuloUnidade } from "@/lib/unidades";
 import { mensagemDeErro as mensagem } from "@/services/api";
 import type { Pagina } from "@/services/comunicacao/tipos";
-import { listarUnidades } from "@/services/espacos/unidadesService";
+import { listarOpcoesDeUnidades } from "@/services/espacos/unidadesService";
 import type { UnidadeHabitacionalDetalhe } from "@/services/espacos/tipos";
 import { atualizarStatusEncomenda, listarEncomendas, registrarEncomenda } from "@/services/portaria/encomendasService";
 import {
@@ -126,7 +126,7 @@ export default function ManterEncomendasPage() {
     setErroUnidades("");
     setUnidades(null);
     setRegistrando(true);
-    listarUnidades({ status: "ATIVO" })
+    listarOpcoesDeUnidades({ status: "ATIVO" })
       .then(setUnidades)
       .catch((e) => setErroUnidades(mensagem(e)));
   }
