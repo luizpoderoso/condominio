@@ -17,8 +17,7 @@ const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        // grid-cols-1: o conteúdo nunca fica mais largo que o diálogo (sem isso, o item mais largo estica a coluna)
-        "fixed left-1/2 top-1/2 z-50 grid w-full max-w-lg grid-cols-1 -translate-x-1/2 -translate-y-1/2 gap-4 border bg-card p-6 shadow-lg sm:rounded-lg",
+        "fixed left-1/2 top-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-lg grid-cols-1 -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto border bg-card p-6 shadow-lg sm:rounded-lg",
         className,
       )}
       {...props}
@@ -34,7 +33,6 @@ const DialogContent = React.forwardRef<
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
 const DialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  // flex-wrap: com muitos botões, eles passam para a linha de baixo em vez de sair do diálogo
   <div className={cn("flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end", className)} {...props} />
 );
 DialogFooter.displayName = "DialogFooter";
@@ -45,7 +43,7 @@ const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn("text-lg font-semibold leading-none tracking-tight", className)}
+    className={cn("pr-6 text-lg font-semibold leading-none tracking-tight", className)}
     {...props}
   />
 ));
