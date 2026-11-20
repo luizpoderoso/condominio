@@ -8,7 +8,7 @@ export function cn(...inputs: ClassValue[]) {
 
 /** Iniciais das duas primeiras palavras do nome (ex.: "Maria Souza" → "MS"). */
 export function iniciais(nome: string): string {
-    return nome.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
+    return nome.split(' ').filter(Boolean).slice(0, 2).map((palavra) => palavra[0]).join('').toUpperCase();
 }
 
 /** CPF com 11 dígitos → `000.000.000-00`; outros valores voltam como vieram. */

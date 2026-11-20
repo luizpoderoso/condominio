@@ -40,7 +40,7 @@ class EspacoDeLazerTest {
             assertThat(espaco.getTurnosOrdenados())
                     .extracting(Turno::getHorarioInicio)
                     .containsExactly(LocalTime.of(8, 0), LocalTime.of(14, 0));
-            assertThat(espaco.getTurnos()).allMatch(t -> t.getEspaco() == espaco);
+            assertThat(espaco.getTurnos()).allMatch(turno -> turno.getEspaco() == espaco);
         }
 
         @Test
@@ -91,7 +91,7 @@ class EspacoDeLazerTest {
         void criarEspaco() {
             espaco = EspacoDeLazer.cadastrar("Salão", 80, List.of(novo("08:00", "12:00"), novo("14:00", "18:00")));
             // ids que o banco atribuiria
-            espaco.getTurnos().forEach(t -> t.setId(UUID.randomUUID()));
+            espaco.getTurnos().forEach(turno -> turno.setId(UUID.randomUUID()));
             manha = espaco.getTurnosOrdenados().get(0);
             tarde = espaco.getTurnosOrdenados().get(1);
         }

@@ -15,10 +15,10 @@ public final class EspacoDeLazerSpecifications {
     // Nome contendo o termo, sem diferenciar maiúsculas de minúsculas
     public static Specification<EspacoDeLazer> nomeContem(String termo) {
         String padrao = "%" + termo.trim().toLowerCase(Locale.ROOT) + "%";
-        return (espaco, query, cb) -> cb.like(cb.lower(espaco.get("nome")), padrao);
+        return (espaco, query, criteriaBuilder) -> criteriaBuilder.like(criteriaBuilder.lower(espaco.get("nome")), padrao);
     }
 
     public static Specification<EspacoDeLazer> comStatus(StatusAtividade status) {
-        return (espaco, query, cb) -> cb.equal(espaco.get("status"), status);
+        return (espaco, query, criteriaBuilder) -> criteriaBuilder.equal(espaco.get("status"), status);
     }
 }

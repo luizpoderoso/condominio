@@ -71,7 +71,7 @@ export default function EspacosDeLazerPage() {
   function aoSalvar(espaco: EspacoDeLazerDetalhe, editando: boolean) {
     setFormulario(null);
     setSucesso(editando ? `Espaço ${espaco.nome} atualizado.` : `Espaço ${espaco.nome} cadastrado.`);
-    setRecarga((n) => n + 1);
+    setRecarga((contador) => contador + 1);
   }
 
   function abrirAlteracao(espaco: EspacoDeLazerDetalhe, operacao: Alteracao["operacao"]) {
@@ -91,7 +91,7 @@ export default function EspacosDeLazerPage() {
         setSucesso(`Espaço ${espaco.nome} reativado.`);
       }
       setAlteracao(null);
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroAlteracao(mensagem(e));
     }
@@ -143,45 +143,45 @@ export default function EspacosDeLazerPage() {
       )}
 
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Lista de espaços de lazer">
-        {espacos?.map((e) => (
-          <li key={e.id}>
-            <Card className={e.status === "INATIVO" ? "h-full opacity-70" : "h-full"}>
+        {espacos?.map((espaco) => (
+          <li key={espaco.id}>
+            <Card className={espaco.status === "INATIVO" ? "h-full opacity-70" : "h-full"}>
               <CardContent className="flex h-full flex-col gap-3 p-4 sm:p-5">
                 <div className="flex items-start gap-3">
                   <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground"><Trees size={18} /></div>
                   <div className="min-w-0">
-                    <strong className="block text-base">{e.nome}</strong>
-                    <span className="flex items-center gap-1.5 text-sm text-muted-foreground"><Users size={14} />Até {e.capacidadeMaxima} pessoas</span>
+                    <strong className="block text-base">{espaco.nome}</strong>
+                    <span className="flex items-center gap-1.5 text-sm text-muted-foreground"><Users size={14} />Até {espaco.capacidadeMaxima} pessoas</span>
                   </div>
                 </div>
                 <div>
-                  {e.status === "ATIVO"
+                  {espaco.status === "ATIVO"
                     ? <Badge><CircleCheck />Ativo</Badge>
                     : <Badge variant="muted"><Ban />Inativo</Badge>}
                 </div>
-                <ul className="flex flex-wrap gap-1.5" aria-label={`Turnos de ${e.nome}`}>
-                  {e.turnos.map((t) => (
-                    <li key={t.id} className="flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-                      <Clock size={12} />{descreverTurno(t)}
+                <ul className="flex flex-wrap gap-1.5" aria-label={`Turnos de ${espaco.nome}`}>
+                  {espaco.turnos.map((turno) => (
+                    <li key={turno.id} className="flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                      <Clock size={12} />{descreverTurno(turno)}
                     </li>
                   ))}
                 </ul>
                 <div className="mt-auto flex flex-wrap justify-end gap-2 pt-1">
-                  <Button variant="outline" size="sm" onClick={() => setDetalhado(e)} aria-label={`Ver disponibilidade de ${e.nome}`}>
+                  <Button variant="outline" size="sm" onClick={() => setDetalhado(espaco)} aria-label={`Ver disponibilidade de ${espaco.nome}`}>
                     <CalendarDays />Disponibilidade
                   </Button>
                   {podeGerenciar && (
                     <>
-                      <Button variant="outline" size="sm" onClick={() => abrirFormulario(e)} aria-label={`Editar ${e.nome}`}>
+                      <Button variant="outline" size="sm" onClick={() => abrirFormulario(espaco)} aria-label={`Editar ${espaco.nome}`}>
                         <Pencil />Editar
                       </Button>
-                      {e.status === "ATIVO" ? (
-                        <Button variant="outline" size="sm" className="text-destructive" onClick={() => abrirAlteracao(e, "inativar")}
-                          aria-label={`Inativar ${e.nome}`}>
+                      {espaco.status === "ATIVO" ? (
+                        <Button variant="outline" size="sm" className="text-destructive" onClick={() => abrirAlteracao(espaco, "inativar")}
+                          aria-label={`Inativar ${espaco.nome}`}>
                           <Ban />Inativar
                         </Button>
                       ) : (
-                        <Button variant="outline" size="sm" onClick={() => abrirAlteracao(e, "ativar")} aria-label={`Reativar ${e.nome}`}>
+                        <Button variant="outline" size="sm" onClick={() => abrirAlteracao(espaco, "ativar")} aria-label={`Reativar ${espaco.nome}`}>
                           <RotateCcw />Reativar
                         </Button>
                       )}
@@ -252,10 +252,10 @@ function DialogoDisponibilidade({ espaco, aoFechar }: { espaco: EspacoDeLazerDet
         </div>
         {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
         <ul className="space-y-2" aria-label="Disponibilidade dos turnos">
-          {turnos?.map((t) => (
-            <li key={t.id} className="flex items-center justify-between rounded-lg border px-3 py-2 text-sm">
-              <span className="flex items-center gap-2"><Clock size={14} />{descreverTurno(t)}</span>
-              {t.disponivel ? <Badge>Livre</Badge> : <Badge variant="muted">Ocupado</Badge>}
+          {turnos?.map((turno) => (
+            <li key={turno.id} className="flex items-center justify-between rounded-lg border px-3 py-2 text-sm">
+              <span className="flex items-center gap-2"><Clock size={14} />{descreverTurno(turno)}</span>
+              {turno.disponivel ? <Badge>Livre</Badge> : <Badge variant="muted">Ocupado</Badge>}
             </li>
           ))}
         </ul>
@@ -279,7 +279,7 @@ function DialogoFormulario({ inicial, aoFechar, aoSalvar }: {
   const editando = Boolean(form.espaco);
 
   const alterarTurno = (chave: number, campos: Partial<TurnoForm>) =>
-    setForm({ ...form, turnos: form.turnos.map((t) => (t.chave === chave ? { ...t, ...campos } : t)) });
+    setForm({ ...form, turnos: form.turnos.map((turno) => (turno.chave === chave ? { ...turno, ...campos } : turno)) });
 
   async function salvar(evento: FormEvent) {
     evento.preventDefault();
@@ -288,7 +288,7 @@ function DialogoFormulario({ inicial, aoFechar, aoSalvar }: {
     const dados = {
       nome: form.nome.trim(),
       capacidadeMaxima: Number(form.capacidade),
-      turnos: form.turnos.map((t) => ({ id: t.id, horarioInicio: t.inicio, horarioTermino: t.termino })),
+      turnos: form.turnos.map((turno) => ({ id: turno.id, horarioInicio: turno.inicio, horarioTermino: turno.termino })),
     };
     try {
       const espaco = form.espaco ? await editarEspaco(form.espaco.id, dados) : await cadastrarEspaco(dados);
@@ -303,7 +303,7 @@ function DialogoFormulario({ inicial, aoFechar, aoSalvar }: {
   const podeSalvar = form.nome.trim() !== ""
     && Number(form.capacidade) > 0
     && form.turnos.length > 0
-    && form.turnos.every((t) => t.inicio && t.termino)
+    && form.turnos.every((turno) => turno.inicio && turno.termino)
     && !enviando;
 
   return (
@@ -329,21 +329,21 @@ function DialogoFormulario({ inicial, aoFechar, aoSalvar }: {
           </div>
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium">Turnos</legend>
-            {form.turnos.map((t, i) => (
-              <div key={t.chave} className="flex flex-wrap items-end gap-2">
+            {form.turnos.map((turno, i) => (
+              <div key={turno.chave} className="flex flex-wrap items-end gap-2">
                 <div className="space-y-1">
-                  <Label htmlFor={`inicio-${t.chave}`} className="text-xs text-muted-foreground">Início do turno {i + 1}</Label>
-                  <Input id={`inicio-${t.chave}`} type="time" className="w-32" value={t.inicio}
-                    onChange={(e) => alterarTurno(t.chave, { inicio: e.target.value })} />
+                  <Label htmlFor={`inicio-${turno.chave}`} className="text-xs text-muted-foreground">Início do turno {i + 1}</Label>
+                  <Input id={`inicio-${turno.chave}`} type="time" className="w-32" value={turno.inicio}
+                    onChange={(e) => alterarTurno(turno.chave, { inicio: e.target.value })} />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor={`termino-${t.chave}`} className="text-xs text-muted-foreground">Término do turno {i + 1}</Label>
-                  <Input id={`termino-${t.chave}`} type="time" className="w-32" value={t.termino}
-                    onChange={(e) => alterarTurno(t.chave, { termino: e.target.value })} />
+                  <Label htmlFor={`termino-${turno.chave}`} className="text-xs text-muted-foreground">Término do turno {i + 1}</Label>
+                  <Input id={`termino-${turno.chave}`} type="time" className="w-32" value={turno.termino}
+                    onChange={(e) => alterarTurno(turno.chave, { termino: e.target.value })} />
                 </div>
                 <Button type="button" variant="outline" size="sm" disabled={form.turnos.length === 1}
                   aria-label={`Remover turno ${i + 1}`}
-                  onClick={() => setForm({ ...form, turnos: form.turnos.filter((x) => x.chave !== t.chave) })}>
+                  onClick={() => setForm({ ...form, turnos: form.turnos.filter((outro) => outro.chave !== turno.chave) })}>
                   <Trash2 />
                 </Button>
               </div>

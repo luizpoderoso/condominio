@@ -30,7 +30,7 @@ async function abrirTela(perfil: 'MORADOR' | 'SINDICO' | 'ADMINISTRADOR') {
 
 const urlsChamadas = () => fetchMock.mock.calls.map(([url]) => String(url));
 const ultimaConsultaDaLista = () => {
-    const url = urlsChamadas().filter((u) => u.startsWith('/api/cobrancas?')).pop()!;
+    const url = urlsChamadas().filter((url) => url.startsWith('/api/cobrancas?')).pop()!;
     return new URLSearchParams(url.split('?')[1]);
 };
 
@@ -112,7 +112,7 @@ describe('Cobranças — morador', () => {
 
         await agir(() => fireEvent.change(screen.getByLabelText('Mês'), { target: { value: '11111-04' } }));
 
-        expect(urlsChamadas().slice(antes).some((u) => u.includes('mesReferencia=11111'))).toBe(false);
+        expect(urlsChamadas().slice(antes).some((url) => url.includes('mesReferencia=11111'))).toBe(false);
     });
 
     it('mostra a mensagem da API quando a listagem falha', async () => {
@@ -202,13 +202,13 @@ describe('Cobranças — pagamento pelo morador (UC09)', () => {
     it('avisa e atualiza a listagem quando a cobrança já está paga', async () => {
         rotas['POST /api/cobrancas/c1/pagamento'] = { status: 409, corpo: { detail: 'Esta cobrança já está paga.' } };
         const lista = await abrirTela('MORADOR');
-        const consultasAntes = urlsChamadas().filter((u) => u.startsWith('/api/cobrancas?')).length;
+        const consultasAntes = urlsChamadas().filter((url) => url.startsWith('/api/cobrancas?')).length;
         const primeira = within(lista).getAllByRole('listitem')[0];
 
         await agir(() => fireEvent.click(within(primeira).getByRole('button', { name: 'Pagar' })));
 
         expect(await screen.findByText('Esta cobrança já está paga.')).toBeTruthy();
-        expect(urlsChamadas().filter((u) => u.startsWith('/api/cobrancas?')).length).toBeGreaterThan(consultasAntes);
+        expect(urlsChamadas().filter((url) => url.startsWith('/api/cobrancas?')).length).toBeGreaterThan(consultasAntes);
     });
 });
 
@@ -238,7 +238,7 @@ describe('Cobranças — administrador', () => {
         expect(within(calculo).getByText(/R\$\s*1\.000,00/)).toBeTruthy();
         expect(within(calculo).getByText('3')).toBeTruthy();
         expect(within(calculo).getByText(/R\$\s*333,33/)).toBeTruthy();
-        expect(urlsChamadas().some((u) => u === '/api/cobrancas/valor-base?mesReferencia=2026-11')).toBe(true);
+        expect(urlsChamadas().some((url) => url === '/api/cobrancas/valor-base?mesReferencia=2026-11')).toBe(true);
     });
 
     it('emite as cobranças com o mês e o vencimento escolhidos e avisa quantas foram emitidas', async () => {
@@ -278,7 +278,7 @@ describe('Cobranças — administrador', () => {
 
         await agir(() => fireEvent.click(within(dialogo).getByRole('button', { name: 'Emitir cobranças' })));
 
-        expect((await within(dialogo).findAllByRole('alert')).some((a) => /Já existe uma cobrança/.test(a.textContent ?? ''))).toBe(true);
+        expect((await within(dialogo).findAllByRole('alert')).some((alerta) => /Já existe uma cobrança/.test(alerta.textContent ?? ''))).toBe(true);
     });
 });
 

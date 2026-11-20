@@ -71,12 +71,12 @@ class ManterComunicadosControllerListagemTest {
         verify(comunicadoRepository).findAll(specCaptor.capture(), pageableCaptor.capture());
         Root<Comunicado> root = mock(Root.class);
         Path<Object> caminhoStatus = mock(Path.class);
-        CriteriaBuilder cb = mock(CriteriaBuilder.class);
+        CriteriaBuilder criteriaBuilder = mock(CriteriaBuilder.class);
         when(root.get("status")).thenReturn(caminhoStatus);
-        specCaptor.getValue().toPredicate(root, mock(CriteriaQuery.class), cb);
+        specCaptor.getValue().toPredicate(root, mock(CriteriaQuery.class), criteriaBuilder);
 
         ArgumentCaptor<Object> valor = ArgumentCaptor.forClass(Object.class);
-        verify(cb).equal(org.mockito.ArgumentMatchers.eq(caminhoStatus), valor.capture());
+        verify(criteriaBuilder).equal(org.mockito.ArgumentMatchers.eq(caminhoStatus), valor.capture());
         return (StatusComunicado) valor.getValue();
     }
 

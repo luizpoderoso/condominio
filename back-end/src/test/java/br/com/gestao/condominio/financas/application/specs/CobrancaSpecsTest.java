@@ -23,14 +23,14 @@ class CobrancaSpecsTest {
 
     Root<Cobranca> root;
     CriteriaQuery<?> query;
-    CriteriaBuilder cb;
+    CriteriaBuilder criteriaBuilder;
     Path<Object> idUnidade;
 
     @BeforeEach
     void preparar() {
         root = mock(Root.class);
         query = mock(CriteriaQuery.class);
-        cb = mock(CriteriaBuilder.class);
+        criteriaBuilder = mock(CriteriaBuilder.class);
         Path<Object> unidade = mock(Path.class);
         idUnidade = mock(Path.class);
         when(root.get("unidade")).thenReturn(unidade);
@@ -41,17 +41,17 @@ class CobrancaSpecsTest {
     void restringeAsUnidadesInformadas() {
         Set<UUID> unidades = Set.of(UUID.randomUUID(), UUID.randomUUID());
 
-        CobrancaSpecs.dasUnidades(unidades).toPredicate(root, query, cb);
+        CobrancaSpecs.dasUnidades(unidades).toPredicate(root, query, criteriaBuilder);
 
         verify(idUnidade).in(unidades);
     }
 
     @Test
     void semNenhumaUnidadeNaoDevolveNadaEEvitaInVazio() {
-        CobrancaSpecs.dasUnidades(Set.of()).toPredicate(root, query, cb);
+        CobrancaSpecs.dasUnidades(Set.of()).toPredicate(root, query, criteriaBuilder);
 
         // "IN ()" é SQL inválido: troca por uma condição sempre falsa
-        verify(cb).disjunction();
+        verify(criteriaBuilder).disjunction();
         verify(idUnidade, never()).in(any(Collection.class));
     }
 }

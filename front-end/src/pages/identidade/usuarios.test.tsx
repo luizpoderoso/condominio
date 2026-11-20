@@ -204,7 +204,7 @@ describe('Ver detalhes do usuário', () => {
         expect(within(dialogo).getByText('u2@condominio.com')).toBeTruthy();
         expect(within(dialogo).getByText('***.456.789-**')).toBeTruthy();
         const papeis = within(within(dialogo).getByRole('list', { name: 'Papéis do usuário' })).getAllByRole('listitem');
-        expect(papeis.map((p) => p.textContent)).toEqual(['Morador', 'Síndico']);
+        expect(papeis.map((papel) => papel.textContent)).toEqual(['Morador', 'Síndico']);
         expect(within(dialogo).queryByRole('button', { name: /Inativar/ })).toBeNull();
     });
 
@@ -367,7 +367,7 @@ describe('Editar usuário', () => {
         expect(within(dialogo).getByText('Dados atualizados')).toBeTruthy();
         expect(within(dialogo).getByText('joao.lima@condominio.com')).toBeTruthy();
         const papeis = within(within(dialogo).getByRole('list', { name: 'Papéis do usuário' })).getAllByRole('listitem');
-        expect(papeis.map((p) => p.textContent)).toEqual(['Morador', 'Síndico']);
+        expect(papeis.map((papel) => papel.textContent)).toEqual(['Morador', 'Síndico']);
     });
 
     it('cancelar a edição aberta pelos detalhes volta para os detalhes', async () => {
@@ -418,7 +418,7 @@ async function abrirDetalhes(nome: string) {
 }
 
 const opcoes = (select: HTMLElement) =>
-    within(select).getAllByRole('option').map((o) => (o as HTMLOptionElement).value).filter(Boolean);
+    within(select).getAllByRole('option').map((opcao) => (opcao as HTMLOptionElement).value).filter(Boolean);
 
 describe('Gerenciar papéis do usuário', () => {
     it('porteiro não gerencia papéis de usuários', async () => {
@@ -459,7 +459,7 @@ describe('Gerenciar papéis do usuário', () => {
         const chamada = fetchMock.mock.calls.find(([url, init]) => url === '/api/papeis' && init?.method === 'POST')!;
         expect(JSON.parse(String(chamada[1]!.body))).toEqual({ idUsuario: 'u2', papel: 'PORTEIRO' });
         const papeis = within(within(dialogo).getByRole('list', { name: 'Papéis do usuário' })).getAllByRole('listitem');
-        expect(papeis.map((p) => p.textContent)).toEqual(['Morador', 'Síndico', 'Porteiro']);
+        expect(papeis.map((papel) => papel.textContent)).toEqual(['Morador', 'Síndico', 'Porteiro']);
     });
 
     it('pede confirmação antes de remover um papel', async () => {
@@ -480,7 +480,7 @@ describe('Gerenciar papéis do usuário', () => {
 
         expect(removeu()).toBe(true);
         const papeis = within(within(dialogo).getByRole('list', { name: 'Papéis do usuário' })).getAllByRole('listitem');
-        expect(papeis.map((p) => p.textContent)).toEqual(['Síndico']);
+        expect(papeis.map((papel) => papel.textContent)).toEqual(['Síndico']);
     });
 
     it('mostra o erro do servidor ao remover o papel do único Administrador', async () => {

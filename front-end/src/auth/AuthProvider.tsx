@@ -1,8 +1,8 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { encerrarSessao, iniciarSessao, selecionarPapel, inativarPropriaConta } from "@/services/identidade/authService";
 import { atualizarMeuPerfil } from "@/services/identidade/perfilService";
-import type { AtualizarDadosCadastraisRequest, LoginRequest, Perfil, PreAutenticacao, Sessao, UsuarioAutenticado } from "@/services/identidade/tipos";
-import { aoExpirarSessao, lerSessao, salvarSessao } from "./sessaoArmazenada";
+import type { AtualizarDadosCadastraisRequest, LoginRequest, Perfil, PreAutenticacao, Sessao } from "@/services/identidade/tipos";
+import { aoExpirarSessao, aoRenovarSessao, lerSessao, MENSAGEM_SESSAO_EXPIRADA, montarSessao, salvarSessao } from "./sessaoArmazenada";
 
 type Contexto = {
   avisoLogin: string | null;
@@ -19,17 +19,8 @@ type Contexto = {
 
 const Context = createContext<Contexto | null>(null);
 
-// Utilitário para ler a base64 do JWT sem precisar instalar bibliotecas extras
-function decodificarJwt(token: string) {
-  const base64Url = token.split('.')[1];
-  const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-  const jsonPayload = decodeURIComponent(
-    atob(base64).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join('')
-  );
-  return JSON.parse(jsonPayload);
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
+  // Mesmo com o token de acesso vencido, a sessão continua: a próxima requisição a renova com o refresh token
   const [sessao, setSessao] = useState<Sessao | null>(lerSessao);
   const [avisoLogin, setAvisoLogin] = useState<string | null>(null);
 
@@ -39,7 +30,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (nova) setAvisoLogin(null);
   }
 
-  useEffect(() => aoExpirarSessao(() => setSessao(null)), []);
+  useEffect(() => {
+    const cancelarExpiracao = aoExpirarSessao(() => {
+      setSessao(null);
+      setAvisoLogin(MENSAGEM_SESSAO_EXPIRADA);
+    });
+    const cancelarRenovacao = aoRenovarSessao(setSessao);
+    return () => {
+      cancelarExpiracao();
+      cancelarRenovacao();
+    };
+  }, []);
 
   function autenticar(credenciais: LoginRequest) {
     // Devolve o token de pré-autenticação e os papéis; nada é guardado até a etapa 2
@@ -47,27 +48,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function selecionarPerfil(preAuthToken: string, papel: Perfil) {
-    // 1. Troca o pré-auth pelo token de acesso (token, refreshToken e papel)
-    const autorizada = await selecionarPapel({ preAuthToken, papel });
-
-    // 2. Abre o token para extrair os dados do usuário que colocamos nos claims
-    const payload = decodificarJwt(autorizada.token);
-
-    const usuario: UsuarioAutenticado = {
-      id: payload.sub,
-      nomeCompleto: payload.nomeCompleto,
-      email: payload.email,
-      cpf: payload.cpf,
-      dataNascimento: payload.dataNascimento,
-    };
-
-    // 3. Monta a sessão local
-    const nova: Sessao = {
-      ...autorizada,
-      usuario,
-      perfilAtivo: autorizada.papel,
-    };
-
+    // Troca o pré-auth pelo token de acesso e monta a sessão com os dados dos claims do JWT
+    const nova = montarSessao(await selecionarPapel({ preAuthToken, papel }));
     atualizar(nova);
     return nova;
   }
@@ -90,7 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function atualizarDadosCadastrais(dados: AtualizarDadosCadastraisRequest) {
     const usuario = await atualizarMeuPerfil(dados); // se falhar, o erro sobe para a tela
-    // O JWT continua com os claims antigos até o próximo login; a tela usa os dados da sessão local
+    // O JWT continua com os claims antigos até a próxima renovação; a tela usa os dados da sessão local
     const atual = lerSessao();
     if (!atual) return;
     atualizar({

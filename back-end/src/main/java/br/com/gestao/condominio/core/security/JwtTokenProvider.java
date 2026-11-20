@@ -39,7 +39,7 @@ public class JwtTokenProvider {
         Instant agora = Instant.now();
         Instant expiracao = agora.plus(jwtExpirationMinutes, ChronoUnit.MINUTES);
 
-        if (usuario.getPapeis().stream().noneMatch(p -> p.getPapel().equals(papel))) {
+        if (usuario.getPapeis().stream().noneMatch(papelUsuario -> papelUsuario.getPapel().equals(papel))) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Credenciais inválidas");
         }
 

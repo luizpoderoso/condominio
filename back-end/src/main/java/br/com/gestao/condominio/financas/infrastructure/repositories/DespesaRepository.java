@@ -13,7 +13,7 @@ import java.util.UUID;
 
 @Repository
 public interface DespesaRepository extends JpaRepository<Despesa, UUID>, JpaSpecificationExecutor<Despesa> {
-    @Query ("SELECT COALESCE(SUM(d.valor), 0) FROM Despesa d WHERE d.status = :status AND YEAR(d.mesReferencia) = :ano AND MONTH(d.mesReferencia) = :mes")
+    @Query ("SELECT COALESCE(SUM(despesa.valor), 0) FROM Despesa despesa WHERE despesa.status = :status AND YEAR(despesa.mesReferencia) = :ano AND MONTH(despesa.mesReferencia) = :mes")
     BigDecimal somarDespesasPorStatusEAnoEMes(
         @Param("status") StatusDespesa status,
         @Param("ano") int ano,

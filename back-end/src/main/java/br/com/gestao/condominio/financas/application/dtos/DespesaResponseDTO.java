@@ -15,13 +15,13 @@ public record DespesaResponseDTO(
         YearMonth mesReferencia,
         StatusDespesa status
 ) {
-    public static DespesaResponseDTO de(Despesa d) {
+    public static DespesaResponseDTO de(Despesa despesa) {
         return new DespesaResponseDTO(
-                d.getId(),
-                d.getValor(),
-                d.getDetalhes(),
-                YearMonth.from(d.getMesReferencia()),
-                d.getStatus()
+                despesa.getId(),
+                despesa.getValor(),
+                despesa.getDetalhes(),
+                YearMonth.from(despesa.getMesReferencia()),
+                despesa.getStatus()
         );
     }
 }

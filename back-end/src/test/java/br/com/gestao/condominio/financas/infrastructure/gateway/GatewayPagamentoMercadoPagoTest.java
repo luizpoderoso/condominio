@@ -216,9 +216,9 @@ class GatewayPagamentoMercadoPagoTest {
     }
 
 
-    private String assinar(String id, String idRequisicao, String ts) {
-        String manifesto = "id:" + id + ";request-id:" + idRequisicao + ";ts:" + ts + ";";
-        return "ts=" + ts + ",v1=" + hmacSha256Hex(SEGREDO, manifesto);
+    private String assinar(String id, String idRequisicao, String instante) {
+        String manifesto = "id:" + id + ";request-id:" + idRequisicao + ";ts:" + instante + ";";
+        return "ts=" + instante + ",v1=" + hmacSha256Hex(SEGREDO, manifesto);
     }
 
     @Test
@@ -247,8 +247,8 @@ class GatewayPagamentoMercadoPagoTest {
 
     @Test
     void semRequestIdOSegmentoSaiDoTextoAssinado() {
-        String ts = "1742505638683";
-        String assinatura = "ts=" + ts + ",v1=" + hmacSha256Hex(SEGREDO, "id:123456;ts:" + ts + ";");
+        String instante = "1742505638683";
+        String assinatura = "ts=" + instante + ",v1=" + hmacSha256Hex(SEGREDO, "id:123456;ts:" + instante + ";");
 
         assertThat(gateway.assinaturaValida("123456", assinatura, null)).isTrue();
     }

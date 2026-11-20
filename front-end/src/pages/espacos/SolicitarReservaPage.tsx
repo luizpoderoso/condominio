@@ -89,7 +89,7 @@ export default function SolicitarReservaPage() {
       .then((lista) => {
         // Turnos de hoje que já começaram não podem ser reservados
         const agora = new Date().toTimeString().slice(0, 5);
-        setTurnos(data === hoje ? lista.filter((t) => formatarHorario(t.horarioInicio) > agora) : lista);
+        setTurnos(data === hoje ? lista.filter((turno) => formatarHorario(turno.horarioInicio) > agora) : lista);
       })
       .catch((e) => { setTurnos(null); setErroTurnos(mensagem(e)); });
   }, [idEspaco, data, hoje]);
@@ -204,7 +204,7 @@ export default function SolicitarReservaPage() {
               <Label htmlFor="unidade">Unidade habitacional</Label>
               <NativeSelect id="unidade" value={idUnidade} onChange={(e) => setIdUnidade(e.target.value)}>
                 <option value="">Selecione…</option>
-                {unidades.map((u) => <option key={u.id} value={u.id}>{rotuloUnidade(u)}</option>)}
+                {unidades.map((unidade) => <option key={unidade.id} value={unidade.id}>{rotuloUnidade(unidade)}</option>)}
               </NativeSelect>
             </div>
           ) : (

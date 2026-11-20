@@ -29,7 +29,7 @@ class ComunicadoSpecsTest {
 
     Root<Comunicado> root;
     CriteriaQuery<?> query;
-    CriteriaBuilder cb;
+    CriteriaBuilder criteriaBuilder;
     Path<Object> caminhoStatus;
     Path<Instant> caminhoData;
 
@@ -37,7 +37,7 @@ class ComunicadoSpecsTest {
     void preparar() {
         root = mock(Root.class);
         query = mock(CriteriaQuery.class);
-        cb = mock(CriteriaBuilder.class);
+        criteriaBuilder = mock(CriteriaBuilder.class);
         caminhoStatus = mock(Path.class);
         caminhoData = mock(Path.class);
         when(root.get("status")).thenReturn(caminhoStatus);
@@ -46,7 +46,7 @@ class ComunicadoSpecsTest {
 
     private void aplicar(ComunicadoFiltroDTO filtro) {
         Specification<Comunicado> spec = ComunicadoSpecs.comFiltro(filtro, FORTALEZA);
-        spec.toPredicate(root, query, cb);
+        spec.toPredicate(root, query, criteriaBuilder);
     }
 
     @Test
@@ -54,7 +54,7 @@ class ComunicadoSpecsTest {
         aplicar(new ComunicadoFiltroDTO(null, LocalDate.of(2026, 11, 10), null));
 
         // 00:00 de 10/11 em Fortaleza (UTC-3) = 03:00Z, inclusivo
-        verify(cb).greaterThanOrEqualTo(caminhoData, Instant.parse("2026-11-10T03:00:00Z"));
+        verify(criteriaBuilder).greaterThanOrEqualTo(caminhoData, Instant.parse("2026-11-10T03:00:00Z"));
     }
 
     @Test
@@ -62,6 +62,6 @@ class ComunicadoSpecsTest {
         aplicar(new ComunicadoFiltroDTO(null, null, LocalDate.of(2026, 11, 12)));
 
         // "até 12/11" vale até 23:59:59 do dia 12: limite exclusivo é 00:00 de 13/11 = 03:00Z
-        verify(cb).lessThan(caminhoData, Instant.parse("2026-11-13T03:00:00Z"));
+        verify(criteriaBuilder).lessThan(caminhoData, Instant.parse("2026-11-13T03:00:00Z"));
     }
 }

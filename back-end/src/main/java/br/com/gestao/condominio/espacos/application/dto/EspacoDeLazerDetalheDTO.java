@@ -14,14 +14,14 @@ public record EspacoDeLazerDetalheDTO(
         StatusAtividade status,
         List<TurnoDTO> turnos
 ) {
-    public static EspacoDeLazerDetalheDTO de(EspacoDeLazer e) {
+    public static EspacoDeLazerDetalheDTO de(EspacoDeLazer espaco) {
         return new EspacoDeLazerDetalheDTO(
-                e.getId(),
-                e.getNome(),
-                e.getCapacidadeMaxima(),
-                e.getStatus(),
-                e.getTurnosOrdenados().stream()
-                        .map(t -> new TurnoDTO(t.getId(), t.getHorarioInicio(), t.getHorarioTermino()))
+                espaco.getId(),
+                espaco.getNome(),
+                espaco.getCapacidadeMaxima(),
+                espaco.getStatus(),
+                espaco.getTurnosOrdenados().stream()
+                        .map(turno -> new TurnoDTO(turno.getId(), turno.getHorarioInicio(), turno.getHorarioTermino()))
                         .toList()
         );
     }

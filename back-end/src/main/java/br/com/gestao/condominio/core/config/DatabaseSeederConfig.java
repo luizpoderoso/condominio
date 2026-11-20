@@ -43,14 +43,14 @@ public class DatabaseSeederConfig {
             });
 
             for (Papel papel : Papel.values()) {
-                if (admin.getPapeis().stream().noneMatch(p -> p.getPapel() == papel)) {
+                if (admin.getPapeis().stream().noneMatch(papelUsuario -> papelUsuario.getPapel() == papel)) {
                     admin.getPapeis().add(new PapelUsuario(papel));
                 }
             }
             usuarioRepository.save(admin);
 
             UnidadeHabitacional unidade = unidadeRepository.findAll().stream()
-                    .filter(u -> u.getNome().equals("101") && u.getBloco().equals("A"))
+                    .filter(candidata -> candidata.getNome().equals("101") && candidata.getBloco().equals("A"))
                     .findFirst()
                     .orElseGet(() -> {
                         UnidadeHabitacional novaUnidade = new UnidadeHabitacional();

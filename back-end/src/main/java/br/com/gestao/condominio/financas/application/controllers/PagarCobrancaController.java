@@ -68,7 +68,7 @@ public class PagarCobrancaController {
 
         // Cobrança de outra unidade responde como inexistente, sem revelar dados de terceiros
         Cobranca cobranca = cobrancaRepository.findById(idCobranca)
-                .filter(c -> unidadesDoMorador.contains(c.getUnidade().getId()))
+                .filter(encontrada -> unidadesDoMorador.contains(encontrada.getUnidade().getId()))
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Cobrança não encontrada"));
 
         if (cobranca.estaPaga())

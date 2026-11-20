@@ -55,12 +55,12 @@ export function filtrarUnidades<T extends UnidadeIdentificada>(unidades: T[], bu
         let pontos = 0;
         let bate = true;
         for (const termo of termos) {
-            const p = pontuar(termo, nome, bloco);
-            if (p === null) {
+            const pontosDoTermo = pontuar(termo, nome, bloco);
+            if (pontosDoTermo === null) {
                 bate = false;
                 break;
             }
-            pontos += p;
+            pontos += pontosDoTermo;
         }
         if (bate) encontradas.push({ unidade, pontos });
     }

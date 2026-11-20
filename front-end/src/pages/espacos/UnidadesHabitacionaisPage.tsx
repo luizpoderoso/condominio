@@ -63,7 +63,7 @@ export default function UnidadesHabitacionaisPage() {
       const unidade = await cadastrarUnidade({ nome: nova.nome.trim(), bloco: nova.bloco.trim() });
       setCadastrando(false);
       setSucesso(`Unidade ${unidade.nome} do bloco ${unidade.bloco} cadastrada.`);
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroCadastro(mensagem(e));
     } finally {
@@ -88,7 +88,7 @@ export default function UnidadesHabitacionaisPage() {
         setSucesso(`Unidade ${unidade.nome} do bloco ${unidade.bloco} reativada.`);
       }
       setAlteracao(null);
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroAlteracao(mensagem(e));
     }
@@ -139,35 +139,35 @@ export default function UnidadesHabitacionaisPage() {
       )}
 
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Lista de unidades habitacionais">
-        {unidades?.map((u) => (
-          <li key={u.id}>
-            <Card className={u.statusAtividade === "INATIVO" ? "h-full opacity-70" : "h-full"}>
+        {unidades?.map((unidade) => (
+          <li key={unidade.id}>
+            <Card className={unidade.statusAtividade === "INATIVO" ? "h-full opacity-70" : "h-full"}>
               <CardContent className="flex h-full flex-col gap-3 p-4 sm:p-5">
                 <div className="flex items-start gap-3">
                   <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground"><House size={18} /></div>
                   <div className="min-w-0">
-                    <strong className="block text-base">Unidade {u.nome}</strong>
-                    <span className="text-sm text-muted-foreground">Bloco {u.bloco}</span>
+                    <strong className="block text-base">Unidade {unidade.nome}</strong>
+                    <span className="text-sm text-muted-foreground">Bloco {unidade.bloco}</span>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {u.statusAtividade === "ATIVO"
+                  {unidade.statusAtividade === "ATIVO"
                     ? <Badge><CircleCheck />Ativa</Badge>
                     : <Badge variant="muted"><Ban />Inativa</Badge>}
-                  {u.statusInadimplencia === "INADIMPLENTE"
+                  {unidade.statusInadimplencia === "INADIMPLENTE"
                     ? <Badge variant="warning"><TriangleAlert />Inadimplente</Badge>
                     : <Badge variant="muted">Adimplente</Badge>}
                 </div>
                 {podeGerenciar && (
                   <div className="mt-auto flex justify-end pt-1">
-                    {u.statusAtividade === "ATIVO" ? (
-                      <Button variant="outline" size="sm" className="text-destructive" onClick={() => abrirAlteracao(u, "inativar")}
-                        aria-label={`Inativar unidade ${u.nome} do bloco ${u.bloco}`}>
+                    {unidade.statusAtividade === "ATIVO" ? (
+                      <Button variant="outline" size="sm" className="text-destructive" onClick={() => abrirAlteracao(unidade, "inativar")}
+                        aria-label={`Inativar unidade ${unidade.nome} do bloco ${unidade.bloco}`}>
                         <Ban />Inativar
                       </Button>
                     ) : (
-                      <Button variant="outline" size="sm" onClick={() => abrirAlteracao(u, "ativar")}
-                        aria-label={`Reativar unidade ${u.nome} do bloco ${u.bloco}`}>
+                      <Button variant="outline" size="sm" onClick={() => abrirAlteracao(unidade, "ativar")}
+                        aria-label={`Reativar unidade ${unidade.nome} do bloco ${unidade.bloco}`}>
                         <RotateCcw />Reativar
                       </Button>
                     )}

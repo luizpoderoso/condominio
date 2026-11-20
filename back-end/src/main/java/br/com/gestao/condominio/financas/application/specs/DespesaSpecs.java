@@ -11,24 +11,24 @@ import java.util.ArrayList;
 public class DespesaSpecs {
 
     public static Specification<Despesa> comFiltro(DespesaFiltroDTO filtro) {
-        return (root, query, cb) -> {
+        return (root, query, criteriaBuilder) -> {
             if (filtro == null) {
-                return cb.conjunction();
+                return criteriaBuilder.conjunction();
             }
 
             var predicates = new ArrayList<Predicate>();
 
             if (filtro.status() != null) {
-                predicates.add(cb.equal(root.get("status"), filtro.status()));
+                predicates.add(criteriaBuilder.equal(root.get("status"), filtro.status()));
             }
 
             if (filtro.mes() != null) {
                 LocalDate primeiroDia = filtro.mes().atDay(1);
                 LocalDate ultimoDia = filtro.mes().atEndOfMonth();
-                predicates.add(cb.between(root.<LocalDate>get("mesReferencia"), primeiroDia, ultimoDia));
+                predicates.add(criteriaBuilder.between(root.<LocalDate>get("mesReferencia"), primeiroDia, ultimoDia));
             }
 
-            return cb.and(predicates.toArray(new Predicate[0]));
+            return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
         };
     }
 }
