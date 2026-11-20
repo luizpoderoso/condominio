@@ -1,4 +1,4 @@
-import type { Sessao } from '@/services/identidade/tipos';
+import type { Sessao, SessaoAutorizada, UsuarioAutenticado } from '@/services/identidade/tipos';
 
 /**
  * Guarda a sessão no localStorage para ela sobreviver a um recarregamento da página.
@@ -39,6 +39,19 @@ export function decodificarJwt(token: string): Record<string, unknown> {
     return JSON.parse(jsonPayload) as Record<string, unknown>;
 }
 
+/** Monta a sessão local a partir da resposta do back-end, lendo os dados do usuário dos claims do JWT. */
+export function montarSessao(autorizada: SessaoAutorizada): Sessao {
+    const payload = decodificarJwt(autorizada.token);
+    const usuario = {
+        id: payload.sub,
+        nomeCompleto: payload.nomeCompleto,
+        email: payload.email,
+        cpf: payload.cpf,
+        dataNascimento: payload.dataNascimento,
+    } as UsuarioAutenticado;
+    return { ...autorizada, usuario, perfilAtivo: autorizada.papel };
+}
+
 /** Instante (em ms) em que o token expira, já descontada a folga; null se o token não puder ser lido. */
 export function expiracaoDoToken(token: string): number | null {
     try {
@@ -55,12 +68,12 @@ export function tokenExpirado(token: string, agora = Date.now()): boolean {
     return expiracao !== null && agora >= expiracao;
 }
 
-// ---------- aviso de sessão expirada ----------
+// ---------- avisos de sessão expirada e renovada ----------
 
 type Ouvinte = () => void;
 const ouvintes = new Set<Ouvinte>();
 
-/** O AuthProvider se inscreve aqui para voltar ao login quando o token expirar ou a API responder 401. */
+/** O AuthProvider se inscreve aqui para voltar ao login quando a sessão não puder mais ser renovada. */
 export function aoExpirarSessao(ouvinte: Ouvinte): () => void {
     ouvintes.add(ouvinte);
     return () => ouvintes.delete(ouvinte);
@@ -69,4 +82,18 @@ export function aoExpirarSessao(ouvinte: Ouvinte): () => void {
 export function notificarSessaoExpirada() {
     salvarSessao(null);
     ouvintes.forEach((ouvinte) => ouvinte());
+}
+
+type OuvinteRenovacao = (sessao: Sessao) => void;
+const ouvintesRenovacao = new Set<OuvinteRenovacao>();
+
+/** O AuthProvider se inscreve aqui para receber a sessão nova depois de um refresh feito pelo cliente HTTP. */
+export function aoRenovarSessao(ouvinte: OuvinteRenovacao): () => void {
+    ouvintesRenovacao.add(ouvinte);
+    return () => ouvintesRenovacao.delete(ouvinte);
+}
+
+export function notificarSessaoRenovada(sessao: Sessao) {
+    salvarSessao(sessao);
+    ouvintesRenovacao.forEach((ouvinte) => ouvinte(sessao));
 }

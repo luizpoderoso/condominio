@@ -7,9 +7,9 @@ import { salvarSessao } from '@/auth/sessaoArmazenada';
 import type { Perfil, Sessao } from '@/services/identidade/tipos';
 
 /** JWT de mentira (sem assinatura válida) cujo `exp` fica a `ms` de agora; negativo = já expirado. */
-export function tokenQueExpiraEm(ms: number): string {
+export function tokenQueExpiraEm(ms: number, claims: Record<string, unknown> = {}): string {
     const exp = Math.floor((Date.now() + ms) / 1000);
-    const payload = btoa(JSON.stringify({ sub: 'usuario-1', exp })).replace(/=+$/, '');
+    const payload = btoa(JSON.stringify({ sub: 'usuario-1', ...claims, exp })).replace(/=+$/, '');
     return `header.${payload}.assinatura`;
 }
 
