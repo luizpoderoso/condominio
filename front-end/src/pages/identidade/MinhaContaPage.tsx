@@ -203,7 +203,7 @@ function DialogoEditarDados({ usuario, aoFechar, aoSalvar }: {
 
   return (
     <Dialog open onOpenChange={(aberto) => { if (!aberto && !enviando) aoFechar(); }}>
-      <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
+      <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
         <DialogTitle>Editar dados cadastrais</DialogTitle>
         <DialogDescription>
           Altere só o que precisar. Para salvar, confirme com sua senha atual.

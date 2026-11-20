@@ -283,7 +283,7 @@ export default function ManterEncomendasPage() {
       {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
 
       <Dialog open={Boolean(detalhe)} onOpenChange={(aberto) => { if (!aberto) setDetalhe(null); }}>
-        <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
+        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
           <DialogTitle>
             {detalhe ? `Encomenda da unidade ${rotuloUnidade({ nome: detalhe.unidadeDestinoNome, bloco: detalhe.unidadeDestinoBloco })}` : "Encomenda"}
           </DialogTitle>
@@ -304,7 +304,7 @@ export default function ManterEncomendasPage() {
       </Dialog>
 
       <Dialog open={registrando} onOpenChange={setRegistrando}>
-        <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg" onEscapeKeyDown={manterDialogoComListaAberta}>
+        <DialogContent className="w-[calc(100%-2rem)] rounded-lg" onEscapeKeyDown={manterDialogoComListaAberta}>
           <DialogTitle>Nova encomenda</DialogTitle>
           <DialogDescription>A encomenda é registrada como pendente, com a data e a hora atuais.</DialogDescription>
 

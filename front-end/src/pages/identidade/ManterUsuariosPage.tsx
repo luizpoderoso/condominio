@@ -373,7 +373,7 @@ export default function ManterUsuariosPage() {
       </ul>
 
       <Dialog open={cadastrando} onOpenChange={setCadastrando}>
-        <DialogContent className="max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
+        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
           <DialogTitle>Novo usuário</DialogTitle>
           <DialogDescription>O usuário é cadastrado como ativo. E-mail e CPF não podem se repetir. Em seguida, você poderá atribuir os papéis dele.</DialogDescription>
           {cadastrando && <FormularioUsuario modo="criacao" aoEnviar={cadastrar} aoCancelar={() => setCadastrando(false)} />}
@@ -381,7 +381,7 @@ export default function ManterUsuariosPage() {
       </Dialog>
 
       <Dialog open={Boolean(editando)} onOpenChange={(aberto) => { if (!aberto) fecharEdicao(); }}>
-        <DialogContent className="max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
+        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
           <DialogTitle>Editar usuário</DialogTitle>
           <DialogDescription>Altere os dados cadastrais de {editando?.usuario.nomeCompleto}. E-mail e CPF não podem pertencer a outro usuário.</DialogDescription>
           {editando && (

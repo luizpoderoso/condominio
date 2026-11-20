@@ -253,7 +253,7 @@ export default function ManterComunicadosPage() {
       {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
 
       <Dialog open={Boolean(paraLer)} onOpenChange={(aberto) => { if (!aberto) setParaLer(null); }}>
-        <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
+        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
           <DialogTitle>{paraLer?.titulo}</DialogTitle>
           <DialogDescription>
             {paraLer && <>Publicado em {formatarDataHora(paraLer.dataPublicacao)} por {paraLer.nomeEmissor}.</>}

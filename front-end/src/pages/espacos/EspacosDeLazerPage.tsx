@@ -308,7 +308,7 @@ function DialogoFormulario({ inicial, aoFechar, aoSalvar }: {
 
   return (
     <Dialog open onOpenChange={(aberto) => { if (!aberto) aoFechar(); }}>
-      <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
+      <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
         <DialogTitle>{editando ? "Editar espaço de lazer" : "Novo espaço de lazer"}</DialogTitle>
         <DialogDescription>
           {editando

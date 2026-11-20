@@ -32,7 +32,7 @@ interface Props {
 export function VisitasDoVisitanteDialog({ visitante, onFechar }: Props) {
   return (
     <Dialog open={Boolean(visitante)} onOpenChange={(aberto) => { if (!aberto) onFechar(); }}>
-      <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg" onEscapeKeyDown={manterDialogoComListaAberta}>
+      <DialogContent className="w-[calc(100%-2rem)] rounded-lg" onEscapeKeyDown={manterDialogoComListaAberta}>
         {/* key: cada visitante abre com estado limpo (página, formulário e avisos) */}
         {visitante && <Conteudo key={visitante.id} visitante={visitante} onFechar={onFechar} />}
       </DialogContent>
