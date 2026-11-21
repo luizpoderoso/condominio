@@ -81,8 +81,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         id: usuario.id,
         nomeCompleto: usuario.nomeCompleto,
         email: usuario.email,
-        cpf: usuario.cpf,
-        dataNascimento: usuario.dataNascimento,
       },
     });
   }

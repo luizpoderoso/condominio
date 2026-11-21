@@ -25,7 +25,8 @@ describe('Minha conta — inativar a própria conta', () => {
         expect(screen.getByRole('heading', { name: 'Minha conta' })).toBeTruthy();
         expect(screen.getAllByText('Maria Souza').length).toBeGreaterThan(0);
         expect(screen.getByText('maria@condominio.com')).toBeTruthy();
-        expect(screen.getByText('000.000.000-00')).toBeTruthy();
+        expect(screen.queryByText('CPF')).toBeNull();
+        expect(screen.queryByText('Data de nascimento')).toBeNull();
     });
 
     it('pede confirmação e só chama a API ao confirmar', async () => {
@@ -119,7 +120,6 @@ describe('Minha conta — atualizar dados cadastrais', () => {
         expect(screen.queryByRole('dialog')).toBeNull();
         expect(screen.getByText('Dados atualizados com sucesso.')).toBeTruthy();
         expect(screen.getByText('maria.lima@condominio.com')).toBeTruthy();
-        expect(screen.getByText('20/05/1990')).toBeTruthy();
         expect(lerSessao()?.usuario.nomeCompleto).toBe('Maria Souza Lima');
     });
 

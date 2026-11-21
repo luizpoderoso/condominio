@@ -84,7 +84,7 @@ Resposta `200` (`SessaoAutorizadaDTO`):
 { "token": "<JWT>", "refreshToken": "<uuid>", "papel": "MORADOR" }
 ```
 
-O front lê os dados do usuário (`sub` = id, `nomeCompleto`, `email`, `cpf`) dos *claims* do JWT.
+O front lê os dados do usuário (`sub` = id, `nomeCompleto`, `email`) dos *claims* do JWT. CPF e data de nascimento não vão no token, por serem dados mais sensíveis, e não são exibidos na tela *Minha conta*.
 
 | Situação | Status |
 |---|---|
