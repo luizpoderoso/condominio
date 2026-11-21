@@ -42,6 +42,7 @@ wget-log*
 node_modules/
 front-end/dist/
 front-end/coverage/
+*.tsbuildinfo
 
 ### Sistema operacional ###
 .DS_Store
