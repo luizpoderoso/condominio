@@ -105,6 +105,8 @@ export interface FiltrosUsuarios {
     busca?: string;
     status?: StatusUsuario;
     papel?: Perfil;
+    page?: number;
+    size?: number;
 }
 
 /** CadastrarUsuarioRequestDTO — `cpf` só com dígitos; `dataNascimento` no formato `AAAA-MM-DD`. */

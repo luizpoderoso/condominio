@@ -12,6 +12,9 @@ import br.com.gestao.condominio.espacos.infrastructure.repository.UnidadeHabitac
 import br.com.gestao.condominio.espacos.infrastructure.specifications.UnidadeHabitacionalSpecifications;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
@@ -35,7 +38,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ManterUnidadesHabitacionaisController {
 
-    private static final Sort ORDEM_LISTAGEM = Sort.by("bloco", "nome");
+    // O id desempata registros com os mesmos valores (ex.: usuários inativos anonimizados), deixando a paginação estável
+    private static final Sort ORDEM_LISTAGEM = Sort.by("bloco", "nome", "id");
 
     private final UnidadeHabitacionalRepository unidadeRepo;
     private final ReservaRepository reservaRepo;
@@ -43,12 +47,27 @@ public class ManterUnidadesHabitacionaisController {
     @GetMapping
     @Transactional(readOnly = true)
     @PreAuthorize("hasAnyRole('PORTEIRO','SINDICO','ADMINISTRADOR')")
-    public List<UnidadeHabitacionalDetalheDTO> listar(
+    public Page<UnidadeHabitacionalDetalheDTO> listar(
             @RequestParam(required = false) String busca,
-            @RequestParam(required = false) StatusAtividade status) {
+            @RequestParam(required = false) StatusAtividade status,
+            Pageable pageable) {
 
         List<Specification<UnidadeHabitacional>> filtros = new ArrayList<>();
         if (busca != null && !busca.isBlank()) filtros.add(UnidadeHabitacionalSpecifications.nomeOuBlocoContem(busca));
+        if (status != null) filtros.add(UnidadeHabitacionalSpecifications.comStatus(status));
+
+        // A ordenação é fixa: a enviada pelo cliente é ignorada
+        Pageable paginacao = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), ORDEM_LISTAGEM);
+        return unidadeRepo.findAll(Specification.allOf(filtros), paginacao).map(UnidadeHabitacionalDetalheDTO::de);
+    }
+
+    // Opções para os campos de escolha de unidade das outras telas (vínculos, encomendas, visitas, reservas):
+    // devolve todas as unidades de uma vez, pois um campo de escolha não tem como navegar entre páginas
+    @GetMapping("/opcoes")
+    @Transactional(readOnly = true)
+    @PreAuthorize("hasAnyRole('PORTEIRO','SINDICO','ADMINISTRADOR')")
+    public List<UnidadeHabitacionalDetalheDTO> listarOpcoes(@RequestParam(required = false) StatusAtividade status) {
+        List<Specification<UnidadeHabitacional>> filtros = new ArrayList<>();
         if (status != null) filtros.add(UnidadeHabitacionalSpecifications.comStatus(status));
 
         return unidadeRepo.findAll(Specification.allOf(filtros), ORDEM_LISTAGEM).stream()

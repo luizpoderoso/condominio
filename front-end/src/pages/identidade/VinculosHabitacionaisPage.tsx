@@ -10,18 +10,23 @@ import { BuscaDeUnidade, manterDialogoComListaAberta } from "@/components/espaco
 import { rotuloUnidade } from "@/lib/unidades";
 import { Label } from "@/components/ui/label";
 import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
+import { Paginacao } from "@/components/ui/paginacao";
 import { iniciais } from "@/lib/utils";
 import { mensagemDeErro as mensagem } from "@/services/api";
-import { listarUnidades } from "@/services/espacos/unidadesService";
+import { listarOpcoesDeUnidades } from "@/services/espacos/unidadesService";
 import type { UnidadeHabitacionalDetalhe } from "@/services/espacos/tipos";
 import { buscarUsuario, listarUsuarios } from "@/services/identidade/usuariosService";
 import { adicionarVinculo, removerVinculo } from "@/services/identidade/vinculosService";
 import type { Usuario, VinculoHabitacional } from "@/services/identidade/tipos";
+import type { Pagina } from "@/services/comunicacao/tipos";
+
+const TAMANHO_PAGINA = 10;
 
 
 /** Gerenciar Vínculos a Unidade Habitacional: lista os moradores ativos e adiciona ou remove seus vínculos. */
 export default function VinculosHabitacionaisPage() {
-  const [moradores, setMoradores] = useState<Usuario[] | null>(null);
+  const [pagina, setPagina] = useState<Pagina<Usuario> | null>(null);
+  const [numeroPagina, setNumeroPagina] = useState(0);
   const [busca, setBusca] = useState("");
   const [erroLista, setErroLista] = useState("");
 
@@ -38,18 +43,25 @@ export default function VinculosHabitacionaisPage() {
 
   useEffect(() => {
     let atual = true;
-    listarUsuarios({ busca: busca.trim(), status: "ATIVO", papel: "MORADOR" })
-      .then((lista) => { if (atual) { setErroLista(""); setMoradores(lista); } })
-      .catch((e) => { if (atual) { setMoradores(null); setErroLista(mensagem(e)); } });
+    listarUsuarios({ busca: busca.trim(), status: "ATIVO", papel: "MORADOR", page: numeroPagina, size: TAMANHO_PAGINA })
+      .then((resultado) => { if (atual) { setErroLista(""); setPagina(resultado); } })
+      .catch((e) => { if (atual) { setPagina(null); setErroLista(mensagem(e)); } });
     return () => { atual = false; };
-  }, [busca]);
+  }, [busca, numeroPagina]);
 
+  function alterarBusca(texto: string) {
+    setBusca(texto);
+    setNumeroPagina(0); // outra busca, outra lista: volta para a primeira página
+  }
+
+  // Todas as unidades, sem paginação: alimentam o campo de escolha de unidade do vínculo
   useEffect(() => {
-    listarUnidades()
+    listarOpcoesDeUnidades()
       .then(setUnidades)
       .catch((e) => setErroUnidades(mensagem(e)));
   }, []);
 
+  const moradores = pagina?.content;
   const unidadePorId = new Map(unidades.map((unidade) => [unidade.id, unidade]));
   const vinculos = detalhe?.vinculos ?? [];
   const unidadesDisponiveis = unidades
@@ -118,7 +130,7 @@ export default function VinculosHabitacionaisPage() {
           <div className="relative">
             <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input id="filtro-busca" className="pl-8" placeholder="Ex.: Maria" value={busca}
-              onChange={(e) => setBusca(e.target.value)} />
+              onChange={(e) => alterarBusca(e.target.value)} />
           </div>
         </CampoDeFiltro>
       </Filtros>
@@ -150,6 +162,8 @@ export default function VinculosHabitacionaisPage() {
           </li>
         ))}
       </ul>
+
+      {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
 
       <Dialog open={Boolean(gerenciando)} onOpenChange={(aberto) => { if (!aberto && !enviando) setGerenciando(null); }}>
         <DialogContent onEscapeKeyDown={manterDialogoComListaAberta}>

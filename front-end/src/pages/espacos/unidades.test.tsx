@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UnidadeHabitacionalDetalhe } from '@/services/espacos/tipos';
-import { iniciarSessaoDeTeste, renderizarApp, simularApi } from '@/test/utils';
+import { iniciarSessaoDeTeste, paginaDeTeste, renderizarApp, simularApi } from '@/test/utils';
 
 const unidade = (
     id: string, nome: string, bloco: string, alteracoes: Partial<UnidadeHabitacionalDetalhe> = {},
@@ -22,7 +22,7 @@ const lista = () => screen.findByRole('list', { name: 'Lista de unidades habitac
 
 beforeEach(() => {
     rotas = {
-        'GET /api/espacos/unidades': { status: 200, corpo: [a101, a102] },
+        'GET /api/espacos/unidades': { status: 200, corpo: paginaDeTeste([a101, a102]) },
         'POST /api/espacos/unidades': { status: 201, corpo: unidade('u3', '201', 'B') },
         'POST /api/espacos/unidades/u1/inativacao': { status: 200, corpo: { ...a101, statusAtividade: 'INATIVO' } },
         'POST /api/espacos/unidades/u2/ativacao': { status: 200, corpo: { ...a102, statusAtividade: 'ATIVO' } },
@@ -62,8 +62,28 @@ describe('Visualizar Unidades Habitacionais', () => {
         expect(ultimaUrl).toContain('busca=A');
     });
 
+    it('navega entre as páginas e volta para a primeira ao mudar o filtro', async () => {
+        rotas['GET /api/espacos/unidades'] = { status: 200, corpo: paginaDeTeste([a101, a102], { totalPages: 2 }) };
+        iniciarSessaoDeTeste('SINDICO');
+        renderizarApp('/unidades');
+        await lista();
+        expect(screen.getByText('Página 1 de 2')).toBeTruthy();
+
+        rotas['GET /api/espacos/unidades'] = { status: 200, corpo: paginaDeTeste([unidade('u3', '201', 'B')], { totalPages: 2, number: 1 }) };
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Próxima' })));
+
+        expect(String(fetchMock.mock.calls.at(-1)![0])).toContain('page=1');
+        expect(await screen.findByText('Unidade 201')).toBeTruthy();
+        expect(screen.getByText('Página 2 de 2')).toBeTruthy();
+
+        await agir(() => fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'ATIVO' } }));
+        const ultimaUrl = String(fetchMock.mock.calls.at(-1)![0]);
+        expect(ultimaUrl).toContain('status=ATIVO');
+        expect(ultimaUrl).not.toContain('page=1');
+    });
+
     it('informa quando nenhuma unidade é encontrada', async () => {
-        rotas['GET /api/espacos/unidades'] = { status: 200, corpo: [] };
+        rotas['GET /api/espacos/unidades'] = { status: 200, corpo: paginaDeTeste([]) };
         iniciarSessaoDeTeste('ADMINISTRADOR');
         renderizarApp('/unidades');
 

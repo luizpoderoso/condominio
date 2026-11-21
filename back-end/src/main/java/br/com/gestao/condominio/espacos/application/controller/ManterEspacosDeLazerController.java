@@ -14,6 +14,9 @@ import br.com.gestao.condominio.espacos.infrastructure.repository.ReservaReposit
 import br.com.gestao.condominio.espacos.infrastructure.specifications.EspacoDeLazerSpecifications;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
@@ -38,7 +41,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ManterEspacosDeLazerController {
 
-    private static final Sort ORDEM_LISTAGEM = Sort.by("nome");
+    // O id desempata registros com os mesmos valores (ex.: usuários inativos anonimizados), deixando a paginação estável
+    private static final Sort ORDEM_LISTAGEM = Sort.by("nome", "id");
 
     private final EspacoDeLazerRepository espacoRepo;
     private final ReservaRepository reservaRepo;
@@ -46,17 +50,18 @@ public class ManterEspacosDeLazerController {
     @GetMapping
     @Transactional(readOnly = true)
     @PreAuthorize("hasAnyRole('MORADOR','PORTEIRO','SINDICO','ADMINISTRADOR')")
-    public List<EspacoDeLazerDetalheDTO> listar(
+    public Page<EspacoDeLazerDetalheDTO> listar(
             @RequestParam(required = false) String busca,
-            @RequestParam(required = false) StatusAtividade status) {
+            @RequestParam(required = false) StatusAtividade status,
+            Pageable pageable) {
 
         List<Specification<EspacoDeLazer>> filtros = new ArrayList<>();
         if (busca != null && !busca.isBlank()) filtros.add(EspacoDeLazerSpecifications.nomeContem(busca));
         if (status != null) filtros.add(EspacoDeLazerSpecifications.comStatus(status));
 
-        return espacoRepo.findAll(Specification.allOf(filtros), ORDEM_LISTAGEM).stream()
-                .map(EspacoDeLazerDetalheDTO::de)
-                .toList();
+        // A ordenação é fixa: a enviada pelo cliente é ignorada
+        Pageable paginacao = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), ORDEM_LISTAGEM);
+        return espacoRepo.findAll(Specification.allOf(filtros), paginacao).map(EspacoDeLazerDetalheDTO::de);
     }
 
     @GetMapping("/{id}")

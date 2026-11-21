@@ -2,7 +2,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UnidadeHabitacionalDetalhe } from '@/services/espacos/tipos';
 import type { Usuario, VinculoHabitacional } from '@/services/identidade/tipos';
-import { iniciarSessaoDeTeste, renderizarApp, simularApi } from '@/test/utils';
+import { iniciarSessaoDeTeste, paginaDeTeste, renderizarApp, simularApi } from '@/test/utils';
 
 const morador = (id: string, nomeCompleto: string, vinculos: VinculoHabitacional[] | null = null): Usuario => ({
     id, nomeCompleto, status: 'ATIVO', email: `${id}@condominio.com`, cpf: '12345678901',
@@ -43,9 +43,9 @@ async function abrirVinculosDoJoao() {
 
 beforeEach(() => {
     rotas = {
-        'GET /api/usuarios': { status: 200, corpo: [joao, ana] },
+        'GET /api/usuarios': { status: 200, corpo: paginaDeTeste([joao, ana]) },
         'GET /api/usuarios/u2': { status: 200, corpo: morador('u2', 'João Lima', [vinculo('v1', 'un101')]) },
-        'GET /api/espacos/unidades': {
+        'GET /api/espacos/unidades/opcoes': {
             status: 200,
             corpo: [
                 unidade('un101', '101'),

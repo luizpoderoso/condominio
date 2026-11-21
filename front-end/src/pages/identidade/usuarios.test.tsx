@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Usuario } from '@/services/identidade/tipos';
-import { iniciarSessaoDeTeste, renderizarApp, simularApi } from '@/test/utils';
+import { iniciarSessaoDeTeste, paginaDeTeste, renderizarApp, simularApi } from '@/test/utils';
 
 const usuario = (id: string, nomeCompleto: string, alteracoes: Partial<Usuario> = {}): Usuario => ({
     id, nomeCompleto, status: 'ATIVO', email: `${id}@condominio.com`, cpf: '12345678901',
@@ -23,7 +23,7 @@ const lista = () => screen.findByRole('list', { name: 'Lista de usuários' });
 
 beforeEach(() => {
     rotas = {
-        'GET /api/usuarios': { status: 200, corpo: [eu, joao, ana] },
+        'GET /api/usuarios': { status: 200, corpo: paginaDeTeste([eu, joao, ana]) },
         'DELETE /api/usuarios/u2': { status: 200 },
         'POST /api/usuarios/u2/redefinir-senha': { status: 200, corpo: { novaSenha: 'Abcd2345Efgh' } },
         'POST /api/usuarios/usuario-1/redefinir-senha': { status: 200, corpo: { novaSenha: 'Zxcv6789Qwer' } },
@@ -85,7 +85,7 @@ describe('Listar usuários', () => {
     });
 
     it('informa quando nenhum usuário é encontrado', async () => {
-        rotas['GET /api/usuarios'] = { status: 200, corpo: [] };
+        rotas['GET /api/usuarios'] = { status: 200, corpo: paginaDeTeste([]) };
         iniciarSessaoDeTeste('ADMINISTRADOR');
         renderizarApp('/usuarios');
 

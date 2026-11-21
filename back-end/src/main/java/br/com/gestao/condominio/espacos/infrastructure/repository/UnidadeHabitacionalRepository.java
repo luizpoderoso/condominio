@@ -4,6 +4,8 @@ import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import br.com.gestao.condominio.espacos.domain.enums.StatusAtividade;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -25,6 +27,9 @@ public interface UnidadeHabitacionalRepository extends JpaRepository<UnidadeHabi
     // Unicidade de nome + bloco, sem diferenciar maiúsculas de minúsculas
     boolean existsByNomeIgnoreCaseAndBlocoIgnoreCase(String nome, String bloco);
 
+    Page<UnidadeHabitacional> findAll(Specification<UnidadeHabitacional> spec, Pageable pageable);
+
+    // Opções de unidade para os campos de escolha das outras telas: todas de uma vez, sem paginação
     List<UnidadeHabitacional> findAll(Specification<UnidadeHabitacional> spec, Sort sort);
 
     // Unidades com o status informado que têm ao menos um morador com o status informado, sem repetir a unidade

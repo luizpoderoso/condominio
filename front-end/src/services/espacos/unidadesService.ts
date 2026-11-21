@@ -1,14 +1,23 @@
 /** Serviço de Unidades Habitacionais: cada função chama uma rota da API do módulo de Espaços. */
 import { apiRequest, montarConsulta } from '@/services/api';
-import type { CadastrarUnidadeRequest, FiltrosUnidades, UnidadeHabitacionalDetalhe } from './tipos';
+import type { Pagina } from '@/services/comunicacao/tipos';
+import type { CadastrarUnidadeRequest, FiltrosUnidades, StatusAtividade, UnidadeHabitacionalDetalhe } from './tipos';
 
 const NAO_ENCONTRADA = 'Unidade habitacional não encontrada.';
 
 // ---------- Visualizar Unidades Habitacionais ----------
 
-/** GET /espacos/unidades?busca=&status= — Porteiro, Síndico e Administrador. */
-export function listarUnidades(filtros: FiltrosUnidades = {}): Promise<UnidadeHabitacionalDetalhe[]> {
+/** GET /espacos/unidades?busca=&status=&page=&size= — Porteiro, Síndico e Administrador. Ordenado por bloco e nome. */
+export function listarUnidades(filtros: FiltrosUnidades = {}): Promise<Pagina<UnidadeHabitacionalDetalhe>> {
     return apiRequest(`/espacos/unidades${montarConsulta(filtros)}`);
+}
+
+/**
+ * GET /espacos/unidades/opcoes?status= — todas as unidades, sem paginação, para os campos de escolha
+ * de unidade das outras telas. Porteiro, Síndico e Administrador.
+ */
+export function listarOpcoesDeUnidades(filtros: { status?: StatusAtividade } = {}): Promise<UnidadeHabitacionalDetalhe[]> {
+    return apiRequest(`/espacos/unidades/opcoes${montarConsulta(filtros)}`);
 }
 
 // ---------- Manter Unidades Habitacionais ----------

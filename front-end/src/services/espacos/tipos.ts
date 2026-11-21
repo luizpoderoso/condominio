@@ -48,6 +48,8 @@ export interface FiltrosReservas {
     idUnidade?: string;
     dataInicio?: string;
     dataFim?: string;
+    page?: number;
+    size?: number;
 }
 
 // ---------- Manter / Visualizar Unidades Habitacionais ----------
@@ -74,6 +76,8 @@ export interface CadastrarUnidadeRequest {
 export interface FiltrosUnidades {
     busca?: string;
     status?: StatusAtividade;
+    page?: number;
+    size?: number;
 }
 
 // ---------- Manter / Visualizar Espaços de Lazer ----------
@@ -110,4 +114,6 @@ export interface SalvarEspacoRequest {
 export interface FiltrosEspacos {
     busca?: string;
     status?: StatusAtividade;
+    page?: number;
+    size?: number;
 }

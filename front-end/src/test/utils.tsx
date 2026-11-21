@@ -42,6 +42,11 @@ export function renderizarApp(caminho = '/') {
 
 type Resposta = { status: number; corpo?: unknown };
 
+/** Corpo de uma resposta paginada (`Page<T>` do Spring Data) com uma única página. */
+export function paginaDeTeste<T>(content: T[], alteracoes: Partial<{ totalPages: number; number: number; size: number }> = {}) {
+    return { content, totalElements: content.length, totalPages: 1, number: 0, size: 10, ...alteracoes };
+}
+
 /**
  * Simula a API: cada chave é "MÉTODO /api/caminho" (sem os parâmetros da URL).
  * Rotas não simuladas fazem o teste falhar.
