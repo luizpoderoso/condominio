@@ -22,7 +22,7 @@ export function iniciarSessaoDeTeste(perfilAtivo: Perfil = 'MORADOR', token = 't
         token,
         refreshToken: 'refresh-token-de-teste',
         papel: perfilAtivo,
-        usuario: { id: 'usuario-1', cpf: '00000000000', nomeCompleto: 'Maria Souza', email: 'maria@condominio.com' },
+        usuario: { id: 'usuario-1', nomeCompleto: 'Maria Souza', email: 'maria@condominio.com' },
         perfilAtivo,
     };
     salvarSessao(sessao);
@@ -41,6 +41,11 @@ export function renderizarApp(caminho = '/') {
 }
 
 type Resposta = { status: number; corpo?: unknown };
+
+/** Corpo de uma resposta paginada (`Page<T>` do Spring Data) com uma única página. */
+export function paginaDeTeste<T>(content: T[], alteracoes: Partial<{ totalPages: number; number: number; size: number }> = {}) {
+    return { content, totalElements: content.length, totalPages: 1, number: 0, size: 10, ...alteracoes };
+}
 
 /**
  * Simula a API: cada chave é "MÉTODO /api/caminho" (sem os parâmetros da URL).

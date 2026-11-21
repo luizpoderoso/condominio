@@ -4,7 +4,6 @@ import br.com.gestao.condominio.financas.domain.entities.Despesa;
 import br.com.gestao.condominio.financas.domain.enums.StatusDespesa;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.UUID;
 

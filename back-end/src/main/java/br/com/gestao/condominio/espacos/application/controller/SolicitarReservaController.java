@@ -98,15 +98,8 @@ public class SolicitarReservaController {
         UnidadeHabitacional unidade = unidadeRepo.findById(dto.idUnidade())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unidade não encontrada"));
 
-        // Fluxo alternativo: é necessário possuir vínculo com uma unidade habitacional ativa
-        if (!unidade.estaAtiva()) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "É necessário possuir vínculo com uma unidade habitacional ativa. Procure a administração.");
-        }
-
-        if (unidade.getStatusInadimplencia() == StatusInadimplencia.INADIMPLENTE) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Unidade com pendências financeiras");
-        }
+        // Fluxos alternativos: a unidade precisa estar ativa e sem pendências financeiras
+        unidade.garantirQuePodeReservar();
 
         boolean statusOcupacao = reservaRepo.existsByEspacoIdAndDataReservaAndTurnoIdAndStatus(
                 idEspaco, dto.data(), dto.idTurno(), StatusReserva.ATIVA);

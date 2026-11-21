@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Reserva } from '@/services/espacos/tipos';
-import { iniciarSessaoDeTeste, renderizarApp, simularApi } from '@/test/utils';
+import { iniciarSessaoDeTeste, paginaDeTeste, renderizarApp, simularApi } from '@/test/utils';
 
 const reserva = (id: string, unidade: string, status: Reserva['status'] = 'ATIVA'): Reserva => ({
     idReserva: id, idEspaco: 'salao', espacoNome: 'Salão de Festas', dataReserva: '2026-11-13',
@@ -26,7 +26,14 @@ beforeEach(() => {
         },
         'GET /api/espacos/salao/turnos-disponiveis': { status: 200, corpo: [{ id: 'noite', horarioInicio: '19:00:00', horarioTermino: '23:00:00' }] },
         'POST /api/espacos/salao/reservas': { status: 201, corpo: reserva('nova', '101') },
-        'GET /api/espacos/reservas': { status: 200, corpo: [reserva('r2', '101', 'CANCELADA'), reserva('r1', '101')] },
+        'GET /api/espacos/reservas': { status: 200, corpo: paginaDeTeste([reserva('r2', '101', 'CANCELADA'), reserva('r1', '101')]) },
+        'GET /api/espacos/unidades/opcoes': {
+            status: 200,
+            corpo: [
+                { id: 'unidade-101', nome: '101', bloco: 'A', statusAtividade: 'ATIVO', statusInadimplencia: 'ADIMPLENTE' },
+                { id: 'unidade-305', nome: '305', bloco: 'C', statusAtividade: 'INATIVO', statusInadimplencia: 'ADIMPLENTE' },
+            ],
+        },
         'PATCH /api/espacos/reservas/r1/cancelar': { status: 200, corpo: reserva('r1', '101', 'CANCELADA') },
     };
     fetchMock = simularApi(rotas);
@@ -85,12 +92,26 @@ describe('Gerenciar reservas', () => {
         expect(within(lista).getAllByRole('listitem')).toHaveLength(2);
 
         // Depois do cancelamento, a API devolve as duas reservas canceladas
-        rotas['GET /api/espacos/reservas'] = { status: 200, corpo: [reserva('r2', '101', 'CANCELADA'), reserva('r1', '101', 'CANCELADA')] };
+        rotas['GET /api/espacos/reservas'] = { status: 200, corpo: paginaDeTeste([reserva('r2', '101', 'CANCELADA'), reserva('r1', '101', 'CANCELADA')]) };
         await agir(() => fireEvent.click(within(lista).getByRole('button', { name: /Cancelar/ })));
         await agir(() => fireEvent.click(screen.getByRole('button', { name: /Confirmar cancelamento/ })));
 
         expect(await screen.findByText(/Reserva cancelada/)).toBeTruthy();
         expect(within(lista).getAllByText('Cancelada')).toHaveLength(2);
+    });
+
+    it('morador filtra pelas suas unidades; os demais perfis, por todas as unidades do condomínio', async () => {
+        iniciarSessaoDeTeste('MORADOR');
+        const { unmount } = renderizarApp('/reservas');
+        const filtroDoMorador = await screen.findByLabelText('Unidade');
+        await within(filtroDoMorador).findByText('204 – Bloco B');
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/unidades/opcoes'))).toBe(false);
+        unmount();
+
+        iniciarSessaoDeTeste('PORTEIRO');
+        renderizarApp('/reservas');
+        const filtroDoPorteiro = await screen.findByLabelText('Unidade');
+        expect(await within(filtroDoPorteiro).findByText('305 – Bloco C')).toBeTruthy();
     });
 
     it('mostra o erro da API dentro do diálogo de cancelamento', async () => {

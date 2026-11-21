@@ -38,9 +38,6 @@ export interface UsuarioAutenticado {
     id: string; // Vem do "sub" do token
     nomeCompleto: string;
     email: string;
-    cpf: string;
-    /** `AAAA-MM-DD`. Opcional porque sessões gravadas antes desse campo não o têm. */
-    dataNascimento?: string;
 }
 
 /**
@@ -105,6 +102,8 @@ export interface FiltrosUsuarios {
     busca?: string;
     status?: StatusUsuario;
     papel?: Perfil;
+    page?: number;
+    size?: number;
 }
 
 /** CadastrarUsuarioRequestDTO — `cpf` só com dígitos; `dataNascimento` no formato `AAAA-MM-DD`. */

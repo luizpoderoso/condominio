@@ -1,6 +1,7 @@
 package br.com.gestao.condominio.espacos.domain.entities;
 
 import br.com.gestao.condominio.core.exception.ConflitoException;
+import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import br.com.gestao.condominio.espacos.domain.enums.StatusAtividade;
 import br.com.gestao.condominio.espacos.domain.enums.StatusInadimplencia;
 import br.com.gestao.condominio.identidade.domain.entities.VinculoHabitacional;
@@ -92,6 +93,14 @@ public class UnidadeHabitacional {
 
     public void marcarComoAdimplente() {
         this.statusInadimplencia = StatusInadimplencia.ADIMPLENTE;
+    }
+
+    /** Só unidades ativas e sem pendências financeiras podem solicitar reservas. */
+    public void garantirQuePodeReservar() {
+        if (!estaAtiva())
+            throw new RegraDeNegocioException("É necessário possuir vínculo com uma unidade habitacional ativa. Procure a administração.");
+        if (statusInadimplencia == StatusInadimplencia.INADIMPLENTE)
+            throw new RegraDeNegocioException("Unidade com pendências financeiras");
     }
 
     public boolean estaAtiva() {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Ban, CircleCheck, Copy, Filter, KeyRound, Pencil, Plus, Search, TriangleAlert, X } from "lucide-react";
+import { Ban, CircleCheck, Copy, KeyRound, Pencil, Plus, Search, TriangleAlert, X } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +8,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
+import { Paginacao } from "@/components/ui/paginacao";
 import { mascararCpf } from "@/lib/cpf";
 import { formatarDataNumerica } from "@/lib/datas";
 import { iniciais } from "@/lib/utils";
@@ -15,7 +17,10 @@ import { mensagemDeErro as mensagem } from "@/services/api";
 import { adicionarPapel, PAPEIS_GERENCIAVEIS, removerPapel } from "@/services/identidade/papeisService";
 import { atualizarUsuario, buscarUsuario, cadastrarUsuario, inativarUsuario, listarUsuarios, redefinirSenhaDoUsuario } from "@/services/identidade/usuariosService";
 import { ROTULO_PERFIL, type AtualizarUsuarioRequest, type CadastrarUsuarioRequest, type PapelUsuario, type Perfil, type StatusUsuario, type Usuario } from "@/services/identidade/tipos";
+import type { Pagina } from "@/services/comunicacao/tipos";
 import { FormularioUsuario } from "./FormularioUsuario";
+
+const TAMANHO_PAGINA = 10;
 
 /** Edição em andamento e de onde ela foi aberta (para voltar ao mesmo lugar depois de salvar). */
 type Edicao = { usuario: Usuario; origem: "lista" | "detalhes" };
@@ -53,7 +58,8 @@ export default function ManterUsuariosPage() {
   const ehAdministrador = perfilAtivo === "ADMINISTRADOR";
   const idLogado = sessao?.usuario.id;
 
-  const [usuarios, setUsuarios] = useState<Usuario[] | null>(null);
+  const [pagina, setPagina] = useState<Pagina<Usuario> | null>(null);
+  const [numeroPagina, setNumeroPagina] = useState(0);
   const [filtros, setFiltros] = useState({ busca: "", status: "ATIVO" as StatusUsuario | "", papel: "" as Perfil | "" });
   const [recarga, setRecarga] = useState(0); // muda a cada cadastro/edição/inativação para refazer a consulta
   const [erroLista, setErroLista] = useState("");
@@ -85,11 +91,28 @@ export default function ManterUsuariosPage() {
 
   useEffect(() => {
     let atual = true; // descarta respostas de consultas antigas enquanto o usuário digita
-    listarUsuarios({ busca: filtros.busca.trim(), status: filtros.status || undefined, papel: filtros.papel || undefined })
-      .then((lista) => { if (atual) { setErroLista(""); setUsuarios(lista); } })
-      .catch((e) => { if (atual) { setUsuarios(null); setErroLista(mensagem(e)); } });
+    listarUsuarios({
+      busca: filtros.busca.trim(), status: filtros.status || undefined, papel: filtros.papel || undefined,
+      page: numeroPagina, size: TAMANHO_PAGINA,
+    })
+      .then((resultado) => {
+        if (!atual) return;
+        // Inativou o último usuário da última página (com o filtro de ativos): volta para a nova última página
+        if (resultado.content.length === 0 && numeroPagina > 0) {
+          setNumeroPagina(Math.max(resultado.totalPages - 1, 0));
+          return;
+        }
+        setErroLista("");
+        setPagina(resultado);
+      })
+      .catch((e) => { if (atual) { setPagina(null); setErroLista(mensagem(e)); } });
     return () => { atual = false; };
-  }, [filtros, recarga]);
+  }, [filtros, numeroPagina, recarga]);
+
+  function alterarFiltros(novos: typeof filtros) {
+    setFiltros(novos);
+    setNumeroPagina(0); // outro filtro, outra lista: volta para a primeira página
+  }
 
   /** Erros sobem para o FormularioUsuario, que os mostra no próprio formulário. */
   async function cadastrar(dados: CadastrarUsuarioRequest) {
@@ -253,6 +276,8 @@ export default function ManterUsuariosPage() {
     ? papeisGerenciaveis.filter((papel) => !detalhe.papeis?.some((papelDoUsuario) => papelDoUsuario.papel === papel))
     : [];
 
+  const usuarios = pagina?.content;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -266,34 +291,30 @@ export default function ManterUsuariosPage() {
         <Button onClick={() => setCadastrando(true)}><Plus />Novo usuário</Button>
       </div>
 
-      <div className="flex flex-wrap items-end gap-4 border-b border-border pb-6">
-        <span className="flex items-center gap-2 pb-2 text-sm text-muted-foreground"><Filter size={16} />Filtros</span>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-busca" className="text-xs text-muted-foreground">Nome</Label>
+      <Filtros>
+        <CampoDeFiltro id="filtro-busca" rotulo="Nome" className="sm:w-56">
           <div className="relative">
             <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input id="filtro-busca" className="w-56 pl-8" placeholder="Ex.: Maria" value={filtros.busca}
-              onChange={(e) => setFiltros({ ...filtros, busca: e.target.value })} />
+            <Input id="filtro-busca" className="pl-8" placeholder="Ex.: Maria" value={filtros.busca}
+              onChange={(e) => alterarFiltros({ ...filtros, busca: e.target.value })} />
           </div>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-status" className="text-xs text-muted-foreground">Status</Label>
-          <NativeSelect id="filtro-status" className="w-40" value={filtros.status}
-            onChange={(e) => setFiltros({ ...filtros, status: e.target.value as StatusUsuario | "" })}>
+        </CampoDeFiltro>
+        <CampoDeFiltro id="filtro-status" rotulo="Status" className="sm:w-40">
+          <NativeSelect id="filtro-status" value={filtros.status}
+            onChange={(e) => alterarFiltros({ ...filtros, status: e.target.value as StatusUsuario | "" })}>
             <option value="">Todos</option>
             <option value="ATIVO">Ativos</option>
             <option value="INATIVO">Inativos</option>
           </NativeSelect>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-papel" className="text-xs text-muted-foreground">Papel</Label>
-          <NativeSelect id="filtro-papel" className="w-40" value={filtros.papel}
-            onChange={(e) => setFiltros({ ...filtros, papel: e.target.value as Perfil | "" })}>
+        </CampoDeFiltro>
+        <CampoDeFiltro id="filtro-papel" rotulo="Papel" className="sm:w-40">
+          <NativeSelect id="filtro-papel" value={filtros.papel}
+            onChange={(e) => alterarFiltros({ ...filtros, papel: e.target.value as Perfil | "" })}>
             <option value="">Todos</option>
             {(Object.keys(ROTULO_PERFIL) as Perfil[]).map((papel) => <option key={papel} value={papel}>{ROTULO_PERFIL[papel]}</option>)}
           </NativeSelect>
-        </div>
-      </div>
+        </CampoDeFiltro>
+      </Filtros>
 
       {sucesso && <AvisoSucesso aviso={sucesso} />}
       {lembreteSenha && (
@@ -372,8 +393,10 @@ export default function ManterUsuariosPage() {
         })}
       </ul>
 
+      {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
+
       <Dialog open={cadastrando} onOpenChange={setCadastrando}>
-        <DialogContent className="max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
+        <DialogContent>
           <DialogTitle>Novo usuário</DialogTitle>
           <DialogDescription>O usuário é cadastrado como ativo. E-mail e CPF não podem se repetir. Em seguida, você poderá atribuir os papéis dele.</DialogDescription>
           {cadastrando && <FormularioUsuario modo="criacao" aoEnviar={cadastrar} aoCancelar={() => setCadastrando(false)} />}
@@ -381,7 +404,7 @@ export default function ManterUsuariosPage() {
       </Dialog>
 
       <Dialog open={Boolean(editando)} onOpenChange={(aberto) => { if (!aberto) fecharEdicao(); }}>
-        <DialogContent className="max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
+        <DialogContent>
           <DialogTitle>Editar usuário</DialogTitle>
           <DialogDescription>Altere os dados cadastrais de {editando?.usuario.nomeCompleto}. E-mail e CPF não podem pertencer a outro usuário.</DialogDescription>
           {editando && (
@@ -392,7 +415,7 @@ export default function ManterUsuariosPage() {
       </Dialog>
 
       <Dialog open={detalhando} onOpenChange={setDetalhando}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg sm:max-w-xl">
+        <DialogContent className="sm:max-w-xl">
           <DialogTitle>{detalhe?.nomeCompleto ?? "Usuário"}</DialogTitle>
           <DialogDescription>{detalhe ? detalhe.email : "Detalhes do usuário."}</DialogDescription>
 
@@ -500,11 +523,11 @@ export default function ManterUsuariosPage() {
       </Dialog>
 
       <Dialog open={Boolean(inativando)} onOpenChange={(aberto) => { if (!aberto) setInativando(null); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>
           <DialogTitle>Inativar usuário?</DialogTitle>
           <DialogDescription>
-            {inativando && <>{inativando.nomeCompleto} não poderá mais acessar o sistema, e as sessões ativas dessa conta serão encerradas. Não é possível inativar usuários com pendências financeiras.</>}
+            {inativando && <>{inativando.nomeCompleto} não poderá mais acessar o sistema, e as sessões ativas dessa conta serão encerradas. Não é possível inativar usuários com pendências financeiras ou vinculados a uma unidade habitacional.</>}
           </DialogDescription>
           {erroInativacao && <p role="alert" className="text-sm text-destructive">{erroInativacao}</p>}
           <DialogFooter className="gap-2">
@@ -518,7 +541,7 @@ export default function ManterUsuariosPage() {
 
       <Dialog open={Boolean(redefinindo)} onOpenChange={(aberto) => { if (!aberto) fecharRedefinicao(); }}>
         {/* Com a senha na tela, clique fora e Esc não fecham: ela só aparece uma vez */}
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg"
+        <DialogContent
           onInteractOutside={(e) => { if (novaSenha) e.preventDefault(); }}
           onEscapeKeyDown={(e) => { if (novaSenha) e.preventDefault(); }}>
           <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><KeyRound size={22} /></div>

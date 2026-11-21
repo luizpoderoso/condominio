@@ -69,39 +69,84 @@ class ManterUnidadesHabitacionaisControllerTest {
     }
 
     @Nested
+    class ListarOpcoes {
+
+        @Test
+        void devolveTodasAsUnidadesSemPaginacaoOrdenadasPorBlocoENome() throws Exception {
+            mockMvc.perform(get("/api/espacos/unidades/opcoes").with(autenticacao.como(usuarioId, "PORTEIRO")))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$[*].id", contains(
+                            unidadeA101.toString(), unidadeA102.toString(), unidadeB101.toString())))
+                    .andExpect(jsonPath("$[0].nome").value("101"))
+                    .andExpect(jsonPath("$[0].bloco").value("A"));
+        }
+
+        @Test
+        void filtraPorStatus() throws Exception {
+            mockMvc.perform(get("/api/espacos/unidades/opcoes").param("status", "ATIVO")
+                            .with(autenticacao.como(usuarioId, "SINDICO")))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$[*].id", contains(unidadeA101.toString(), unidadeB101.toString())));
+        }
+
+        @Test
+        void moradorRecebe403() throws Exception {
+            mockMvc.perform(get("/api/espacos/unidades/opcoes").with(autenticacao.como(usuarioId, "MORADOR")))
+                    .andExpect(status().isForbidden());
+        }
+    }
+
+    @Nested
     class Listar {
 
         @Test
         void listaTodasOrdenadasPorBlocoENome() throws Exception {
             listar("")
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$[*].id", contains(
+                    .andExpect(jsonPath("$.content[*].id", contains(
                             unidadeA101.toString(), unidadeA102.toString(), unidadeB101.toString())));
         }
 
         @Test
         void filtraPorStatus() throws Exception {
             listar("?status=INATIVO")
-                    .andExpect(jsonPath("$", hasSize(1)))
-                    .andExpect(jsonPath("$[0].id").value(unidadeA102.toString()))
-                    .andExpect(jsonPath("$[0].statusAtividade").value("INATIVO"));
+                    .andExpect(jsonPath("$.content", hasSize(1)))
+                    .andExpect(jsonPath("$.content[0].id").value(unidadeA102.toString()))
+                    .andExpect(jsonPath("$.content[0].statusAtividade").value("INATIVO"));
         }
 
         @Test
         void buscaPorBlocoSemDiferenciarMaiusculas() throws Exception {
             listar("?busca=b")
-                    .andExpect(jsonPath("$[*].id", contains(unidadeB101.toString())));
+                    .andExpect(jsonPath("$.content[*].id", contains(unidadeB101.toString())));
         }
 
         @Test
         void buscaPorNomeCombinadaComStatus() throws Exception {
             listar("?busca=101&status=ATIVO")
-                    .andExpect(jsonPath("$[*].id", contains(unidadeA101.toString(), unidadeB101.toString())));
+                    .andExpect(jsonPath("$.content[*].id", contains(unidadeA101.toString(), unidadeB101.toString())));
         }
 
         @Test
         void buscaSemResultadoRetornaListaVazia() throws Exception {
-            listar("?busca=999").andExpect(jsonPath("$", hasSize(0)));
+            listar("?busca=999").andExpect(jsonPath("$.content", hasSize(0)));
+        }
+
+        @Test
+        void paginaARespostaMantendoAOrdemPorBlocoENome() throws Exception {
+            listar("?page=1&size=2")
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.content[*].id", contains(unidadeB101.toString())))
+                    .andExpect(jsonPath("$.totalElements").value(3))
+                    .andExpect(jsonPath("$.totalPages").value(2))
+                    .andExpect(jsonPath("$.number").value(1));
+        }
+
+        @Test
+        void ignoraAOrdenacaoEnviadaPeloCliente() throws Exception {
+            listar("?sort=bloco,desc")
+                    .andExpect(jsonPath("$.content[*].id", contains(
+                            unidadeA101.toString(), unidadeA102.toString(), unidadeB101.toString())));
         }
 
         @ParameterizedTest

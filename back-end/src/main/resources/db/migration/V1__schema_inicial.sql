@@ -2,6 +2,7 @@
 -- MÓDULO DE IDENTIDADE E ACESSO
 -- ==========================================
 CREATE TYPE status_usuario AS ENUM ('ATIVO', 'INATIVO');
+CREATE TYPE papel AS ENUM ('MORADOR', 'PORTEIRO', 'SINDICO', 'ADMINISTRADOR');
 
 CREATE TABLE usuario (
     id_usuario UUID PRIMARY KEY,
@@ -10,16 +11,22 @@ CREATE TABLE usuario (
     cpf CHAR(11) NOT NULL CHECK (LENGTH(cpf) = 11),
     data_nascimento DATE NOT NULL,
     senha VARCHAR(255) NOT NULL, 
-    status status_usuario NOT NULL,
-
-    CONSTRAINT uk_usuario_email UNIQUE (email),
-    CONSTRAINT uk_usuario_cpf UNIQUE (cpf)
+    status status_usuario NOT NULL
 );
+
+-- E-mail e CPF só precisam ser únicos entre usuários ativos.
+CREATE UNIQUE INDEX idx_usuario_email_ativo
+    ON usuario (email)
+    WHERE status = 'ATIVO';
+
+CREATE UNIQUE INDEX idx_usuario_cpf_ativo
+    ON usuario (cpf)
+    WHERE status = 'ATIVO';
 
 CREATE TABLE papel_usuario (
     id_papel UUID PRIMARY KEY,
     id_usuario UUID NOT NULL,
-    papel VARCHAR(20) NOT NULL CHECK (papel IN ('MORADOR', 'PORTEIRO', 'SINDICO', 'ADMINISTRADOR')),
+    papel papel NOT NULL,
     
     CONSTRAINT fk_papel_usuario FOREIGN KEY (id_usuario) 
         REFERENCES usuario(id_usuario) ON DELETE CASCADE,
@@ -30,6 +37,8 @@ CREATE TABLE papel_usuario (
 CREATE TABLE sessao (
     id_sessao UUID PRIMARY KEY,
     id_usuario UUID NOT NULL,
+    -- Papel com o qual o usuário se autenticou nesta sessão.
+    papel papel NOT NULL,
     token VARCHAR(512) NOT NULL,
     data_criacao TIMESTAMPTZ NOT NULL,
     data_expiracao TIMESTAMPTZ NOT NULL,
@@ -120,9 +129,14 @@ CREATE TYPE porte_encomenda AS ENUM ('PEQUENO', 'MEDIO', 'GRANDE');
 CREATE TABLE visitante (
   id_visitante UUID PRIMARY KEY,
   nome VARCHAR(120) NOT NULL,
-  cpf CHAR(11) UNIQUE NOT NULL CHECK (LENGTH(cpf) = 11),
+  cpf CHAR(11) NOT NULL CHECK (LENGTH(cpf) = 11),
   status status_visitante NOT NULL
 );
+
+-- O CPF só precisa ser único entre visitantes ativos.
+CREATE UNIQUE INDEX idx_visitante_cpf_ativo
+    ON visitante (cpf)
+    WHERE status = 'ATIVO';
 
 CREATE TABLE visita (
   id_visita UUID PRIMARY KEY,
@@ -167,7 +181,8 @@ CREATE TABLE despesa (
 CREATE TABLE cobranca (
     id_cobranca UUID PRIMARY KEY,
     id_unidade UUID NOT NULL,
-    id_transacao VARCHAR(255) NOT NULL,
+    -- O identificador da transação só existe depois do pagamento pelo gateway.
+    id_transacao VARCHAR(255),
     valor_base NUMERIC(10, 2) NOT NULL CHECK (valor_base >= 0),
     data_vencimento DATE NOT NULL,
     mes_referencia DATE NOT NULL, 
@@ -177,7 +192,10 @@ CREATE TABLE cobranca (
     CONSTRAINT fk_cobranca_unidade FOREIGN KEY (id_unidade) 
         REFERENCES unidade_habitacional(id_unidade), 
         
-    CONSTRAINT uk_cobranca_transacao UNIQUE (id_transacao)
+    CONSTRAINT uk_cobranca_transacao UNIQUE (id_transacao),
+
+    -- Uma unidade não pode ter duas cobranças do mesmo mês de referência.
+    CONSTRAINT uk_cobranca_unidade_mes UNIQUE (id_unidade, mes_referencia)
 );
 
 -- ==========================================

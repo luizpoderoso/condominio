@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Ban, CircleCheck, Filter, House, Plus, RotateCcw, Search, TriangleAlert } from "lucide-react";
+import { Ban, CircleCheck, House, Plus, RotateCcw, Search, TriangleAlert } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -8,10 +8,15 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
+import { Paginacao } from "@/components/ui/paginacao";
 import { mensagemDeErro as mensagem } from "@/services/api";
 import { ativarUnidade, cadastrarUnidade, inativarUnidade, listarUnidades } from "@/services/espacos/unidadesService";
 import type { StatusAtividade, UnidadeHabitacionalDetalhe } from "@/services/espacos/tipos";
+import type { Pagina } from "@/services/comunicacao/tipos";
 
+/** 12 cartões fecham linhas completas na grade de 2 ou 3 colunas. */
+const TAMANHO_PAGINA = 12;
 /** Tamanhos máximos dos campos da Unidade Habitacional. */
 const MAX_NOME = 10;
 const MAX_BLOCO = 20;
@@ -27,7 +32,8 @@ export default function UnidadesHabitacionaisPage() {
   const { perfilAtivo } = useAuth();
   const podeGerenciar = perfilAtivo === "SINDICO" || perfilAtivo === "ADMINISTRADOR";
 
-  const [unidades, setUnidades] = useState<UnidadeHabitacionalDetalhe[] | null>(null);
+  const [pagina, setPagina] = useState<Pagina<UnidadeHabitacionalDetalhe> | null>(null);
+  const [numeroPagina, setNumeroPagina] = useState(0);
   const [filtros, setFiltros] = useState({ busca: "", status: "" as StatusAtividade | "" });
   const [recarga, setRecarga] = useState(0); // muda a cada cadastro/alteração para refazer a consulta
   const [erroLista, setErroLista] = useState("");
@@ -43,11 +49,25 @@ export default function UnidadesHabitacionaisPage() {
 
   useEffect(() => {
     let atual = true; // descarta respostas de consultas antigas enquanto o usuário digita
-    listarUnidades({ busca: filtros.busca.trim(), status: filtros.status || undefined })
-      .then((lista) => { if (atual) { setErroLista(""); setUnidades(lista); } })
-      .catch((e) => { if (atual) { setUnidades(null); setErroLista(mensagem(e)); } });
+    listarUnidades({ busca: filtros.busca.trim(), status: filtros.status || undefined, page: numeroPagina, size: TAMANHO_PAGINA })
+      .then((resultado) => {
+        if (!atual) return;
+        // A última página ficou vazia (ex.: a unidade saiu do filtro de status): volta para a nova última página
+        if (resultado.content.length === 0 && numeroPagina > 0) {
+          setNumeroPagina(Math.max(resultado.totalPages - 1, 0));
+          return;
+        }
+        setErroLista("");
+        setPagina(resultado);
+      })
+      .catch((e) => { if (atual) { setPagina(null); setErroLista(mensagem(e)); } });
     return () => { atual = false; };
-  }, [filtros, recarga]);
+  }, [filtros, numeroPagina, recarga]);
+
+  function alterarFiltros(novos: typeof filtros) {
+    setFiltros(novos);
+    setNumeroPagina(0); // outro filtro, outra lista: volta para a primeira página
+  }
 
   function abrirCadastro() {
     setNova({ nome: "", bloco: "" });
@@ -94,6 +114,7 @@ export default function UnidadesHabitacionaisPage() {
     }
   }
 
+  const unidades = pagina?.content;
   const podeCadastrar = nova.nome.trim() !== "" && nova.bloco.trim() !== "" && !enviando;
   const inativando = alteracao?.operacao === "inativar";
 
@@ -110,26 +131,23 @@ export default function UnidadesHabitacionaisPage() {
         {podeGerenciar && <Button onClick={abrirCadastro}><Plus />Nova unidade</Button>}
       </div>
 
-      <div className="flex flex-wrap items-end gap-4 border-b border-border pb-6">
-        <span className="flex items-center gap-2 pb-2 text-sm text-muted-foreground"><Filter size={16} />Filtros</span>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-busca" className="text-xs text-muted-foreground">Unidade ou bloco</Label>
+      <Filtros>
+        <CampoDeFiltro id="filtro-busca" rotulo="Unidade ou bloco" className="sm:w-56">
           <div className="relative">
             <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input id="filtro-busca" className="w-56 pl-8" placeholder="Ex.: 101 ou Bloco A" value={filtros.busca}
-              onChange={(e) => setFiltros({ ...filtros, busca: e.target.value })} />
+            <Input id="filtro-busca" className="pl-8" placeholder="Ex.: 101 ou Bloco A" value={filtros.busca}
+              onChange={(e) => alterarFiltros({ ...filtros, busca: e.target.value })} />
           </div>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-status" className="text-xs text-muted-foreground">Status</Label>
-          <NativeSelect id="filtro-status" className="w-40" value={filtros.status}
-            onChange={(e) => setFiltros({ ...filtros, status: e.target.value as StatusAtividade | "" })}>
+        </CampoDeFiltro>
+        <CampoDeFiltro id="filtro-status" rotulo="Status" className="sm:w-40">
+          <NativeSelect id="filtro-status" value={filtros.status}
+            onChange={(e) => alterarFiltros({ ...filtros, status: e.target.value as StatusAtividade | "" })}>
             <option value="">Todas</option>
             <option value="ATIVO">Ativas</option>
             <option value="INATIVO">Inativas</option>
           </NativeSelect>
-        </div>
-      </div>
+        </CampoDeFiltro>
+      </Filtros>
 
       {sucesso && <Alert><CircleCheck className="size-4" /><AlertDescription>{sucesso}</AlertDescription></Alert>}
       {erroLista && <Alert variant="destructive"><TriangleAlert className="size-4" /><AlertDescription>{erroLista}</AlertDescription></Alert>}
@@ -179,8 +197,10 @@ export default function UnidadesHabitacionaisPage() {
         ))}
       </ul>
 
+      {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
+
       <Dialog open={cadastrando} onOpenChange={setCadastrando}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <DialogTitle>Nova unidade habitacional</DialogTitle>
           <DialogDescription>A unidade é cadastrada como ativa e adimplente. Nome e bloco não podem se repetir.</DialogDescription>
           <form onSubmit={cadastrar} className="space-y-4">
@@ -206,7 +226,7 @@ export default function UnidadesHabitacionaisPage() {
       </Dialog>
 
       <Dialog open={Boolean(alteracao)} onOpenChange={(aberto) => { if (!aberto) setAlteracao(null); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           {inativando && <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>}
           <DialogTitle>{inativando ? "Inativar unidade?" : "Reativar unidade?"}</DialogTitle>
           <DialogDescription>

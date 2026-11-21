@@ -234,19 +234,20 @@ class SolicitarReservaControllerTest {
         }
 
         @Test
-        void unidadeInadimplenteRetorna403() throws Exception {
+        void unidadeInadimplenteRetorna422() throws Exception {
             solicitar(salaoId, moradorId, corpo(AMANHA, turnoManhaId, unidadeInadimplenteId))
-                    .andExpect(status().isForbidden());
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.detail").value("Unidade com pendências financeiras"));
             assertThat(totalReservas()).isZero();
         }
 
         @Test
-        void unidadeInativaRetorna403() throws Exception {
+        void unidadeInativaRetorna422() throws Exception {
             jdbc.update("UPDATE unidade_habitacional SET status_atividade = 'INATIVO'::status_atividade WHERE id_unidade = ?",
                     unidadeAdimplenteId);
 
             solicitar(salaoId, moradorId, corpo(AMANHA, turnoManhaId, unidadeAdimplenteId))
-                    .andExpect(status().isForbidden())
+                    .andExpect(status().isUnprocessableContent())
                     .andExpect(jsonPath("$.detail").value(containsString("unidade habitacional ativa")));
             assertThat(totalReservas()).isZero();
         }

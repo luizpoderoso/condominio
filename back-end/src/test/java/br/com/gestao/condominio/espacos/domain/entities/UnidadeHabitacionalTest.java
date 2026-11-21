@@ -1,6 +1,7 @@
 package br.com.gestao.condominio.espacos.domain.entities;
 
 import br.com.gestao.condominio.core.exception.ConflitoException;
+import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import br.com.gestao.condominio.espacos.domain.enums.StatusAtividade;
 import br.com.gestao.condominio.espacos.domain.enums.StatusInadimplencia;
 import org.junit.jupiter.api.Test;
@@ -60,6 +61,31 @@ class UnidadeHabitacionalTest {
                 .isInstanceOf(ConflitoException.class)
                 .hasMessageContaining("possui reservas ativas");
         assertThat(unidade.estaAtiva()).isTrue();
+    }
+
+    @Test
+    void unidadeAtivaEAdimplentePodeReservar() {
+        UnidadeHabitacional.cadastrar("101", "A").garantirQuePodeReservar(); // não lança
+    }
+
+    @Test
+    void unidadeInativaNaoPodeReservar() {
+        UnidadeHabitacional unidade = UnidadeHabitacional.cadastrar("101", "A");
+        unidade.inativar(false);
+
+        assertThatThrownBy(unidade::garantirQuePodeReservar)
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessageContaining("unidade habitacional ativa");
+    }
+
+    @Test
+    void unidadeInadimplenteNaoPodeReservar() {
+        UnidadeHabitacional unidade = UnidadeHabitacional.cadastrar("101", "A");
+        unidade.setStatusInadimplencia(StatusInadimplencia.INADIMPLENTE);
+
+        assertThatThrownBy(unidade::garantirQuePodeReservar)
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("Unidade com pendências financeiras");
     }
 
     @Test

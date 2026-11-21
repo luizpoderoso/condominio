@@ -151,7 +151,7 @@ class AtualizarSessaoControllerTest {
 
     @Test
     void usuarioInativoResponde401() {
-        usuario.setStatus(StatusUsuario.INATIVO);
+        usuario.setStatus(StatusUsuario.INATIVO, usuarioSemPendencias -> false);
 
         assertThatThrownBy(this::atualizar)
                 .isInstanceOfSatisfying(ResponseStatusException.class,

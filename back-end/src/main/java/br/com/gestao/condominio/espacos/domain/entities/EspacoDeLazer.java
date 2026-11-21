@@ -8,6 +8,7 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UuidGenerator;
 import org.hibernate.type.SqlTypes;
@@ -52,6 +53,8 @@ public class EspacoDeLazer {
     @Column(nullable = false)
     private StatusAtividade status;
 
+    // Na listagem paginada, os turnos dos espaços da página são carregados em uma única consulta
+    @BatchSize(size = 50)
     @OneToMany(mappedBy = "espaco", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Turno> turnos = new ArrayList<>();
 

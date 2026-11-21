@@ -16,6 +16,9 @@ import br.com.gestao.condominio.identidade.infrastructure.repositories.UsuarioRe
 import br.com.gestao.condominio.identidade.infrastructure.specifications.UsuarioSpecifications;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
@@ -35,7 +38,8 @@ import java.util.UUID;
 @RequestMapping("/usuarios")
 @RequiredArgsConstructor
 public class ManterUsuariosController {
-    private static final Sort ORDEM_LISTAGEM = Sort.by("nomeCompleto");
+    // O id desempata registros com os mesmos valores (ex.: usuários inativos anonimizados), deixando a paginação estável
+    private static final Sort ORDEM_LISTAGEM = Sort.by("nomeCompleto", "id");
 
     private final UsuarioContext usuarioContext;
     private final UsuarioRepository usuarioRepository;
@@ -71,9 +75,10 @@ public class ManterUsuariosController {
     @GetMapping
     @Transactional(readOnly = true)
     @PreAuthorize("hasAnyRole('PORTEIRO','SINDICO','ADMINISTRADOR')")
-    public List<UsuarioDTO> listarUsuarios(@RequestParam(required = false) String busca,
+    public Page<UsuarioDTO> listarUsuarios(@RequestParam(required = false) String busca,
                                            @RequestParam(required = false) StatusUsuario status,
-                                           @RequestParam(required = false) Papel papel) {
+                                           @RequestParam(required = false) Papel papel,
+                                           Pageable pageable) {
         List<Specification<Usuario>> filtros = new ArrayList<>();
         if (busca != null && !busca.isBlank()) filtros.add(UsuarioSpecifications.nomeCompletoContem(busca));
         if (status != null) filtros.add(UsuarioSpecifications.comStatus(status));
@@ -84,8 +89,9 @@ public class ManterUsuariosController {
             filtros.add(UsuarioSpecifications.comPapel(Papel.MORADOR));
         }
 
-        return usuarioRepository.findAll(Specification.allOf(filtros), ORDEM_LISTAGEM)
-                .stream().map(UsuarioDTO::de).toList();
+        // A ordenação é fixa: a enviada pelo cliente é ignorada
+        Pageable paginacao = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), ORDEM_LISTAGEM);
+        return usuarioRepository.findAll(Specification.allOf(filtros), paginacao).map(UsuarioDTO::de);
     }
 
     @GetMapping("/{id}")
@@ -117,19 +123,9 @@ public class ManterUsuariosController {
         if (usuarioContext.obterUsuarioLogado().id().equals(usuario.getId()))
             throw new RegraDeNegocioException("O usuário não pode inativar a própria conta por essa rota.");
 
-        // Redundante com Usuario.setStatus, mas evita consultar finanças e revogar sessões à toa
-        if (usuario.getStatus() == StatusUsuario.INATIVO)
-            throw new ConflitoException("Usuário já está inativo");
-
-        boolean possuiPendencias = financasIntegrationService.usuarioPossuiPendenciasFinanceiras(usuario);
-        if (possuiPendencias)
-            throw new RegraDeNegocioException("O usuário não pode ser inativado se possuir pendências financeiras");
+        usuario.setStatus(StatusUsuario.INATIVO, financasIntegrationService);
 
         sessaoRepository.revogarSessoesAtivasDoUsuario(usuario.getId(), Instant.now());
-
-        // todo: o usuário deve ser inativado se ele possuir vínculo com alguma unidade habitacional?
-
-        usuario.setStatus(StatusUsuario.INATIVO);
 
         usuarioRepository.save(usuario);
     }
@@ -142,8 +138,7 @@ public class ManterUsuariosController {
             @Valid @RequestBody AtualizarUsuarioRequestDTO requestDTO) {
         Usuario usuario = encontrar(id);
 
-        if (usuario.getStatus() == StatusUsuario.INATIVO)
-            throw new RegraDeNegocioException("Não é possível editar dados cadastrais de um usuário inativo.");
+        usuario.garantirQuePodeSerEditado();
 
         // Não pode atualizar os próprios dados por aqui
         if (usuario.getId().equals(usuarioContext.obterUsuarioLogado().id()))

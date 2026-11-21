@@ -1,6 +1,9 @@
 package br.com.gestao.condominio.identidade.application.controllers;
 
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
+import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
+import br.com.gestao.condominio.core.interfaces.IEspacosIntegrationService;
+import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import br.com.gestao.condominio.identidade.application.dtos.AdicionarVinculoHabitacionalDTO;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.UsuarioRepository;
@@ -17,6 +20,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class GerenciarVinculosAUnidadeController {
     private final UsuarioRepository usuarioRepository;
+    private final IEspacosIntegrationService espacosIntegrationService;
 
     @PostMapping
     @Transactional
@@ -25,7 +29,12 @@ public class GerenciarVinculosAUnidadeController {
         Usuario usuario = usuarioRepository.findById(requestDTO.idUsuario())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não foi encontrado."));
 
-        usuario.adicionarVinculo(requestDTO.idUnidade());
+        // A unidade precisa existir e estar ativa: não basta o front-end esconder as inativas
+        UnidadeHabitacional unidade = espacosIntegrationService.buscarUnidadePorId(requestDTO.idUnidade());
+        if (!unidade.estaAtiva())
+            throw new RegraDeNegocioException("Não é possível vincular um morador a uma unidade habitacional inativa.");
+
+        usuario.adicionarVinculo(unidade.getId());
     }
 
     @DeleteMapping("/{id}")

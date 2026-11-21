@@ -200,7 +200,7 @@ class ManterUsuariosControllerAtualizacaoTest {
     @Test
     @DisplayName("Deve lançar RegraDeNegocioException ao tentar editar um usuário inativo")
     void deveFalharQuandoUsuarioInativo() {
-        usuarioAlvo.setStatus(StatusUsuario.INATIVO);
+        usuarioAlvo.setStatus(StatusUsuario.INATIVO, usuarioSemPendencias -> false);
         usuarioAlvoExiste();
         String nomeAnonimizado = usuarioAlvo.getNomeCompleto();
 

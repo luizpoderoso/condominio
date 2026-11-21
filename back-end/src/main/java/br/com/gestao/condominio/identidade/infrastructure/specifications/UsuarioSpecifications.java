@@ -20,7 +20,7 @@ public final class UsuarioSpecifications {
                 criteriaBuilder.like(criteriaBuilder.lower(usuario.get("nomeCompleto")), padrao);
     }
 
-    // todo: decidir se fica pois não está previsto nos requisitos
+    // ATIVO ou INATIVO
     public static Specification<Usuario> comStatus(StatusUsuario status) {
         return (usuario, query, criteriaBuilder) ->
                 criteriaBuilder.equal(usuario.get("status"), status);

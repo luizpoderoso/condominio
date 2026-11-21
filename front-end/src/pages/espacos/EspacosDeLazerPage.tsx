@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Ban, CalendarDays, CircleCheck, Clock, Filter, Pencil, Plus, RotateCcw, Search, Trash2, Trees, TriangleAlert, Users } from "lucide-react";
+import { Ban, CalendarDays, CircleCheck, Clock, Pencil, Plus, RotateCcw, Search, Trash2, Trees, TriangleAlert, Users } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -8,13 +8,18 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
+import { Paginacao } from "@/components/ui/paginacao";
 import { dataDeHoje, formatarHorario } from "@/lib/datas";
 import { mensagemDeErro as mensagem } from "@/services/api";
 import {
   ativarEspaco, cadastrarEspaco, consultarDisponibilidade, editarEspaco, inativarEspaco, listarEspacos,
 } from "@/services/espacos/espacosService";
 import type { EspacoDeLazerDetalhe, StatusAtividade, Turno, TurnoDisponibilidade } from "@/services/espacos/tipos";
+import type { Pagina } from "@/services/comunicacao/tipos";
 
+/** 12 cartões fecham linhas completas na grade de 2 ou 3 colunas. */
+const TAMANHO_PAGINA = 12;
 /** Tamanho máximo do nome do espaço (coluna `nome VARCHAR(50)`). */
 const MAX_NOME = 50;
 
@@ -43,7 +48,8 @@ export default function EspacosDeLazerPage() {
   const { perfilAtivo } = useAuth();
   const podeGerenciar = perfilAtivo === "SINDICO" || perfilAtivo === "ADMINISTRADOR";
 
-  const [espacos, setEspacos] = useState<EspacoDeLazerDetalhe[] | null>(null);
+  const [pagina, setPagina] = useState<Pagina<EspacoDeLazerDetalhe> | null>(null);
+  const [numeroPagina, setNumeroPagina] = useState(0);
   const [filtros, setFiltros] = useState({ busca: "", status: "" as StatusAtividade | "" });
   const [recarga, setRecarga] = useState(0); // muda a cada gravação/alteração para refazer a consulta
   const [erroLista, setErroLista] = useState("");
@@ -56,11 +62,25 @@ export default function EspacosDeLazerPage() {
 
   useEffect(() => {
     let atual = true; // descarta respostas de consultas antigas enquanto o usuário digita
-    listarEspacos({ busca: filtros.busca.trim(), status: filtros.status || undefined })
-      .then((lista) => { if (atual) { setErroLista(""); setEspacos(lista); } })
-      .catch((e) => { if (atual) { setEspacos(null); setErroLista(mensagem(e)); } });
+    listarEspacos({ busca: filtros.busca.trim(), status: filtros.status || undefined, page: numeroPagina, size: TAMANHO_PAGINA })
+      .then((resultado) => {
+        if (!atual) return;
+        // A última página ficou vazia (ex.: o espaço saiu do filtro de status): volta para a nova última página
+        if (resultado.content.length === 0 && numeroPagina > 0) {
+          setNumeroPagina(Math.max(resultado.totalPages - 1, 0));
+          return;
+        }
+        setErroLista("");
+        setPagina(resultado);
+      })
+      .catch((e) => { if (atual) { setPagina(null); setErroLista(mensagem(e)); } });
     return () => { atual = false; };
-  }, [filtros, recarga]);
+  }, [filtros, numeroPagina, recarga]);
+
+  function alterarFiltros(novos: typeof filtros) {
+    setFiltros(novos);
+    setNumeroPagina(0); // outro filtro, outra lista: volta para a primeira página
+  }
 
   function abrirFormulario(espaco: EspacoDeLazerDetalhe | null) {
     setFormulario(espaco
@@ -98,6 +118,7 @@ export default function EspacosDeLazerPage() {
   }
 
   const inativando = alteracao?.operacao === "inativar";
+  const espacos = pagina?.content;
 
   return (
     <div className="space-y-6">
@@ -114,26 +135,23 @@ export default function EspacosDeLazerPage() {
         {podeGerenciar && <Button onClick={() => abrirFormulario(null)}><Plus />Novo espaço</Button>}
       </div>
 
-      <div className="flex flex-wrap items-end gap-4 border-b border-border pb-6">
-        <span className="flex items-center gap-2 pb-2 text-sm text-muted-foreground"><Filter size={16} />Filtros</span>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-busca" className="text-xs text-muted-foreground">Nome do espaço</Label>
+      <Filtros>
+        <CampoDeFiltro id="filtro-busca" rotulo="Nome do espaço" className="sm:w-56">
           <div className="relative">
             <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input id="filtro-busca" className="w-56 pl-8" placeholder="Ex.: Salão" value={filtros.busca}
-              onChange={(e) => setFiltros({ ...filtros, busca: e.target.value })} />
+            <Input id="filtro-busca" className="pl-8" placeholder="Ex.: Salão" value={filtros.busca}
+              onChange={(e) => alterarFiltros({ ...filtros, busca: e.target.value })} />
           </div>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-status" className="text-xs text-muted-foreground">Status</Label>
-          <NativeSelect id="filtro-status" className="w-40" value={filtros.status}
-            onChange={(e) => setFiltros({ ...filtros, status: e.target.value as StatusAtividade | "" })}>
+        </CampoDeFiltro>
+        <CampoDeFiltro id="filtro-status" rotulo="Status" className="sm:w-40">
+          <NativeSelect id="filtro-status" value={filtros.status}
+            onChange={(e) => alterarFiltros({ ...filtros, status: e.target.value as StatusAtividade | "" })}>
             <option value="">Todos</option>
             <option value="ATIVO">Ativos</option>
             <option value="INATIVO">Inativos</option>
           </NativeSelect>
-        </div>
-      </div>
+        </CampoDeFiltro>
+      </Filtros>
 
       {sucesso && <Alert><CircleCheck className="size-4" /><AlertDescription>{sucesso}</AlertDescription></Alert>}
       {erroLista && <Alert variant="destructive"><TriangleAlert className="size-4" /><AlertDescription>{erroLista}</AlertDescription></Alert>}
@@ -194,6 +212,8 @@ export default function EspacosDeLazerPage() {
         ))}
       </ul>
 
+      {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
+
       {detalhado && <DialogoDisponibilidade espaco={detalhado} aoFechar={() => setDetalhado(null)} />}
 
       {formulario && (
@@ -201,7 +221,7 @@ export default function EspacosDeLazerPage() {
       )}
 
       <Dialog open={Boolean(alteracao)} onOpenChange={(aberto) => { if (!aberto) setAlteracao(null); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           {inativando && <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>}
           <DialogTitle>{inativando ? "Inativar espaço?" : "Reativar espaço?"}</DialogTitle>
           <DialogDescription>
@@ -240,7 +260,7 @@ function DialogoDisponibilidade({ espaco, aoFechar }: { espaco: EspacoDeLazerDet
 
   return (
     <Dialog open onOpenChange={(aberto) => { if (!aberto) aoFechar(); }}>
-      <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+      <DialogContent>
         <DialogTitle>{espaco.nome}</DialogTitle>
         <DialogDescription>
           Capacidade para até {espaco.capacidadeMaxima} pessoas.
@@ -308,7 +328,7 @@ function DialogoFormulario({ inicial, aoFechar, aoSalvar }: {
 
   return (
     <Dialog open onOpenChange={(aberto) => { if (!aberto) aoFechar(); }}>
-      <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
+      <DialogContent>
         <DialogTitle>{editando ? "Editar espaço de lazer" : "Novo espaço de lazer"}</DialogTitle>
         <DialogDescription>
           {editando

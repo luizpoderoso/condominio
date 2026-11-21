@@ -54,7 +54,7 @@ beforeEach(() => {
         'GET /api/visitantes': { status: 200, corpo: pagina([carlos, beatriz], { size: 12 }) },
         'GET /api/visitantes/v1/visitas': { status: 200, corpo: pagina([recente, antiga]) },
         'GET /api/visitantes/v2/visitas': { status: 200, corpo: pagina([visita('vi3', '303', 'C', '2026-11-11T10:00:00Z')]) },
-        'GET /api/espacos/unidades': { status: 200, corpo: [unidade('u1', '101', 'A'), unidade('u2', '202', 'B')] },
+        'GET /api/espacos/unidades/opcoes': { status: 200, corpo: [unidade('u1', '101', 'A'), unidade('u2', '202', 'B')] },
         'POST /api/visita': { status: 201, corpo: visita('vi9', '101', 'A', '2026-11-15T12:00:00Z') },
     };
     fetchMock = simularApi(rotas);
@@ -148,7 +148,7 @@ describe('Visitantes — adicionar visita', () => {
         renderizarApp('/visitantes');
         const dialogo = await abrirFormulario();
 
-        expect(String(chamadas('GET', '/api/espacos/unidades')[0][0])).toContain('status=ATIVO');
+        expect(String(chamadas('GET', '/api/espacos/unidades/opcoes')[0][0])).toContain('status=ATIVO');
         const registrar = within(dialogo).getByRole('button', { name: 'Registrar visita' }) as HTMLButtonElement;
         expect(registrar.disabled).toBe(true);
         await escolherUnidade(within(dialogo).getByLabelText('Unidade visitada'), '101 a', '101 – Bloco A');
@@ -196,7 +196,7 @@ describe('Visitantes — adicionar visita', () => {
     });
 
     it('avisa quando as unidades não carregam', async () => {
-        rotas['GET /api/espacos/unidades'] = { status: 500 };
+        rotas['GET /api/espacos/unidades/opcoes'] = { status: 500 };
         iniciarSessaoDeTeste('PORTEIRO');
         renderizarApp('/visitantes');
         const dialogo = await abrirDetalhes();
@@ -206,7 +206,7 @@ describe('Visitantes — adicionar visita', () => {
     });
 
     it('avisa quando não há unidades ativas', async () => {
-        rotas['GET /api/espacos/unidades'] = { status: 200, corpo: [] };
+        rotas['GET /api/espacos/unidades/opcoes'] = { status: 200, corpo: [] };
         iniciarSessaoDeTeste('PORTEIRO');
         renderizarApp('/visitantes');
         const dialogo = await abrirDetalhes();

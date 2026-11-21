@@ -7,18 +7,18 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
+import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
+import { Paginacao } from "@/components/ui/paginacao";
 import { Input, NativeSelect } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { formatarData, formatarHorario } from "@/lib/datas";
-import { cancelarReserva, listarReservas } from "@/services/espacos/reservasService";
+import { cancelarReserva, listarMinhasUnidades, listarReservas } from "@/services/espacos/reservasService";
+import { listarOpcoesDeUnidades } from "@/services/espacos/unidadesService";
 import { mensagemDeErro as mensagem } from "@/services/api";
 import type { Reserva, Unidade } from "@/services/espacos/tipos";
+import type { Pagina } from "@/services/comunicacao/tipos";
 
-/** Unidades distintas presentes numa lista de reservas, ordenadas por bloco e nome. */
-function unidadesDasReservas(reservas: Reserva[]): Unidade[] {
-  const porId = new Map(reservas.map((reserva) => [reserva.idUnidade, { id: reserva.idUnidade, nome: reserva.unidadeNome, bloco: reserva.unidadeBloco }]));
-  return [...porId.values()].sort((a, b) => `${a.bloco}${a.nome}`.localeCompare(`${b.bloco}${b.nome}`));
-}
+const TAMANHO_PAGINA = 10;
+
 
 function StatusBadge({ status }: { status: Reserva["status"] }) {
   return status === "ATIVA"
@@ -31,7 +31,8 @@ export default function GerenciarReservasPage() {
   const { perfilAtivo } = useAuth();
   const ehMorador = perfilAtivo === "MORADOR";
 
-  const [reservas, setReservas] = useState<Reserva[]>([]);
+  const [pagina, setPagina] = useState<Pagina<Reserva> | null>(null);
+  const [numeroPagina, setNumeroPagina] = useState(0);
   const [unidades, setUnidades] = useState<Unidade[]>([]);
   const [filtros, setFiltros] = useState({ idUnidade: "", dataInicio: "", dataFim: "" });
   const [erroLista, setErroLista] = useState("");
@@ -39,20 +40,29 @@ export default function GerenciarReservasPage() {
   const [paraCancelar, setParaCancelar] = useState<Reserva | null>(null);
   const [erroCancelamento, setErroCancelamento] = useState("");
 
+  // Opções do filtro de unidade: o morador escolhe entre as suas; os demais perfis, entre todas as do condomínio
+  useEffect(() => {
+    const buscarUnidades = ehMorador ? listarMinhasUnidades() : listarOpcoesDeUnidades();
+    buscarUnidades.then(setUnidades).catch(() => setUnidades([]));
+  }, [ehMorador]);
+
   const carregar = useCallback(async () => {
     try {
       setErroLista("");
-      const lista = await listarReservas(filtros);
-      setReservas(lista);
-      // A API não tem rota de unidades: as opções do filtro vêm das próprias reservas
-      if (!filtros.idUnidade) setUnidades(unidadesDasReservas(lista));
+      const resultado = await listarReservas({ ...filtros, page: numeroPagina, size: TAMANHO_PAGINA });
+      setPagina(resultado);
     } catch (e) {
-      setReservas([]);
+      setPagina(null);
       setErroLista(mensagem(e));
     }
-  }, [filtros]);
+  }, [filtros, numeroPagina]);
 
   useEffect(() => { carregar(); }, [carregar]);
+
+  function alterarFiltros(novos: typeof filtros) {
+    setFiltros(novos);
+    setNumeroPagina(0); // outro filtro, outra lista: volta para a primeira página
+  }
 
   async function confirmarCancelamento() {
     if (!paraCancelar) return;
@@ -65,6 +75,8 @@ export default function GerenciarReservasPage() {
       setErroCancelamento(mensagem(e));
     }
   }
+
+  const reservas = pagina?.content ?? [];
 
   return (
     <div className="space-y-6">
@@ -79,25 +91,20 @@ export default function GerenciarReservasPage() {
         {ehMorador && <Button asChild><Link to="/reservas/nova"><CalendarPlus />Nova reserva</Link></Button>}
       </div>
 
-      <Card>
-        <CardContent className="grid gap-4 pt-6 sm:grid-cols-3">
-          <div className="space-y-2">
-            <Label htmlFor="filtro-unidade">Unidade</Label>
-            <NativeSelect id="filtro-unidade" value={filtros.idUnidade} onChange={(e) => setFiltros({ ...filtros, idUnidade: e.target.value })}>
-              <option value="">Todas</option>
-              {unidades.map((unidade) => <option key={unidade.id} value={unidade.id}>{unidade.nome} – Bloco {unidade.bloco}</option>)}
-            </NativeSelect>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="filtro-inicio">De</Label>
-            <Input id="filtro-inicio" type="date" value={filtros.dataInicio} onChange={(e) => setFiltros({ ...filtros, dataInicio: e.target.value })} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="filtro-fim">Até</Label>
-            <Input id="filtro-fim" type="date" value={filtros.dataFim} onChange={(e) => setFiltros({ ...filtros, dataFim: e.target.value })} />
-          </div>
-        </CardContent>
-      </Card>
+      <Filtros>
+        <CampoDeFiltro id="filtro-unidade" rotulo="Unidade" className="sm:w-48">
+          <NativeSelect id="filtro-unidade" value={filtros.idUnidade} onChange={(e) => alterarFiltros({ ...filtros, idUnidade: e.target.value })}>
+            <option value="">Todas</option>
+            {unidades.map((unidade) => <option key={unidade.id} value={unidade.id}>{unidade.nome} – Bloco {unidade.bloco}</option>)}
+          </NativeSelect>
+        </CampoDeFiltro>
+        <CampoDeFiltro id="filtro-inicio" rotulo="De" className="sm:w-44">
+          <Input id="filtro-inicio" type="date" value={filtros.dataInicio} onChange={(e) => alterarFiltros({ ...filtros, dataInicio: e.target.value })} />
+        </CampoDeFiltro>
+        <CampoDeFiltro id="filtro-fim" rotulo="Até" className="sm:w-44">
+          <Input id="filtro-fim" type="date" value={filtros.dataFim} onChange={(e) => alterarFiltros({ ...filtros, dataFim: e.target.value })} />
+        </CampoDeFiltro>
+      </Filtros>
 
       {sucesso && <Alert><CircleCheck className="size-4" /><AlertDescription>{sucesso}</AlertDescription></Alert>}
       {erroLista && <Alert variant="destructive"><TriangleAlert className="size-4" /><AlertDescription>{erroLista}</AlertDescription></Alert>}
@@ -133,8 +140,10 @@ export default function GerenciarReservasPage() {
         ))}
       </ul>
 
+      {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
+
       <Dialog open={Boolean(paraCancelar)} onOpenChange={(aberto) => { if (!aberto) setParaCancelar(null); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>
           <DialogTitle>Cancelar reserva?</DialogTitle>
           <DialogDescription>
