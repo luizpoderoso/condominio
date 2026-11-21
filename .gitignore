@@ -47,3 +47,4 @@ front-end/coverage/
 ### Sistema operacional ###
 .DS_Store
 Thumbs.db
+.env.prod

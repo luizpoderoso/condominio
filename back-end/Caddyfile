@@ -1,0 +1,4 @@
+# Proxy reverso com HTTPS automático (Let's Encrypt). DOMINIO vem do .env.prod
+{$DOMINIO} {
+	reverse_proxy app:8080
+}
