@@ -61,7 +61,7 @@ class WebhookPagamentoControllerTest {
         unidade.setId(UUID.randomUUID());
 
         idCobranca = UUID.randomUUID();
-        cobranca = Cobranca.emitir(unidade, new BigDecimal("333.33"), LocalDate.of(2026, 11, 25), YearMonth.of(2026, 11));
+        cobranca = Cobranca.emitir(unidade, new BigDecimal("333.33"), LocalDate.of(2026, 11, 25), YearMonth.of(2026, 11), LocalDate.of(2026, 11, 1));
         ReflectionTestUtils.setField(cobranca, "id", idCobranca);
         cobranca.registrarTransacao(TRANSACAO);
     }

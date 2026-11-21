@@ -16,8 +16,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /** Regras da entidade Cobranca. */
 class CobrancaTest {
 
+    private static final LocalDate HOJE = LocalDate.of(2026, 11, 20);
+
     private Cobranca novaCobranca() {
-        return Cobranca.emitir(new UnidadeHabitacional(), new BigDecimal("333.33"), LocalDate.of(2026, 11, 25), YearMonth.of(2026, 11));
+        return Cobranca.emitir(new UnidadeHabitacional(), new BigDecimal("333.33"), LocalDate.of(2026, 11, 25), YearMonth.of(2026, 11), HOJE);
     }
 
     @Test
@@ -30,6 +32,22 @@ class CobrancaTest {
         assertThat(cobranca.getMesReferencia()).isEqualTo(LocalDate.of(2026, 11, 1));
         assertThat(cobranca.getValorBase()).isEqualByComparingTo("333.33");
         assertThat(cobranca.getDataVencimento()).isEqualTo(LocalDate.of(2026, 11, 25));
+    }
+
+    @Test
+    void naoEmiteCobrancaComVencimentoAnteriorAHoje() {
+        assertThatThrownBy(() -> Cobranca.emitir(new UnidadeHabitacional(), new BigDecimal("333.33"),
+                HOJE.minusDays(1), YearMonth.of(2026, 11), HOJE))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("A data de vencimento não pode ser anterior à data de hoje.");
+    }
+
+    @Test
+    void emiteCobrancaComVencimentoHojeOuNoFuturo() {
+        assertThat(Cobranca.emitir(new UnidadeHabitacional(), new BigDecimal("333.33"), HOJE, YearMonth.of(2026, 11), HOJE)
+                .getDataVencimento()).isEqualTo(HOJE);
+        assertThat(Cobranca.emitir(new UnidadeHabitacional(), new BigDecimal("333.33"), HOJE.plusDays(5), YearMonth.of(2026, 11), HOJE)
+                .getDataVencimento()).isEqualTo(HOJE.plusDays(5));
     }
 
     @Test
@@ -59,7 +77,7 @@ class CobrancaTest {
 
     @Test
     void naoPodeSerPagaSemValor() {
-        Cobranca cobranca = Cobranca.emitir(new UnidadeHabitacional(), BigDecimal.ZERO, LocalDate.of(2026, 11, 25), YearMonth.of(2026, 11));
+        Cobranca cobranca = Cobranca.emitir(new UnidadeHabitacional(), BigDecimal.ZERO, LocalDate.of(2026, 11, 25), YearMonth.of(2026, 11), HOJE);
 
         assertThatThrownBy(cobranca::garantirQuePodeSerPaga)
                 .isInstanceOf(RegraDeNegocioException.class)

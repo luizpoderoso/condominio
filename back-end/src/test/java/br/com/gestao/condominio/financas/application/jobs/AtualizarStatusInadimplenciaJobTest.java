@@ -54,7 +54,7 @@ class AtualizarStatusInadimplenciaJobTest {
     }
 
     private Cobranca cobrancaVencida(UnidadeHabitacional unidade, YearMonth mes) {
-        return Cobranca.emitir(unidade, new BigDecimal("333.33"), mes.atDay(10), mes);
+        return Cobranca.emitir(unidade, new BigDecimal("333.33"), mes.atDay(10), mes, mes.atDay(1)); // emitida no início do mês
     }
 
     @Test

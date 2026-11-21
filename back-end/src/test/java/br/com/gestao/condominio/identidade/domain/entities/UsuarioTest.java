@@ -2,10 +2,12 @@ package br.com.gestao.condominio.identidade.domain.entities;
 
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import br.com.gestao.condominio.core.interfaces.IFinancasIntegrationService;
+import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -22,6 +24,36 @@ class UsuarioTest {
         Usuario usuario = ativo();
         usuario.setStatus(StatusUsuario.INATIVO, mock(IFinancasIntegrationService.class)); // sem pendências nem vínculos
         return usuario;
+    }
+
+    /** Morador com o papel de Morador (com id, como se já estivesse gravado). */
+    private PapelUsuario tornarMorador(Usuario usuario) {
+        usuario.adicionarPapel(Papel.MORADOR);
+        PapelUsuario papel = usuario.getPapeis().getFirst();
+        papel.setId(UUID.randomUUID());
+        return papel;
+    }
+
+    @Test
+    void naoRemoveOPapelDeMoradorDeQuemTemVinculo() {
+        Usuario usuario = ativo();
+        PapelUsuario morador = tornarMorador(usuario);
+        usuario.adicionarVinculo(UUID.randomUUID());
+
+        assertThatThrownBy(() -> usuario.removerPapel(morador.getId()))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessageContaining("Remova o vínculo antes de desvincular o papel de Morador");
+        assertThat(usuario.getPapeis()).containsExactly(morador);
+    }
+
+    @Test
+    void removeOPapelDeMoradorDeQuemNaoTemVinculo() {
+        Usuario usuario = ativo();
+        PapelUsuario morador = tornarMorador(usuario);
+
+        usuario.removerPapel(morador.getId());
+
+        assertThat(usuario.getPapeis()).isEmpty();
     }
 
     @Test

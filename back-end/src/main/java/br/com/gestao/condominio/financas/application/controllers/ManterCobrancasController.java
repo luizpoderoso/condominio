@@ -128,10 +128,9 @@ public class ManterCobrancasController {
             {
                 //Validação do DTO pela anotação @Valid
 
-                if (dto.dataVencimento().isBefore(LocalDate.now(clock)))
-                {
-                    throw new RegraDeNegocioException("A data de vencimento não pode ser anterior à data de hoje.");
-                }
+                LocalDate hoje = LocalDate.now(clock);
+                // Conferido antes das consultas, para que essa seja a primeira resposta quando a data estiver errada
+                Cobranca.validarVencimento(dto.dataVencimento(), hoje);
 
                 List<UnidadeHabitacional> unidades = espacoIntegrationService.buscarUnidadesAtivasEOcupadas(StatusAtividade.ATIVO, StatusUsuario.ATIVO);
                 if (unidades.isEmpty())
@@ -149,7 +148,7 @@ public class ManterCobrancasController {
                     if (cobrancaRepo.existsByUnidadeIdAndMesReferencia(unidade.getId(), competencia)) // Checagem para evitar cobranças duplicadas em um mesmo mês
                         throw new RegraDeNegocioException("Já existe uma cobrança registrada para a unidade " + unidade.getNome() + " neste mês de referência.");
                     
-                    novasCobrancas.add(Cobranca.emitir(unidade, valorBase, dto.dataVencimento(), dto.mesReferencia()));
+                    novasCobrancas.add(Cobranca.emitir(unidade, valorBase, dto.dataVencimento(), dto.mesReferencia(), hoje));
                 }
 
                 List<Cobranca> cobrancasSalvas = cobrancaRepo.saveAll(novasCobrancas);
