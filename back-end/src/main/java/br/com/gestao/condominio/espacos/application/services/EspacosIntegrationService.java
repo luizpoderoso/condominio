@@ -32,12 +32,6 @@ public class EspacosIntegrationService implements IEspacosIntegrationService {
         return unidadeRepository.findAtivasEOcupadas(statusAtividade, statusUsuario);
     }
 
-    @Override 
-    @Transactional(readOnly = true)
-    public boolean isUnidadeDoMorador(UUID idUnidade, UUID idRequisitante) {
-        return unidadeRepository.existsByIdAndVinculos_Usuario_Id(idUnidade, idRequisitante);
-    }
-      
     @Override
     @Transactional
     public void marcarUnidadeComoAdimplente(UUID idUnidade) {
@@ -50,4 +44,12 @@ public class EspacosIntegrationService implements IEspacosIntegrationService {
         return unidadeRepository.findById(idUnidade)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Unidade Habitacional não encontrada"));
     }
+
+    @Override
+    @Transactional
+    public void registrarInadimplencia(List<UUID> idsUnidades) {
+        unidadeRepository.findAllById(idsUnidades)
+                .forEach(UnidadeHabitacional::marcarComoInadimplente);
+    }
+
 }
