@@ -4,11 +4,11 @@ import type { Perfil } from './tipos';
 
 /**
  * Papéis que cada perfil pode adicionar ou remover (assegurarAutorizacao no back-end):
- * Porteiro só gerencia Morador; Síndico gerencia Morador e Porteiro; Administrador gerencia todos.
+ * Porteiro não gerencia papéis pela interface; Síndico gerencia Morador e Porteiro; Administrador gerencia todos.
  */
 export const PAPEIS_GERENCIAVEIS: Record<Perfil, Perfil[]> = {
     MORADOR: [],
-    PORTEIRO: ['MORADOR'],
+    PORTEIRO: [], // Porteiro não pode remover papéis, apenas criar.
     SINDICO: ['MORADOR', 'PORTEIRO'],
     ADMINISTRADOR: ['MORADOR', 'PORTEIRO', 'SINDICO', 'ADMINISTRADOR'],
 };

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { CalendarDays, CircleCheck, Filter, Home, Plus, TriangleAlert } from "lucide-react";
+import { CalendarDays, CircleCheck, Home, Plus, TriangleAlert } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
 import { Paginacao } from "@/components/ui/paginacao";
 import { Textarea } from "@/components/ui/textarea";
 import { formatarDataHora } from "@/lib/datas";
@@ -119,7 +120,7 @@ export default function GerenciarChamadosPage() {
       const aberto = await abrirChamado({ unidadeId: novo.unidadeId, titulo: novo.titulo.trim(), descricao: novo.descricao.trim() });
       setEmitindo(false);
       setSucesso(`Chamado “${aberto.titulo}” aberto para ${rotuloUnidade({ nome: aberto.nomeUnidade, bloco: aberto.blocoUnidade })}. A equipe vai acompanhar por aqui.`);
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroEmissao(mensagem(e));
     } finally {
@@ -165,7 +166,7 @@ export default function GerenciarChamadosPage() {
       setDetalhe(atualizado);
       setNovoStatus("");
       setSucesso(`Status do chamado alterado para ${ROTULO_STATUS_CHAMADO[atualizado.status]}.`);
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
       await carregarOpcoes(atualizado.id);
     } catch (e) {
       setErroStatus(mensagem(e));
@@ -189,25 +190,21 @@ export default function GerenciarChamadosPage() {
         {!ehEquipe && <Button onClick={abrirEmissao}><Plus />Novo chamado</Button>}
       </div>
 
-      <form onSubmit={filtrar} className="flex flex-wrap items-end gap-4 border-b border-border pb-6">
-        <span className="flex items-center gap-2 pb-2 text-sm text-muted-foreground"><Filter size={16} />Filtros</span>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-titulo" className="text-xs text-muted-foreground">Título</Label>
-          <Input id="filtro-titulo" className="w-56" value={rascunho.titulo} onChange={(e) => setRascunho({ ...rascunho, titulo: e.target.value })} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-de" className="text-xs text-muted-foreground">De</Label>
-          <Input id="filtro-de" type="date" className="w-44" value={rascunho.de} onChange={(e) => setRascunho({ ...rascunho, de: e.target.value })} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-ate" className="text-xs text-muted-foreground">Até</Label>
-          <Input id="filtro-ate" type="date" className="w-44" value={rascunho.ate} onChange={(e) => setRascunho({ ...rascunho, ate: e.target.value })} />
-        </div>
+      <Filtros onSubmit={filtrar}>
+        <CampoDeFiltro id="filtro-titulo" rotulo="Título" className="sm:w-56">
+          <Input id="filtro-titulo" value={rascunho.titulo} onChange={(e) => setRascunho({ ...rascunho, titulo: e.target.value })} />
+        </CampoDeFiltro>
+        <CampoDeFiltro id="filtro-de" rotulo="De" className="sm:w-44">
+          <Input id="filtro-de" type="date" value={rascunho.de} onChange={(e) => setRascunho({ ...rascunho, de: e.target.value })} />
+        </CampoDeFiltro>
+        <CampoDeFiltro id="filtro-ate" rotulo="Até" className="sm:w-44">
+          <Input id="filtro-ate" type="date" value={rascunho.ate} onChange={(e) => setRascunho({ ...rascunho, ate: e.target.value })} />
+        </CampoDeFiltro>
         <div className="flex gap-2">
           <Button type="submit">Filtrar</Button>
           <Button type="button" variant="ghost" onClick={limparFiltros}>Limpar</Button>
         </div>
-      </form>
+      </Filtros>
 
       {sucesso && <Alert><CircleCheck className="size-4" /><AlertDescription>{sucesso}</AlertDescription></Alert>}
       {erroLista && <Alert variant="destructive"><TriangleAlert className="size-4" /><AlertDescription>{erroLista}</AlertDescription></Alert>}
@@ -217,21 +214,21 @@ export default function GerenciarChamadosPage() {
       )}
 
       <ul className="grid gap-3" aria-label="Lista de chamados">
-        {chamados.map((c) => (
-          <li key={c.id}>
-            <Card className={c.status === "FINALIZADO" || c.status === "CANCELADO" ? "opacity-80" : undefined}>
+        {chamados.map((chamado) => (
+          <li key={chamado.id}>
+            <Card className={chamado.status === "FINALIZADO" || chamado.status === "CANCELADO" ? "opacity-80" : undefined}>
               <CardContent className="flex flex-wrap items-center gap-4 p-4 sm:p-5">
                 <div className="min-w-0 flex-1 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <strong className="text-base">{c.titulo}</strong>
-                    <StatusBadge status={c.status} />
+                    <strong className="text-base">{chamado.titulo}</strong>
+                    <StatusBadge status={chamado.status} />
                   </div>
                   <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                    <span className="flex items-center gap-1.5"><CalendarDays size={14} />{formatarDataHora(c.dataAbertura)}</span>
-                    <span className="flex items-center gap-1.5"><Home size={14} />{c.nomeUnidade} – Bloco {c.blocoUnidade}</span>
+                    <span className="flex items-center gap-1.5"><CalendarDays size={14} />{formatarDataHora(chamado.dataAbertura)}</span>
+                    <span className="flex items-center gap-1.5"><Home size={14} />{chamado.nomeUnidade} – Bloco {chamado.blocoUnidade}</span>
                   </div>
                 </div>
-                <Button variant="outline" size="sm" onClick={() => abrirDetalhe(c.id)}>Ver detalhes</Button>
+                <Button variant="outline" size="sm" onClick={() => abrirDetalhe(chamado.id)}>Ver detalhes</Button>
               </CardContent>
             </Card>
           </li>
@@ -241,7 +238,7 @@ export default function GerenciarChamadosPage() {
       {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
 
       <Dialog open={aberto} onOpenChange={setAberto}>
-        <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
+        <DialogContent>
           <DialogTitle>{detalhe?.titulo ?? "Chamado"}</DialogTitle>
           <DialogDescription>
             {detalhe ? <>{detalhe.nomeUnidade} – Bloco {detalhe.blocoUnidade}</> : "Detalhes do chamado."}
@@ -259,10 +256,10 @@ export default function GerenciarChamadosPage() {
                 <h2 className="mb-2 text-sm font-semibold">Histórico</h2>
                 <ol aria-label="Histórico do chamado" className="space-y-2 border-l border-border pl-4 text-sm">
                   <li><strong>Aberto</strong> <span className="text-muted-foreground">em {formatarDataHora(detalhe.dataAbertura)}</span></li>
-                  {detalhe.historico.map((h) => (
-                    <li key={`${h.statusRegistrado}-${h.dataAlteracao}`}>
-                      <strong>{ROTULO_STATUS_CHAMADO[h.statusRegistrado]}</strong>{" "}
-                      <span className="text-muted-foreground">em {formatarDataHora(h.dataAlteracao)}</span>
+                  {detalhe.historico.map((registro) => (
+                    <li key={`${registro.statusRegistrado}-${registro.dataAlteracao}`}>
+                      <strong>{ROTULO_STATUS_CHAMADO[registro.statusRegistrado]}</strong>{" "}
+                      <span className="text-muted-foreground">em {formatarDataHora(registro.dataAlteracao)}</span>
                     </li>
                   ))}
                 </ol>
@@ -286,7 +283,7 @@ export default function GerenciarChamadosPage() {
                     <div className="flex flex-wrap gap-2">
                       <NativeSelect id="novo-status" className="w-56" value={novoStatus} onChange={(e) => setNovoStatus(e.target.value as StatusChamado | "")}>
                         <option value="">Selecione…</option>
-                        {statusDisponiveis.map((s) => <option key={s} value={s}>{ROTULO_STATUS_CHAMADO[s]}</option>)}
+                        {statusDisponiveis.map((status) => <option key={status} value={status}>{ROTULO_STATUS_CHAMADO[status]}</option>)}
                       </NativeSelect>
                       <Button onClick={confirmarNovoStatus} disabled={!novoStatus || atualizando}>
                         {atualizando ? "Alterando…" : "Alterar status"}
@@ -312,7 +309,7 @@ export default function GerenciarChamadosPage() {
       </Dialog>
 
       <Dialog open={emitindo} onOpenChange={setEmitindo}>
-        <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
+        <DialogContent>
           <DialogTitle>Novo chamado</DialogTitle>
           <DialogDescription>Descreva o problema de manutenção para a equipe do condomínio.</DialogDescription>
 
@@ -331,7 +328,7 @@ export default function GerenciarChamadosPage() {
                   <Label htmlFor="unidade-chamado">Unidade habitacional</Label>
                   <NativeSelect id="unidade-chamado" value={novo.unidadeId} onChange={(e) => setNovo({ ...novo, unidadeId: e.target.value })}>
                     <option value="">Selecione…</option>
-                    {unidades.map((u) => <option key={u.id} value={u.id}>{rotuloUnidade(u)}</option>)}
+                    {unidades.map((unidade) => <option key={unidade.id} value={unidade.id}>{rotuloUnidade(unidade)}</option>)}
                   </NativeSelect>
                 </div>
               ) : (

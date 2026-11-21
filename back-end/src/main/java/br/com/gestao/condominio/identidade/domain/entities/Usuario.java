@@ -3,9 +3,9 @@ package br.com.gestao.condominio.identidade.domain.entities;
 import br.com.gestao.condominio.core.exception.ConflitoException;
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
+import br.com.gestao.condominio.core.interfaces.IFinancasIntegrationService;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
-import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import jakarta.persistence.*;
 
 import java.time.LocalDate;
@@ -14,10 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UuidGenerator;
 import org.hibernate.type.SqlTypes;
@@ -67,6 +64,7 @@ public class Usuario {
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(name = "status", nullable = false)
+    @Setter(AccessLevel.NONE)
     private StatusUsuario status = StatusUsuario.ATIVO;
 
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
@@ -80,11 +78,20 @@ public class Usuario {
     @OneToMany(fetch = FetchType.LAZY, mappedBy = "usuario", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<VinculoHabitacional> vinculos = new ArrayList<>();
 
-    public void setStatus(StatusUsuario statusNovo) {
+    public void setStatus(StatusUsuario statusNovo, IFinancasIntegrationService financasIntegrationService) {
         if (status == statusNovo)
-            throw new ConflitoException("Usuário já possui esse status");
+            throw new ConflitoException("Usuário já possui esse status.");
 
         if (statusNovo == StatusUsuario.INATIVO) {
+            // Não pode inativar quando possui vínculos habitacionais
+            if (!vinculos.isEmpty())
+                throw new RegraDeNegocioException("Não é possível inativar um usuário que possui vínculo a uma unidade habitacional.");
+
+            // Não pode inativar com pendências financeiras
+            boolean possuiPendencias = financasIntegrationService.usuarioPossuiPendenciasFinanceiras(this);
+            if (possuiPendencias)
+                throw new RegraDeNegocioException("O usuário não pode ser inativado se possuir pendências financeiras.");
+
             nomeCompleto = "Usuário Anonimizado";
             email = "anonimo@cond.com.br";
             cpf = "00000000000";
@@ -134,7 +141,7 @@ public class Usuario {
         if (status == StatusUsuario.INATIVO)
             throw new RegraDeNegocioException("Não é possível gerenciar papéis de um usuário inativo.");
 
-        if (papeis.stream().anyMatch(p -> p.getPapel() == papel))
+        if (papeis.stream().anyMatch(papelUsuario -> papelUsuario.getPapel() == papel))
             throw new ConflitoException("O usuário já possui esse papel");
 
         PapelUsuario novoPapel = new PapelUsuario();
@@ -146,17 +153,17 @@ public class Usuario {
         if (status == StatusUsuario.INATIVO)
             throw new RegraDeNegocioException("Não é possível gerenciar papéis de um usuário inativo.");
 
-        papeis.removeIf(p -> p.getId().equals(idPapel));
+        papeis.removeIf(papelUsuario -> papelUsuario.getId().equals(idPapel));
     }
 
     public void adicionarVinculo(UUID idUnidade) {
         if (status == StatusUsuario.INATIVO)
             throw new RegraDeNegocioException("Não é possível gerenciar vínculos habitacionais de um usuário inativo.");
 
-        if (papeis.stream().noneMatch(p -> p.getPapel() == Papel.MORADOR))
+        if (papeis.stream().noneMatch(papelUsuario -> papelUsuario.getPapel() == Papel.MORADOR))
             throw new RegraDeNegocioException("O usuário precisa ser morador para ser vinculado a uma unidade habitacional.");
 
-        if (vinculos.stream().anyMatch(v -> v.getIdUnidade().equals(idUnidade)))
+        if (vinculos.stream().anyMatch(vinculo -> vinculo.getIdUnidade().equals(idUnidade)))
             throw new ConflitoException("O usuário já está vinculado a essa unidade habitacional.");
 
         VinculoHabitacional vinculo = new VinculoHabitacional();
@@ -169,9 +176,9 @@ public class Usuario {
         if (status == StatusUsuario.INATIVO)
             throw new RegraDeNegocioException("Não é possível gerenciar vínculos habitacionais de um usuário inativo.");
 
-        if (vinculos.stream().noneMatch(v -> v.getId().equals(idVinculo)))
+        if (vinculos.stream().noneMatch(vinculo -> vinculo.getId().equals(idVinculo)))
             throw new RecursoNaoEncontradoException("O vínculo não foi encontrado.");
 
-        vinculos.removeIf(v -> v.getId().equals(idVinculo));
+        vinculos.removeIf(vinculo -> vinculo.getId().equals(idVinculo));
     }
 }

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { filtrarUnidades, rotuloUnidade } from './unidades';
 
-const u = (nome: string, bloco: string) => ({ id: `${bloco}-${nome}`, nome, bloco });
-const unidades = [u('101', 'A'), u('102', 'A'), u('1010', 'A'), u('101', 'B'), u('201', 'B'), u('101', 'Ária')];
+const criarUnidade = (nome: string, bloco: string) => ({ id: `${bloco}-${nome}`, nome, bloco });
+const unidades = [criarUnidade('101', 'A'), criarUnidade('102', 'A'), criarUnidade('1010', 'A'), criarUnidade('101', 'B'), criarUnidade('201', 'B'), criarUnidade('101', 'Ária')];
 const rotulos = (busca: string) => filtrarUnidades(unidades, busca).map(rotuloUnidade);
 
 describe('filtrarUnidades', () => {

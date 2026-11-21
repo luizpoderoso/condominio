@@ -57,7 +57,7 @@ class GerenciarPapelDoUsuarioControllerTest {
     }
 
     private boolean usuarioAlvoPossui(Papel papel) {
-        return usuarioAlvo.getPapeis().stream().anyMatch(p -> p.getPapel() == papel);
+        return usuarioAlvo.getPapeis().stream().anyMatch(papelUsuario -> papelUsuario.getPapel() == papel);
     }
 
     private void assertProibido(AdicionarPapelDTO dto) {
@@ -196,7 +196,7 @@ class GerenciarPapelDoUsuarioControllerTest {
 
     // PapelUsuario não inclui campos no equals, então comparamos por id em vez de usar contains()
     private boolean usuarioAlvoPossuiPapelComId(UUID idPapel) {
-        return usuarioAlvo.getPapeis().stream().anyMatch(p -> idPapel.equals(p.getId()));
+        return usuarioAlvo.getPapeis().stream().anyMatch(papelUsuario -> idPapel.equals(papelUsuario.getId()));
     }
 
     private void prepararRemocao(Papel papelLogado, PapelUsuario papelAlvo) {
@@ -224,25 +224,9 @@ class GerenciarPapelDoUsuarioControllerTest {
     }
 
     // ---------- Porteiro ----------
-
-    @Test
-    @DisplayName("Porteiro deve conseguir remover papel de Morador")
-    void porteiroDeveRemoverPapelMorador() {
-        PapelUsuario papelAlvo = vincularPapel(Papel.MORADOR);
-        prepararRemocao(Papel.PORTEIRO, papelAlvo);
-
-        assertRemovido(papelAlvo);
-    }
-
-    @ParameterizedTest(name = "Porteiro não pode remover papel {0}")
-    @EnumSource(value = Papel.class, names = {"PORTEIRO", "SINDICO", "ADMINISTRADOR"})
-    @DisplayName("Porteiro não deve remover papéis diferentes de Morador")
-    void porteiroNaoDeveRemoverOutrosPapeis(Papel papel) {
-        PapelUsuario papelAlvo = vincularPapel(papel);
-        prepararRemocao(Papel.PORTEIRO, papelAlvo);
-
-        assertRemocaoProibida(papelAlvo);
-    }
+    // Remoção de papel por porteiro é bloqueada a nível de HTTP pelo
+    // @PreAuthorize("hasAnyRole('SINDICO','ADMINISTRADOR')") no DELETE /papeis/{idPapel},
+    // antes de chegar à lógica do controller. A cobertura disso fica nos testes de integração.
 
     // ---------- Síndico ----------
 

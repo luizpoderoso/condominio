@@ -1,6 +1,5 @@
 package br.com.gestao.condominio.identidade.application.controllers;
 
-import br.com.gestao.condominio.core.exception.ConflitoException;
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import br.com.gestao.condominio.core.interfaces.IFinancasIntegrationService;
@@ -20,7 +19,7 @@ import java.time.Instant;
 @RestController
 @RequestMapping("/auth")
 public class InativarPropriaContaController {
-    IFinancasIntegrationService financasIntegrationService;
+    private final IFinancasIntegrationService financasIntegrationService;
     private final SessaoRepository sessaoRepository;
     private final UsuarioRepository usuarioRepository;
     private final UsuarioContext usuarioContext;
@@ -38,18 +37,6 @@ public class InativarPropriaContaController {
         Usuario usuario = usuarioRepository.findById(usuarioContext.obterUsuarioLogado().id())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não foi encontrado"));
 
-        // Redundante com Usuario.setStatus, mas evita consultar finanças e revogar sessões à toa
-        if (usuario.getStatus() == StatusUsuario.INATIVO)
-            throw new ConflitoException("Usuário já está inativo");
-
-        boolean possuiPendencias = financasIntegrationService.usuarioPossuiPendenciasFinanceiras(usuario);
-        if (possuiPendencias)
-            throw new RegraDeNegocioException("O usuário não pode inativar a conta se possuir pendências financeiras");
-
-        // todo: decidir se usuário vinculado a unidades habitacionais pode ter a conta inativada
-
-        sessaoRepository.revogarSessoesAtivasDoUsuario(usuario.getId(), Instant.now());
-
         // Restrição de inativação do Administrador
         boolean ehAdmin = usuario.getPapeis().stream().anyMatch(papelUsuario -> papelUsuario.getPapel() == Papel.ADMINISTRADOR);
         if (ehAdmin) {
@@ -58,7 +45,9 @@ public class InativarPropriaContaController {
                 throw new RegraDeNegocioException("O Administrador não pode inativar a própria conta se não houver outro administrador ativo no sistema.");
         }
 
-        usuario.setStatus(StatusUsuario.INATIVO);
+        usuario.setStatus(StatusUsuario.INATIVO, financasIntegrationService);
+
+        sessaoRepository.revogarSessoesAtivasDoUsuario(usuario.getId(), Instant.now());
 
         usuarioRepository.save(usuario);
     }

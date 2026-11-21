@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Ban, CircleCheck, Eye, Filter, Plus, Search, TriangleAlert, User } from "lucide-react";
+import { Ban, CircleCheck, Eye, Plus, Search, TriangleAlert, User } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
 import { Paginacao } from "@/components/ui/paginacao";
 import { formatarCpf, somenteDigitos } from "@/lib/cpf";
 import { mensagemDeErro as mensagem } from "@/services/api";
@@ -80,7 +81,7 @@ export default function ManterVisitantesPage() {
       const visitante = await registrarVisitante({ nome: novo.nome.trim(), cpf: novo.cpf });
       setRegistrando(false);
       setSucesso(`Visitante ${visitante.nome} registrado.`);
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroRegistro(mensagem(e));
     } finally {
@@ -100,7 +101,7 @@ export default function ManterVisitantesPage() {
       await inativarVisitante(paraInativar.id);
       setSucesso(`Visitante ${paraInativar.nome} inativado. Nome e CPF foram anonimizados.`);
       setParaInativar(null);
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroInativacao(mensagem(e));
     } finally {
@@ -122,17 +123,15 @@ export default function ManterVisitantesPage() {
         <Button onClick={abrirRegistro}><Plus />Novo visitante</Button>
       </div>
 
-      <div className="flex flex-wrap items-end gap-4 border-b border-border pb-6">
-        <span className="flex items-center gap-2 pb-2 text-sm text-muted-foreground"><Filter size={16} />Filtros</span>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-nome" className="text-xs text-muted-foreground">Nome do visitante</Label>
+      <Filtros>
+        <CampoDeFiltro id="filtro-nome" rotulo="Nome do visitante" className="sm:w-64">
           <div className="relative">
             <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input id="filtro-nome" className="w-64 pl-8" placeholder="Ex.: Carlos" value={busca}
+            <Input id="filtro-nome" className="pl-8" placeholder="Ex.: Carlos" value={busca}
               onChange={(e) => alterarBusca(e.target.value)} />
           </div>
-        </div>
-      </div>
+        </CampoDeFiltro>
+      </Filtros>
 
       {sucesso && <Alert><CircleCheck className="size-4" /><AlertDescription>{sucesso}</AlertDescription></Alert>}
       {erroLista && <Alert variant="destructive"><TriangleAlert className="size-4" /><AlertDescription>{erroLista}</AlertDescription></Alert>}
@@ -142,26 +141,26 @@ export default function ManterVisitantesPage() {
       )}
 
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Lista de visitantes">
-        {visitantes.map((v) => (
-          <li key={v.id}>
+        {visitantes.map((visitante) => (
+          <li key={visitante.id}>
             <Card className="h-full">
               <CardContent className="flex h-full flex-col gap-3 p-4 sm:p-5">
                 <div className="flex items-start gap-3">
                   <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground"><User size={18} /></div>
                   <div className="min-w-0">
-                    <strong className="block break-words text-base">{v.nome}</strong>
-                    <span className="text-sm text-muted-foreground">CPF {formatarCpf(v.cpf)}</span>
+                    <strong className="block break-words text-base">{visitante.nome}</strong>
+                    <span className="text-sm text-muted-foreground">CPF {formatarCpf(visitante.cpf)}</span>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Badge><CircleCheck />Ativo</Badge>
                 </div>
                 <div className="mt-auto flex flex-wrap justify-end gap-2 pt-1">
-                  <Button variant="outline" size="sm" onClick={() => setParaDetalhar(v)} aria-label={`Detalhes do visitante ${v.nome}`}>
+                  <Button variant="outline" size="sm" onClick={() => setParaDetalhar(visitante)} aria-label={`Detalhes do visitante ${visitante.nome}`}>
                     <Eye />Detalhes
                   </Button>
-                  <Button variant="outline" size="sm" className="text-destructive" onClick={() => abrirInativacao(v)}
-                    aria-label={`Inativar visitante ${v.nome}`}>
+                  <Button variant="outline" size="sm" className="text-destructive" onClick={() => abrirInativacao(visitante)}
+                    aria-label={`Inativar visitante ${visitante.nome}`}>
                     <Ban />Inativar
                   </Button>
                 </div>
@@ -174,7 +173,7 @@ export default function ManterVisitantesPage() {
       {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
 
       <Dialog open={registrando} onOpenChange={setRegistrando}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <DialogTitle>Novo visitante</DialogTitle>
           <DialogDescription>O visitante é registrado como ativo. Não é possível registrar dois visitantes com o mesmo CPF.</DialogDescription>
           <form onSubmit={registrar} className="space-y-4">
@@ -202,7 +201,7 @@ export default function ManterVisitantesPage() {
       <VisitasDoVisitanteDialog visitante={paraDetalhar} onFechar={() => setParaDetalhar(null)} />
 
       <Dialog open={Boolean(paraInativar)} onOpenChange={(aberto) => { if (!aberto) setParaInativar(null); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>
           <DialogTitle>Inativar visitante?</DialogTitle>
           <DialogDescription>

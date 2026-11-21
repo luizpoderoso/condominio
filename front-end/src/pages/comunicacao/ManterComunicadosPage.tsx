@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { ArrowRight, Ban, CalendarDays, CircleCheck, Filter, Megaphone, Plus, TriangleAlert, User } from "lucide-react";
+import { ArrowRight, Ban, CalendarDays, CircleCheck, Megaphone, Plus, TriangleAlert, User } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
 import { Paginacao } from "@/components/ui/paginacao";
 import { Textarea } from "@/components/ui/textarea";
 import { formatarDataCurta, formatarDataHora } from "@/lib/datas";
@@ -91,7 +92,7 @@ export default function ManterComunicadosPage() {
       // O novo comunicado é o mais recente e está ativo: mostra a lista a partir dele
       setFiltros({ ...filtros, status: "ATIVO" });
       setNumeroPagina(0);
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroPublicacao(mensagem(e));
     } finally {
@@ -105,7 +106,7 @@ export default function ManterComunicadosPage() {
       await inativarComunicado(paraInativar.id);
       setParaInativar(null);
       setSucesso("Comunicado inativado. Ele deixa de aparecer para moradores e porteiros.");
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroInativacao(mensagem(e));
     }
@@ -150,26 +151,22 @@ export default function ManterComunicadosPage() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-end gap-4 border-b border-border pb-6">
-        <span className="flex items-center gap-2 pb-2 text-sm text-muted-foreground"><Filter size={16} />Filtros</span>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-de" className="text-xs text-muted-foreground">De</Label>
-          <Input id="filtro-de" type="date" className="w-44" value={filtros.de} onChange={(e) => alterarFiltro({ de: e.target.value })} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-ate" className="text-xs text-muted-foreground">Até</Label>
-          <Input id="filtro-ate" type="date" className="w-44" value={filtros.ate} onChange={(e) => alterarFiltro({ ate: e.target.value })} />
-        </div>
+      <Filtros>
+        <CampoDeFiltro id="filtro-de" rotulo="De" className="sm:w-44">
+          <Input id="filtro-de" type="date" value={filtros.de} onChange={(e) => alterarFiltro({ de: e.target.value })} />
+        </CampoDeFiltro>
+        <CampoDeFiltro id="filtro-ate" rotulo="Até" className="sm:w-44">
+          <Input id="filtro-ate" type="date" value={filtros.ate} onChange={(e) => alterarFiltro({ ate: e.target.value })} />
+        </CampoDeFiltro>
         {podeGerenciar && (
-          <div className="space-y-1.5">
-            <Label htmlFor="filtro-status" className="text-xs text-muted-foreground">Status</Label>
-            <NativeSelect id="filtro-status" className="w-40" value={filtros.status} onChange={(e) => alterarFiltro({ status: e.target.value as StatusComunicado })}>
+          <CampoDeFiltro id="filtro-status" rotulo="Status" className="sm:w-40">
+            <NativeSelect id="filtro-status" value={filtros.status} onChange={(e) => alterarFiltro({ status: e.target.value as StatusComunicado })}>
               <option value="ATIVO">Ativos</option>
               <option value="INATIVO">Inativos</option>
             </NativeSelect>
-          </div>
+          </CampoDeFiltro>
         )}
-      </div>
+      </Filtros>
 
       {sucesso && <Alert><CircleCheck className="size-4" /><AlertDescription>{sucesso}</AlertDescription></Alert>}
       {erroLista && <Alert variant="destructive"><TriangleAlert className="size-4" /><AlertDescription>{erroLista}</AlertDescription></Alert>}
@@ -203,41 +200,41 @@ export default function ManterComunicadosPage() {
 
       {noMural ? (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Lista de comunicados">
-          {demais.map((c) => (
-            <li key={c.id}>
+          {demais.map((comunicado) => (
+            <li key={comunicado.id}>
               <button
                 type="button"
-                onClick={() => setParaLer(c)}
+                onClick={() => setParaLer(comunicado)}
                 className="block h-full w-full cursor-pointer rounded-xl border bg-card p-5 text-left shadow transition-shadow hover:shadow-md"
               >
                 <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <CalendarDays size={14} />{formatarDataCurta(c.dataPublicacao)}
-                  {c.status === "INATIVO" && <Badge variant="muted" className="ml-auto">Inativo</Badge>}
+                  <CalendarDays size={14} />{formatarDataCurta(comunicado.dataPublicacao)}
+                  {comunicado.status === "INATIVO" && <Badge variant="muted" className="ml-auto">Inativo</Badge>}
                 </span>
-                <span className="mt-3 block font-semibold">{c.titulo}</span>
-                <span className="mt-2 block line-clamp-3 whitespace-pre-line text-sm text-muted-foreground">{c.conteudo}</span>
+                <span className="mt-3 block font-semibold">{comunicado.titulo}</span>
+                <span className="mt-2 block line-clamp-3 whitespace-pre-line text-sm text-muted-foreground">{comunicado.conteudo}</span>
               </button>
             </li>
           ))}
         </ul>
       ) : (
         <ul className="grid gap-3" aria-label="Lista de comunicados">
-          {comunicados.map((c) => (
-            <li key={c.id}>
-              <Card className={c.status === "INATIVO" ? "opacity-70" : undefined}>
+          {comunicados.map((comunicado) => (
+            <li key={comunicado.id}>
+              <Card className={comunicado.status === "INATIVO" ? "opacity-70" : undefined}>
                 <CardContent className="space-y-3 p-4 sm:p-5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <strong className="text-base">{c.titulo}</strong>
-                    <StatusBadge status={c.status} />
+                    <strong className="text-base">{comunicado.titulo}</strong>
+                    <StatusBadge status={comunicado.status} />
                   </div>
-                  <p className="line-clamp-2 whitespace-pre-line text-sm">{c.conteudo}</p>
+                  <p className="line-clamp-2 whitespace-pre-line text-sm">{comunicado.conteudo}</p>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <span className="flex items-center gap-1.5 text-sm text-muted-foreground"><CalendarDays size={14} />{formatarDataHora(c.dataPublicacao)}</span>
-                    <span className="flex items-center gap-1.5 text-sm text-muted-foreground"><User size={14} />{c.nomeEmissor}</span>
+                    <span className="flex items-center gap-1.5 text-sm text-muted-foreground"><CalendarDays size={14} />{formatarDataHora(comunicado.dataPublicacao)}</span>
+                    <span className="flex items-center gap-1.5 text-sm text-muted-foreground"><User size={14} />{comunicado.nomeEmissor}</span>
                     <div className="ml-auto flex gap-2">
-                      <Button variant="outline" size="sm" onClick={() => setParaLer(c)}>Ler completo</Button>
-                      {c.status === "ATIVO" && (
-                        <Button variant="outline" size="sm" className="text-destructive" onClick={() => { setErroInativacao(""); setParaInativar(c); }}>
+                      <Button variant="outline" size="sm" onClick={() => setParaLer(comunicado)}>Ler completo</Button>
+                      {comunicado.status === "ATIVO" && (
+                        <Button variant="outline" size="sm" className="text-destructive" onClick={() => { setErroInativacao(""); setParaInativar(comunicado); }}>
                           <Ban />Inativar
                         </Button>
                       )}
@@ -253,7 +250,7 @@ export default function ManterComunicadosPage() {
       {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
 
       <Dialog open={Boolean(paraLer)} onOpenChange={(aberto) => { if (!aberto) setParaLer(null); }}>
-        <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
+        <DialogContent>
           <DialogTitle>{paraLer?.titulo}</DialogTitle>
           <DialogDescription>
             {paraLer && <>Publicado em {formatarDataHora(paraLer.dataPublicacao)} por {paraLer.nomeEmissor}.</>}
@@ -264,7 +261,7 @@ export default function ManterComunicadosPage() {
       </Dialog>
 
       <Dialog open={publicando} onOpenChange={setPublicando}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <DialogTitle>Novo comunicado</DialogTitle>
           <DialogDescription>O comunicado fica visível para todos os moradores e porteiros assim que for publicado.</DialogDescription>
           <form onSubmit={publicar} className="space-y-4">
@@ -287,7 +284,7 @@ export default function ManterComunicadosPage() {
       </Dialog>
 
       <Dialog open={Boolean(paraInativar)} onOpenChange={(aberto) => { if (!aberto) setParaInativar(null); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>
           <DialogTitle>Inativar comunicado?</DialogTitle>
           <DialogDescription>

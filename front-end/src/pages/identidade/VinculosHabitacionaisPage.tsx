@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Filter, Home, Link2, Plus, Search, TriangleAlert, X } from "lucide-react";
+import { Home, Link2, Plus, Search, TriangleAlert, X } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { BuscaDeUnidade, manterDialogoComListaAberta } from "@/components/espacos/BuscaDeUnidade";
 import { rotuloUnidade } from "@/lib/unidades";
 import { Label } from "@/components/ui/label";
+import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
 import { iniciais } from "@/lib/utils";
 import { mensagemDeErro as mensagem } from "@/services/api";
 import { listarUnidades } from "@/services/espacos/unidadesService";
@@ -49,10 +50,10 @@ export default function VinculosHabitacionaisPage() {
       .catch((e) => setErroUnidades(mensagem(e)));
   }, []);
 
-  const unidadePorId = new Map(unidades.map((u) => [u.id, u]));
+  const unidadePorId = new Map(unidades.map((unidade) => [unidade.id, unidade]));
   const vinculos = detalhe?.vinculos ?? [];
   const unidadesDisponiveis = unidades
-    .filter((u) => u.statusAtividade === "ATIVO" && !vinculos.some((v) => v.idUnidade === u.id))
+    .filter((unidade) => unidade.statusAtividade === "ATIVO" && !vinculos.some((vinculo) => vinculo.idUnidade === unidade.id))
     .sort((a, b) => rotuloUnidade(a).localeCompare(rotuloUnidade(b), "pt-BR", { numeric: true }));
   const selecionadaInadimplente = unidadePorId.get(novaUnidade)?.statusInadimplencia === "INADIMPLENTE";
 
@@ -112,17 +113,15 @@ export default function VinculosHabitacionaisPage() {
         <p className="mt-1 text-sm text-muted-foreground">Gerencie as unidades habitacionais a que cada morador ativo está vinculado.</p>
       </div>
 
-      <div className="flex flex-wrap items-end gap-4 border-b border-border pb-6">
-        <span className="flex items-center gap-2 pb-2 text-sm text-muted-foreground"><Filter size={16} />Filtros</span>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-busca" className="text-xs text-muted-foreground">Nome</Label>
+      <Filtros>
+        <CampoDeFiltro id="filtro-busca" rotulo="Nome" className="sm:w-56">
           <div className="relative">
             <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input id="filtro-busca" className="w-56 pl-8" placeholder="Ex.: Maria" value={busca}
+            <Input id="filtro-busca" className="pl-8" placeholder="Ex.: Maria" value={busca}
               onChange={(e) => setBusca(e.target.value)} />
           </div>
-        </div>
-      </div>
+        </CampoDeFiltro>
+      </Filtros>
 
       {erroLista && <Alert variant="destructive"><TriangleAlert className="size-4" /><AlertDescription>{erroLista}</AlertDescription></Alert>}
 
@@ -131,19 +130,19 @@ export default function VinculosHabitacionaisPage() {
       )}
 
       <ul className="grid gap-3 sm:grid-cols-2" aria-label="Lista de moradores">
-        {moradores?.map((m) => (
-          <li key={m.id}>
+        {moradores?.map((morador) => (
+          <li key={morador.id}>
             <Card className="h-full">
               <CardContent className="flex h-full flex-wrap items-center gap-3 p-4 sm:p-5">
                 <div className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground">
-                  {iniciais(m.nomeCompleto)}
+                  {iniciais(morador.nomeCompleto)}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <strong className="block truncate text-base">{m.nomeCompleto}</strong>
-                  <span className="block truncate text-sm text-muted-foreground">{m.email}</span>
+                  <strong className="block truncate text-base">{morador.nomeCompleto}</strong>
+                  <span className="block truncate text-sm text-muted-foreground">{morador.email}</span>
                 </div>
-                <Button variant="outline" size="sm" onClick={() => abrirGerenciamento(m)}
-                  aria-label={`Gerenciar vínculos de ${m.nomeCompleto}`}>
+                <Button variant="outline" size="sm" onClick={() => abrirGerenciamento(morador)}
+                  aria-label={`Gerenciar vínculos de ${morador.nomeCompleto}`}>
                   <Link2 />Gerenciar vínculos
                 </Button>
               </CardContent>
@@ -153,7 +152,7 @@ export default function VinculosHabitacionaisPage() {
       </ul>
 
       <Dialog open={Boolean(gerenciando)} onOpenChange={(aberto) => { if (!aberto && !enviando) setGerenciando(null); }}>
-        <DialogContent className="max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-lg" onEscapeKeyDown={manterDialogoComListaAberta}>
+        <DialogContent onEscapeKeyDown={manterDialogoComListaAberta}>
           <DialogTitle>Vínculos de {gerenciando?.nomeCompleto}</DialogTitle>
           <DialogDescription>Unidades habitacionais a que o morador está vinculado.</DialogDescription>
 
@@ -165,17 +164,17 @@ export default function VinculosHabitacionaisPage() {
             <div className="space-y-4">
               {vinculos.length > 0 ? (
                 <ul className="grid gap-2" aria-label="Vínculos do morador">
-                  {vinculos.map((v) => {
-                    const unidade = unidadeDoVinculo(v);
+                  {vinculos.map((vinculo) => {
+                    const unidade = unidadeDoVinculo(vinculo);
                     return (
-                      <li key={v.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm">
+                      <li key={vinculo.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm">
                         <Home size={16} className="text-muted-foreground" />
-                        <span className="font-medium">{nomeDoVinculo(v)}</span>
+                        <span className="font-medium">{nomeDoVinculo(vinculo)}</span>
                         {unidade?.statusAtividade === "INATIVO" && <Badge variant="muted">Inativa</Badge>}
                         {unidade?.statusInadimplencia === "INADIMPLENTE" && <Badge variant="warning">Inadimplente</Badge>}
                         <button type="button" className="cursor-pointer ml-auto rounded p-1 text-muted-foreground hover:bg-muted hover:text-destructive disabled:cursor-not-allowed disabled:opacity-50"
-                          aria-label={`Remover vínculo com ${nomeDoVinculo(v)}`} disabled={enviando}
-                          onClick={() => { setErroVinculo(""); setRemovendo(v); }}>
+                          aria-label={`Remover vínculo com ${nomeDoVinculo(vinculo)}`} disabled={enviando}
+                          onClick={() => { setErroVinculo(""); setRemovendo(vinculo); }}>
                           <X className="size-4" />
                         </button>
                       </li>
@@ -210,7 +209,7 @@ export default function VinculosHabitacionaisPage() {
                       {/* key: depois de adicionar ou remover um vínculo, o campo volta vazio */}
                       <BuscaDeUnidade key={`${detalhe.id}-${vinculos.length}`} id="nova-unidade"
                         unidades={unidadesDisponiveis} valor={novaUnidade} aoSelecionar={setNovaUnidade}
-                        detalheDaSugestao={(u) => u.statusInadimplencia === "INADIMPLENTE" && <Badge variant="warning">Inadimplente</Badge>} />
+                        detalheDaSugestao={(unidade) => unidade.statusInadimplencia === "INADIMPLENTE" && <Badge variant="warning">Inadimplente</Badge>} />
                     </div>
                     <Button type="submit" variant="outline" disabled={!novaUnidade || enviando}>
                       <Plus />{enviando && !removendo ? "Adicionando…" : "Adicionar"}

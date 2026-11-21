@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Ban, CircleCheck, Filter, House, Plus, RotateCcw, Search, TriangleAlert } from "lucide-react";
+import { Ban, CircleCheck, House, Plus, RotateCcw, Search, TriangleAlert } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
 import { mensagemDeErro as mensagem } from "@/services/api";
 import { ativarUnidade, cadastrarUnidade, inativarUnidade, listarUnidades } from "@/services/espacos/unidadesService";
 import type { StatusAtividade, UnidadeHabitacionalDetalhe } from "@/services/espacos/tipos";
@@ -63,7 +64,7 @@ export default function UnidadesHabitacionaisPage() {
       const unidade = await cadastrarUnidade({ nome: nova.nome.trim(), bloco: nova.bloco.trim() });
       setCadastrando(false);
       setSucesso(`Unidade ${unidade.nome} do bloco ${unidade.bloco} cadastrada.`);
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroCadastro(mensagem(e));
     } finally {
@@ -88,7 +89,7 @@ export default function UnidadesHabitacionaisPage() {
         setSucesso(`Unidade ${unidade.nome} do bloco ${unidade.bloco} reativada.`);
       }
       setAlteracao(null);
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroAlteracao(mensagem(e));
     }
@@ -110,26 +111,23 @@ export default function UnidadesHabitacionaisPage() {
         {podeGerenciar && <Button onClick={abrirCadastro}><Plus />Nova unidade</Button>}
       </div>
 
-      <div className="flex flex-wrap items-end gap-4 border-b border-border pb-6">
-        <span className="flex items-center gap-2 pb-2 text-sm text-muted-foreground"><Filter size={16} />Filtros</span>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-busca" className="text-xs text-muted-foreground">Unidade ou bloco</Label>
+      <Filtros>
+        <CampoDeFiltro id="filtro-busca" rotulo="Unidade ou bloco" className="sm:w-56">
           <div className="relative">
             <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input id="filtro-busca" className="w-56 pl-8" placeholder="Ex.: 101 ou Bloco A" value={filtros.busca}
+            <Input id="filtro-busca" className="pl-8" placeholder="Ex.: 101 ou Bloco A" value={filtros.busca}
               onChange={(e) => setFiltros({ ...filtros, busca: e.target.value })} />
           </div>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-status" className="text-xs text-muted-foreground">Status</Label>
-          <NativeSelect id="filtro-status" className="w-40" value={filtros.status}
+        </CampoDeFiltro>
+        <CampoDeFiltro id="filtro-status" rotulo="Status" className="sm:w-40">
+          <NativeSelect id="filtro-status" value={filtros.status}
             onChange={(e) => setFiltros({ ...filtros, status: e.target.value as StatusAtividade | "" })}>
             <option value="">Todas</option>
             <option value="ATIVO">Ativas</option>
             <option value="INATIVO">Inativas</option>
           </NativeSelect>
-        </div>
-      </div>
+        </CampoDeFiltro>
+      </Filtros>
 
       {sucesso && <Alert><CircleCheck className="size-4" /><AlertDescription>{sucesso}</AlertDescription></Alert>}
       {erroLista && <Alert variant="destructive"><TriangleAlert className="size-4" /><AlertDescription>{erroLista}</AlertDescription></Alert>}
@@ -139,35 +137,35 @@ export default function UnidadesHabitacionaisPage() {
       )}
 
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Lista de unidades habitacionais">
-        {unidades?.map((u) => (
-          <li key={u.id}>
-            <Card className={u.statusAtividade === "INATIVO" ? "h-full opacity-70" : "h-full"}>
+        {unidades?.map((unidade) => (
+          <li key={unidade.id}>
+            <Card className={unidade.statusAtividade === "INATIVO" ? "h-full opacity-70" : "h-full"}>
               <CardContent className="flex h-full flex-col gap-3 p-4 sm:p-5">
                 <div className="flex items-start gap-3">
                   <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground"><House size={18} /></div>
                   <div className="min-w-0">
-                    <strong className="block text-base">Unidade {u.nome}</strong>
-                    <span className="text-sm text-muted-foreground">Bloco {u.bloco}</span>
+                    <strong className="block text-base">Unidade {unidade.nome}</strong>
+                    <span className="text-sm text-muted-foreground">Bloco {unidade.bloco}</span>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {u.statusAtividade === "ATIVO"
+                  {unidade.statusAtividade === "ATIVO"
                     ? <Badge><CircleCheck />Ativa</Badge>
                     : <Badge variant="muted"><Ban />Inativa</Badge>}
-                  {u.statusInadimplencia === "INADIMPLENTE"
+                  {unidade.statusInadimplencia === "INADIMPLENTE"
                     ? <Badge variant="warning"><TriangleAlert />Inadimplente</Badge>
                     : <Badge variant="muted">Adimplente</Badge>}
                 </div>
                 {podeGerenciar && (
                   <div className="mt-auto flex justify-end pt-1">
-                    {u.statusAtividade === "ATIVO" ? (
-                      <Button variant="outline" size="sm" className="text-destructive" onClick={() => abrirAlteracao(u, "inativar")}
-                        aria-label={`Inativar unidade ${u.nome} do bloco ${u.bloco}`}>
+                    {unidade.statusAtividade === "ATIVO" ? (
+                      <Button variant="outline" size="sm" className="text-destructive" onClick={() => abrirAlteracao(unidade, "inativar")}
+                        aria-label={`Inativar unidade ${unidade.nome} do bloco ${unidade.bloco}`}>
                         <Ban />Inativar
                       </Button>
                     ) : (
-                      <Button variant="outline" size="sm" onClick={() => abrirAlteracao(u, "ativar")}
-                        aria-label={`Reativar unidade ${u.nome} do bloco ${u.bloco}`}>
+                      <Button variant="outline" size="sm" onClick={() => abrirAlteracao(unidade, "ativar")}
+                        aria-label={`Reativar unidade ${unidade.nome} do bloco ${unidade.bloco}`}>
                         <RotateCcw />Reativar
                       </Button>
                     )}
@@ -180,7 +178,7 @@ export default function UnidadesHabitacionaisPage() {
       </ul>
 
       <Dialog open={cadastrando} onOpenChange={setCadastrando}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <DialogTitle>Nova unidade habitacional</DialogTitle>
           <DialogDescription>A unidade é cadastrada como ativa e adimplente. Nome e bloco não podem se repetir.</DialogDescription>
           <form onSubmit={cadastrar} className="space-y-4">
@@ -206,7 +204,7 @@ export default function UnidadesHabitacionaisPage() {
       </Dialog>
 
       <Dialog open={Boolean(alteracao)} onOpenChange={(aberto) => { if (!aberto) setAlteracao(null); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           {inativando && <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>}
           <DialogTitle>{inativando ? "Inativar unidade?" : "Reativar unidade?"}</DialogTitle>
           <DialogDescription>

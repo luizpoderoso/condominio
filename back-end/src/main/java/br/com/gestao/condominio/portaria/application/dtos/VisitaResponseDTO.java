@@ -11,12 +11,12 @@ public record VisitaResponseDTO(
         String blocoUnidade,
         Instant dataEHoraVisita
 ) {
-    public static VisitaResponseDTO de(Visita v) {
+    public static VisitaResponseDTO de(Visita visita) {
         return new VisitaResponseDTO(
-                v.getId(),
-                v.getUnidadeDestino().getNome(),
-                v.getUnidadeDestino().getBloco(),
-                v.getDataEHoraVisita()
+                visita.getId(),
+                visita.getUnidadeDestino().getNome(),
+                visita.getUnidadeDestino().getBloco(),
+                visita.getDataEHoraVisita()
         );
     }
 }

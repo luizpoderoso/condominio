@@ -3,24 +3,28 @@ package br.com.gestao.condominio.financas.application.controllers;
 import br.com.gestao.condominio.core.exception.ConflitoException;
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
+import br.com.gestao.condominio.core.interfaces.IEspacosIntegrationService;
 import br.com.gestao.condominio.core.interfaces.IIdentidadeIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioAutenticado;
 import br.com.gestao.condominio.core.security.UsuarioContext;
+import br.com.gestao.condominio.financas.application.dtos.CobrancaResponseDTO;
 import br.com.gestao.condominio.financas.application.dtos.PagamentoCobrancaResponseDTO;
+import br.com.gestao.condominio.financas.application.dtos.PagarCobrancaManualRequestDTO;
 import br.com.gestao.condominio.financas.application.gateway.DadosPagamento;
 import br.com.gestao.condominio.financas.application.gateway.GatewayPagamento;
 import br.com.gestao.condominio.financas.application.gateway.SolicitacaoPagamento;
 import br.com.gestao.condominio.financas.application.gateway.StatusPagamentoGateway;
 import br.com.gestao.condominio.financas.domain.entities.Cobranca;
+import br.com.gestao.condominio.financas.domain.enums.StatusCobranca;
 import br.com.gestao.condominio.financas.infrastructure.repositories.CobrancaRepository;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.Set;
@@ -34,6 +38,7 @@ public class PagarCobrancaController {
     private final CobrancaRepository cobrancaRepository;
     private final GatewayPagamento gateway;
     private final IIdentidadeIntegrationService identidadeService;
+    private final IEspacosIntegrationService espacosService;
     private final UsuarioContext usuarioContext;
     private final Clock clock;
     private final long minutosParaExpirar;
@@ -41,12 +46,14 @@ public class PagarCobrancaController {
     public PagarCobrancaController(CobrancaRepository cobrancaRepository,
                                    GatewayPagamento gateway,
                                    IIdentidadeIntegrationService identidadeService,
+                                   IEspacosIntegrationService espacosService,
                                    UsuarioContext usuarioContext,
                                    Clock clock,
                                    @Value("${app.pagamento.minutos-para-expirar:60}") long minutosParaExpirar) {
         this.cobrancaRepository = cobrancaRepository;
         this.gateway = gateway;
         this.identidadeService = identidadeService;
+        this.espacosService = espacosService;
         this.usuarioContext = usuarioContext;
         this.clock = clock;
         this.minutosParaExpirar = minutosParaExpirar;
@@ -61,7 +68,7 @@ public class PagarCobrancaController {
 
         // Cobrança de outra unidade responde como inexistente, sem revelar dados de terceiros
         Cobranca cobranca = cobrancaRepository.findById(idCobranca)
-                .filter(c -> unidadesDoMorador.contains(c.getUnidade().getId()))
+                .filter(encontrada -> unidadesDoMorador.contains(encontrada.getUnidade().getId()))
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Cobrança não encontrada"));
 
         if (cobranca.estaPaga())
@@ -88,6 +95,36 @@ public class PagarCobrancaController {
         cobrancaRepository.save(cobranca);
 
         return PagamentoCobrancaResponseDTO.de(cobranca.getId(), criado);
+    }
+
+    @PostMapping("/{idCobranca}/pagamento-manual")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    @Transactional
+    public CobrancaResponseDTO pagarCobrancaManual(@PathVariable UUID idCobranca,
+                                                   @Valid @RequestBody PagarCobrancaManualRequestDTO req) {
+        LocalDate hoje = LocalDate.now(clock);
+
+        Cobranca cobranca = cobrancaRepository.buscarParaAtualizar(idCobranca)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Cobrança não encontrada"));
+
+        if (cobranca.estaPaga())
+            throw new ConflitoException("Esta cobrança já está paga");
+
+        if (req.dataPagamento().isAfter(hoje))
+            throw new RegraDeNegocioException("A data de pagamento não pode ser futura");
+        if (req.dataPagamento().isBefore(cobranca.getMesReferencia()))
+            throw new RegraDeNegocioException("A data de pagamento não pode ser anterior ao mês de referência");
+
+        cobranca.confirmarPagamento(req.dataPagamento());
+        cobrancaRepository.save(cobranca);
+
+        UUID idUnidade = cobranca.getUnidade().getId();
+        boolean restamVencidas = cobrancaRepository.existsByUnidadeIdAndStatusAndDataVencimentoBefore(
+                idUnidade, StatusCobranca.PENDENTE, hoje);
+        if (!restamVencidas)
+            espacosService.marcarUnidadeComoAdimplente(idUnidade);
+
+        return CobrancaResponseDTO.de(cobranca);
     }
 
     private Optional<DadosPagamento> reaproveitarPagamentoAberto(Cobranca cobranca) {

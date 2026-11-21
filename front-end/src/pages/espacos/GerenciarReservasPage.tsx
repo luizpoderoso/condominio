@@ -7,8 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
+import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
 import { Input, NativeSelect } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { formatarData, formatarHorario } from "@/lib/datas";
 import { cancelarReserva, listarReservas } from "@/services/espacos/reservasService";
 import { mensagemDeErro as mensagem } from "@/services/api";
@@ -16,7 +16,7 @@ import type { Reserva, Unidade } from "@/services/espacos/tipos";
 
 /** Unidades distintas presentes numa lista de reservas, ordenadas por bloco e nome. */
 function unidadesDasReservas(reservas: Reserva[]): Unidade[] {
-  const porId = new Map(reservas.map((r) => [r.idUnidade, { id: r.idUnidade, nome: r.unidadeNome, bloco: r.unidadeBloco }]));
+  const porId = new Map(reservas.map((reserva) => [reserva.idUnidade, { id: reserva.idUnidade, nome: reserva.unidadeNome, bloco: reserva.unidadeBloco }]));
   return [...porId.values()].sort((a, b) => `${a.bloco}${a.nome}`.localeCompare(`${b.bloco}${b.nome}`));
 }
 
@@ -79,25 +79,20 @@ export default function GerenciarReservasPage() {
         {ehMorador && <Button asChild><Link to="/reservas/nova"><CalendarPlus />Nova reserva</Link></Button>}
       </div>
 
-      <Card>
-        <CardContent className="grid gap-4 pt-6 sm:grid-cols-3">
-          <div className="space-y-2">
-            <Label htmlFor="filtro-unidade">Unidade</Label>
-            <NativeSelect id="filtro-unidade" value={filtros.idUnidade} onChange={(e) => setFiltros({ ...filtros, idUnidade: e.target.value })}>
-              <option value="">Todas</option>
-              {unidades.map((u) => <option key={u.id} value={u.id}>{u.nome} – Bloco {u.bloco}</option>)}
-            </NativeSelect>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="filtro-inicio">De</Label>
-            <Input id="filtro-inicio" type="date" value={filtros.dataInicio} onChange={(e) => setFiltros({ ...filtros, dataInicio: e.target.value })} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="filtro-fim">Até</Label>
-            <Input id="filtro-fim" type="date" value={filtros.dataFim} onChange={(e) => setFiltros({ ...filtros, dataFim: e.target.value })} />
-          </div>
-        </CardContent>
-      </Card>
+      <Filtros>
+        <CampoDeFiltro id="filtro-unidade" rotulo="Unidade" className="sm:w-48">
+          <NativeSelect id="filtro-unidade" value={filtros.idUnidade} onChange={(e) => setFiltros({ ...filtros, idUnidade: e.target.value })}>
+            <option value="">Todas</option>
+            {unidades.map((unidade) => <option key={unidade.id} value={unidade.id}>{unidade.nome} – Bloco {unidade.bloco}</option>)}
+          </NativeSelect>
+        </CampoDeFiltro>
+        <CampoDeFiltro id="filtro-inicio" rotulo="De" className="sm:w-44">
+          <Input id="filtro-inicio" type="date" value={filtros.dataInicio} onChange={(e) => setFiltros({ ...filtros, dataInicio: e.target.value })} />
+        </CampoDeFiltro>
+        <CampoDeFiltro id="filtro-fim" rotulo="Até" className="sm:w-44">
+          <Input id="filtro-fim" type="date" value={filtros.dataFim} onChange={(e) => setFiltros({ ...filtros, dataFim: e.target.value })} />
+        </CampoDeFiltro>
+      </Filtros>
 
       {sucesso && <Alert><CircleCheck className="size-4" /><AlertDescription>{sucesso}</AlertDescription></Alert>}
       {erroLista && <Alert variant="destructive"><TriangleAlert className="size-4" /><AlertDescription>{erroLista}</AlertDescription></Alert>}
@@ -107,23 +102,23 @@ export default function GerenciarReservasPage() {
       )}
 
       <ul className="grid gap-3" aria-label="Lista de reservas">
-        {reservas.map((r) => (
-          <li key={r.idReserva}>
-            <Card className={r.status === "CANCELADA" ? "opacity-70" : undefined}>
+        {reservas.map((reserva) => (
+          <li key={reserva.idReserva}>
+            <Card className={reserva.status === "CANCELADA" ? "opacity-70" : undefined}>
               <CardContent className="flex flex-wrap items-center gap-4 p-4 sm:p-5">
                 <div className="min-w-0 flex-1 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <strong className="text-base">{r.espacoNome}</strong>
-                    <StatusBadge status={r.status} />
+                    <strong className="text-base">{reserva.espacoNome}</strong>
+                    <StatusBadge status={reserva.status} />
                   </div>
                   <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                    <span className="flex items-center gap-1.5"><CalendarDays size={14} />{formatarData(r.dataReserva)}</span>
-                    <span className="flex items-center gap-1.5"><Clock size={14} />{formatarHorario(r.horarioInicio)} – {formatarHorario(r.horarioTermino)}</span>
-                    <span className="flex items-center gap-1.5"><Home size={14} />{r.unidadeNome} – Bloco {r.unidadeBloco}</span>
+                    <span className="flex items-center gap-1.5"><CalendarDays size={14} />{formatarData(reserva.dataReserva)}</span>
+                    <span className="flex items-center gap-1.5"><Clock size={14} />{formatarHorario(reserva.horarioInicio)} – {formatarHorario(reserva.horarioTermino)}</span>
+                    <span className="flex items-center gap-1.5"><Home size={14} />{reserva.unidadeNome} – Bloco {reserva.unidadeBloco}</span>
                   </div>
                 </div>
-                {r.status === "ATIVA" && (
-                  <Button variant="outline" size="sm" className="text-destructive" onClick={() => { setErroCancelamento(""); setParaCancelar(r); }}>
+                {reserva.status === "ATIVA" && (
+                  <Button variant="outline" size="sm" className="text-destructive" onClick={() => { setErroCancelamento(""); setParaCancelar(reserva); }}>
                     <Ban />Cancelar
                   </Button>
                 )}
@@ -134,7 +129,7 @@ export default function GerenciarReservasPage() {
       </ul>
 
       <Dialog open={Boolean(paraCancelar)} onOpenChange={(aberto) => { if (!aberto) setParaCancelar(null); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>
           <DialogTitle>Cancelar reserva?</DialogTitle>
           <DialogDescription>

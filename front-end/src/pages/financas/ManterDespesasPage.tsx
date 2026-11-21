@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Ban, CalendarDays, CircleCheck, Filter, Pencil, Plus, TriangleAlert } from "lucide-react";
+import { Ban, CalendarDays, CircleCheck, Pencil, Plus, TriangleAlert } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
 import { Paginacao } from "@/components/ui/paginacao";
 import { Textarea } from "@/components/ui/textarea";
 import { ANO_MAXIMO, ANO_MINIMO, MES_MAXIMO, MES_MINIMO, formatarMes, mesAtual, mesValido } from "@/lib/datas";
@@ -98,7 +99,7 @@ export default function ManterDespesasPage() {
         setNumeroPagina(0);
       }
       setEdicao(null);
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroFormulario(mensagem(e));
     } finally {
@@ -112,7 +113,7 @@ export default function ManterDespesasPage() {
       await inativarDespesa(paraInativar.id);
       setParaInativar(null);
       setSucesso("Despesa inativada. Ela deixa de entrar no cálculo da cota.");
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroInativacao(mensagem(e));
     }
@@ -134,22 +135,19 @@ export default function ManterDespesasPage() {
         {ehAdministrador && <Button onClick={abrirRegistro}><Plus />Nova despesa</Button>}
       </div>
 
-      <div className="flex flex-wrap items-end gap-4 border-b border-border pb-6">
-        <span className="flex items-center gap-2 pb-2 text-sm text-muted-foreground"><Filter size={16} />Filtros</span>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-mes" className="text-xs text-muted-foreground">Mês</Label>
-          <Input id="filtro-mes" type="month" className="w-44" min={MES_MINIMO} max={MES_MAXIMO} aria-invalid={filtroMesInvalido} value={filtros.mes} onChange={(e) => alterarFiltro({ mes: e.target.value })} />
+      <Filtros>
+        <CampoDeFiltro id="filtro-mes" rotulo="Mês" className="sm:w-44">
+          <Input id="filtro-mes" type="month" min={MES_MINIMO} max={MES_MAXIMO} aria-invalid={filtroMesInvalido} value={filtros.mes} onChange={(e) => alterarFiltro({ mes: e.target.value })} />
           {filtroMesInvalido && <p role="alert" className="text-xs text-destructive">Informe um ano entre {ANO_MINIMO} e {ANO_MAXIMO}.</p>}
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-status" className="text-xs text-muted-foreground">Status</Label>
-          <NativeSelect id="filtro-status" className="w-40" value={filtros.status} onChange={(e) => alterarFiltro({ status: e.target.value as StatusDespesa | "" })}>
+        </CampoDeFiltro>
+        <CampoDeFiltro id="filtro-status" rotulo="Status" className="sm:w-40">
+          <NativeSelect id="filtro-status" value={filtros.status} onChange={(e) => alterarFiltro({ status: e.target.value as StatusDespesa | "" })}>
             <option value="">Todas</option>
             <option value="ATIVA">Ativas</option>
             <option value="INATIVA">Inativas</option>
           </NativeSelect>
-        </div>
-      </div>
+        </CampoDeFiltro>
+      </Filtros>
 
       {sucesso && <Alert><CircleCheck className="size-4" /><AlertDescription>{sucesso}</AlertDescription></Alert>}
       {erroLista && <Alert variant="destructive"><TriangleAlert className="size-4" /><AlertDescription>{erroLista}</AlertDescription></Alert>}
@@ -159,21 +157,21 @@ export default function ManterDespesasPage() {
       )}
 
       <ul className="grid gap-3" aria-label="Lista de despesas">
-        {despesas.map((d) => (
-          <li key={d.id}>
-            <Card className={d.status === "INATIVA" ? "opacity-70" : undefined}>
+        {despesas.map((despesa) => (
+          <li key={despesa.id}>
+            <Card className={despesa.status === "INATIVA" ? "opacity-70" : undefined}>
               <CardContent className="space-y-3 p-4 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <strong className="text-lg">{formatarMoeda(d.valor)}</strong>
-                  <StatusBadge status={d.status} />
+                  <strong className="text-lg">{formatarMoeda(despesa.valor)}</strong>
+                  <StatusBadge status={despesa.status} />
                 </div>
-                <p className="whitespace-pre-line text-sm">{d.detalhes}</p>
+                <p className="whitespace-pre-line text-sm">{despesa.detalhes}</p>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <span className="flex items-center gap-1.5 text-sm capitalize text-muted-foreground"><CalendarDays size={14} />{formatarMes(d.mesReferencia)}</span>
-                  {ehAdministrador && d.status === "ATIVA" && (
+                  <span className="flex items-center gap-1.5 text-sm capitalize text-muted-foreground"><CalendarDays size={14} />{formatarMes(despesa.mesReferencia)}</span>
+                  {ehAdministrador && despesa.status === "ATIVA" && (
                     <div className="ml-auto flex gap-2">
-                      <Button variant="outline" size="sm" onClick={() => abrirAtualizacao(d)}><Pencil />Editar</Button>
-                      <Button variant="outline" size="sm" className="text-destructive" onClick={() => { setErroInativacao(""); setParaInativar(d); }}>
+                      <Button variant="outline" size="sm" onClick={() => abrirAtualizacao(despesa)}><Pencil />Editar</Button>
+                      <Button variant="outline" size="sm" className="text-destructive" onClick={() => { setErroInativacao(""); setParaInativar(despesa); }}>
                         <Ban />Inativar
                       </Button>
                     </div>
@@ -188,7 +186,7 @@ export default function ManterDespesasPage() {
       {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
 
       <Dialog open={edicao !== null} onOpenChange={(aberto) => { if (!aberto) setEdicao(null); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <DialogTitle>{edicao?.id ? "Editar despesa" : "Nova despesa"}</DialogTitle>
           <DialogDescription>Despesas ativas do mês de referência entram no cálculo da cota condominial.</DialogDescription>
           <form onSubmit={salvar} className="space-y-4">
@@ -220,7 +218,7 @@ export default function ManterDespesasPage() {
       </Dialog>
 
       <Dialog open={Boolean(paraInativar)} onOpenChange={(aberto) => { if (!aberto) setParaInativar(null); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>
           <DialogTitle>Inativar despesa?</DialogTitle>
           <DialogDescription>

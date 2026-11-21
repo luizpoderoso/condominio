@@ -44,3 +44,17 @@ export function pagarCobranca(idCobranca: string): Promise<PagamentoCobranca> {
         },
     });
 }
+
+/** POST /cobrancas/{id}/pagamento-manual — somente Administrador. Dá baixa em uma cobrança pendente na data informada */
+export function darBaixaCobranca(idCobranca: string, dataPagamento: string): Promise<Cobranca> {
+    return apiRequest(`/cobrancas/${idCobranca}/pagamento-manual`, {
+        method: 'POST',
+        body: { dataPagamento },
+        mensagens: {
+            400: 'Informe a data do pagamento.',
+            403: 'Apenas o Administrador pode dar baixa em cobranças.',
+            404: 'Cobrança não encontrada.',
+            409: 'Esta cobrança já está paga.',
+        },
+    });
+}

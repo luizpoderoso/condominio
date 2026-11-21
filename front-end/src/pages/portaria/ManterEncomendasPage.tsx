@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Ban, CalendarDays, CircleCheck, Filter, PackageCheck, Plus, TriangleAlert } from "lucide-react";
+import { Ban, CalendarDays, CircleCheck, PackageCheck, Plus, TriangleAlert } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
 import { Paginacao } from "@/components/ui/paginacao";
 import { Textarea } from "@/components/ui/textarea";
 import { BuscaDeUnidade, manterDialogoComListaAberta } from "@/components/espacos/BuscaDeUnidade";
@@ -143,7 +144,7 @@ export default function ManterEncomendasPage() {
       setRegistrando(false);
       setSucesso(`Encomenda registrada para a unidade ${rotuloUnidade({ nome: registrada.unidadeDestinoNome, bloco: registrada.unidadeDestinoBloco })}.`);
       setNumeroPagina(0); // a mais recente aparece na primeira página
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroRegistro(mensagem(e));
     } finally {
@@ -167,7 +168,7 @@ export default function ManterEncomendasPage() {
         ? `Encomenda da unidade ${unidade} marcada como entregue.`
         : `Encomenda da unidade ${unidade} cancelada.`);
       setAcao(null);
-      setRecarga((n) => n + 1);
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroAcao(mensagem(e));
     } finally {
@@ -195,34 +196,30 @@ export default function ManterEncomendasPage() {
         {podeGerir && <Button onClick={abrirRegistro}><Plus />Nova encomenda</Button>}
       </div>
 
-      <form onSubmit={filtrar} className="flex flex-wrap items-end gap-4 border-b border-border pb-6">
-        <span className="flex items-center gap-2 pb-2 text-sm text-muted-foreground"><Filter size={16} />Filtros</span>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-status" className="text-xs text-muted-foreground">Status</Label>
-          <NativeSelect id="filtro-status" className="w-44" value={rascunho.status}
+      <Filtros onSubmit={filtrar}>
+        <CampoDeFiltro id="filtro-status" rotulo="Status" className="sm:w-44">
+          <NativeSelect id="filtro-status" value={rascunho.status}
             onChange={(e) => setRascunho({ ...rascunho, status: e.target.value as StatusEncomenda | "" })}>
             <option value="">Todos</option>
-            {(Object.keys(ROTULO_STATUS_ENCOMENDA) as StatusEncomenda[]).map((s) => (
-              <option key={s} value={s}>{ROTULO_STATUS_ENCOMENDA[s]}</option>
+            {(Object.keys(ROTULO_STATUS_ENCOMENDA) as StatusEncomenda[]).map((status) => (
+              <option key={status} value={status}>{ROTULO_STATUS_ENCOMENDA[status]}</option>
             ))}
           </NativeSelect>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-de" className="text-xs text-muted-foreground">De</Label>
-          <Input id="filtro-de" type="date" className="w-44" max={dataDeHoje()} value={rascunho.de}
+        </CampoDeFiltro>
+        <CampoDeFiltro id="filtro-de" rotulo="De" className="sm:w-44">
+          <Input id="filtro-de" type="date" max={dataDeHoje()} value={rascunho.de}
             onChange={(e) => setRascunho({ ...rascunho, de: e.target.value })} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="filtro-ate" className="text-xs text-muted-foreground">Até</Label>
-          <Input id="filtro-ate" type="date" className="w-44" value={rascunho.ate}
+        </CampoDeFiltro>
+        <CampoDeFiltro id="filtro-ate" rotulo="Até" className="sm:w-44">
+          <Input id="filtro-ate" type="date" value={rascunho.ate}
             onChange={(e) => setRascunho({ ...rascunho, ate: e.target.value })} />
-        </div>
+        </CampoDeFiltro>
         <div className="flex gap-2">
           <Button type="submit">Filtrar</Button>
           <Button type="button" variant="ghost" onClick={limparFiltros}>Limpar</Button>
         </div>
         {erroFiltro && <p role="alert" className="w-full text-sm text-destructive">{erroFiltro}</p>}
-      </form>
+      </Filtros>
 
       {sucesso && <Alert><CircleCheck className="size-4" /><AlertDescription>{sucesso}</AlertDescription></Alert>}
       {erroLista && <Alert variant="destructive"><TriangleAlert className="size-4" /><AlertDescription>{erroLista}</AlertDescription></Alert>}
@@ -283,7 +280,7 @@ export default function ManterEncomendasPage() {
       {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
 
       <Dialog open={Boolean(detalhe)} onOpenChange={(aberto) => { if (!aberto) setDetalhe(null); }}>
-        <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg">
+        <DialogContent>
           <DialogTitle>
             {detalhe ? `Encomenda da unidade ${rotuloUnidade({ nome: detalhe.unidadeDestinoNome, bloco: detalhe.unidadeDestinoBloco })}` : "Encomenda"}
           </DialogTitle>
@@ -304,7 +301,7 @@ export default function ManterEncomendasPage() {
       </Dialog>
 
       <Dialog open={registrando} onOpenChange={setRegistrando}>
-        <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg" onEscapeKeyDown={manterDialogoComListaAberta}>
+        <DialogContent onEscapeKeyDown={manterDialogoComListaAberta}>
           <DialogTitle>Nova encomenda</DialogTitle>
           <DialogDescription>A encomenda é registrada como pendente, com a data e a hora atuais.</DialogDescription>
 
@@ -323,8 +320,8 @@ export default function ManterEncomendasPage() {
                 <Label htmlFor="porte-encomenda">Porte (opcional)</Label>
                 <NativeSelect id="porte-encomenda" value={nova.porte} onChange={(e) => setNova({ ...nova, porte: e.target.value as PorteEncomenda | "" })}>
                   <option value="">Não informado</option>
-                  {(Object.keys(ROTULO_PORTE_ENCOMENDA) as PorteEncomenda[]).map((p) => (
-                    <option key={p} value={p}>{ROTULO_PORTE_ENCOMENDA[p]}</option>
+                  {(Object.keys(ROTULO_PORTE_ENCOMENDA) as PorteEncomenda[]).map((porte) => (
+                    <option key={porte} value={porte}>{ROTULO_PORTE_ENCOMENDA[porte]}</option>
                   ))}
                 </NativeSelect>
               </div>
@@ -345,7 +342,7 @@ export default function ManterEncomendasPage() {
       </Dialog>
 
       <Dialog open={Boolean(acao)} onOpenChange={(aberto) => { if (!aberto) setAcao(null); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-lg">
+        <DialogContent>
           <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>
           <DialogTitle>{entrega ? "Confirmar entrega?" : "Cancelar encomenda?"}</DialogTitle>
           <DialogDescription>
