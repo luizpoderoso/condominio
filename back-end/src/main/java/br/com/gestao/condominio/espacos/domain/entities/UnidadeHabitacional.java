@@ -95,6 +95,10 @@ public class UnidadeHabitacional {
         this.statusInadimplencia = StatusInadimplencia.ADIMPLENTE;
     }
 
+    public void marcarComoInadimplente(){
+        this.statusInadimplencia = StatusInadimplencia.INADIMPLENTE;
+    }
+
     /** Só unidades ativas e sem pendências financeiras podem solicitar reservas. */
     public void garantirQuePodeReservar() {
         if (!estaAtiva())
@@ -115,10 +119,6 @@ public class UnidadeHabitacional {
         return vinculos.stream()
                 .map(VinculoHabitacional::getUsuario)
                 .toList();
-    }
-
-    public void registrarInadimplencia(){
-        this.statusInadimplencia = StatusInadimplencia.INADIMPLENTE;
     }
 
     public void registrarAdimplencia(){

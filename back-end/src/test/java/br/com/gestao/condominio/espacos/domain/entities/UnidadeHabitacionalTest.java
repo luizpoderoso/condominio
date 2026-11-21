@@ -101,7 +101,7 @@ class UnidadeHabitacionalTest {
     void registrarInadimplenciaMudaStatusParaInadimplente() {
         UnidadeHabitacional unidade = UnidadeHabitacional.cadastrar("101", "A");
 
-        unidade.registrarInadimplencia();
+        unidade.marcarComoInadimplente();
 
         assertThat(unidade.getStatusInadimplencia()).isEqualTo(StatusInadimplencia.INADIMPLENTE);
     }
@@ -109,9 +109,9 @@ class UnidadeHabitacionalTest {
     @Test
     void registrarAdimplenciaVoltaStatusParaAdimplente() {
         UnidadeHabitacional unidade = UnidadeHabitacional.cadastrar("101", "A");
-        unidade.registrarInadimplencia();
+        unidade.marcarComoInadimplente();
 
-        unidade.registrarAdimplencia();
+        unidade.marcarComoAdimplente();
 
         assertThat(unidade.getStatusInadimplencia()).isEqualTo(StatusInadimplencia.ADIMPLENTE);
     }

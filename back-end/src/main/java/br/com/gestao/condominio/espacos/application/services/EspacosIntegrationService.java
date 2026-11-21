@@ -49,7 +49,7 @@ public class EspacosIntegrationService implements IEspacosIntegrationService {
     @Transactional
     public void registrarInadimplencia(List<UUID> idsUnidades) {
         unidadeRepository.findAllById(idsUnidades)
-                .forEach(UnidadeHabitacional::registrarInadimplencia);
+                .forEach(UnidadeHabitacional::marcarComoInadimplente);
     }
 
 }
