@@ -22,7 +22,7 @@ export function iniciarSessaoDeTeste(perfilAtivo: Perfil = 'MORADOR', token = 't
         token,
         refreshToken: 'refresh-token-de-teste',
         papel: perfilAtivo,
-        usuario: { id: 'usuario-1', cpf: '00000000000', nomeCompleto: 'Maria Souza', email: 'maria@condominio.com' },
+        usuario: { id: 'usuario-1', nomeCompleto: 'Maria Souza', email: 'maria@condominio.com' },
         perfilAtivo,
     };
     salvarSessao(sessao);

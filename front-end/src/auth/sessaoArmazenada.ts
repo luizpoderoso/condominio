@@ -46,8 +46,6 @@ export function montarSessao(autorizada: SessaoAutorizada): Sessao {
         id: payload.sub,
         nomeCompleto: payload.nomeCompleto,
         email: payload.email,
-        cpf: payload.cpf,
-        dataNascimento: payload.dataNascimento,
     } as UsuarioAutenticado;
     return { ...autorizada, usuario, perfilAtivo: autorizada.papel };
 }

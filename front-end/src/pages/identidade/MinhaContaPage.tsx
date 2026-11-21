@@ -9,15 +9,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { dataDeHoje } from "@/lib/datas";
-import { formatarCpf, iniciais } from "@/lib/utils";
+import { iniciais } from "@/lib/utils";
 import { mensagemDeErro } from "@/services/api";
 import { ROTULO_PERFIL, type AtualizarDadosCadastraisRequest, type UsuarioAutenticado } from "@/services/identidade/tipos";
-
-/** `AAAA-MM-DD` → `DD/MM/AAAA`. */
-function formatarDataNascimento(data: string): string {
-  const [ano, mes, dia] = data.split("-");
-  return `${dia}/${mes}/${ano}`;
-}
 
 /** Minha conta: dados do usuário logado, atualização dos dados cadastrais e inativação da própria conta. */
 export default function MinhaContaPage() {
@@ -29,7 +23,7 @@ export default function MinhaContaPage() {
   const [sucesso, setSucesso] = useState("");
 
   if (!sessao || !perfilAtivo) return null; // as rotas já garantem sessão e perfil
-  const { nomeCompleto, email, cpf, dataNascimento } = sessao.usuario;
+  const { nomeCompleto, email } = sessao.usuario;
 
   function abrirEdicao() {
     setSucesso("");
@@ -85,16 +79,6 @@ export default function MinhaContaPage() {
               <dt className="text-xs font-medium text-muted-foreground">E-mail</dt>
               <dd className="break-all text-sm">{email}</dd>
             </div>
-            <div className="space-y-1">
-              <dt className="text-xs font-medium text-muted-foreground">CPF</dt>
-              <dd className="text-sm">{formatarCpf(cpf)}</dd>
-            </div>
-            {dataNascimento && (
-              <div className="space-y-1">
-                <dt className="text-xs font-medium text-muted-foreground">Data de nascimento</dt>
-                <dd className="text-sm">{formatarDataNascimento(dataNascimento)}</dd>
-              </div>
-            )}
           </dl>
         </CardContent>
       </Card>
@@ -146,8 +130,8 @@ function DialogoEditarDados({ usuario, aoFechar, aoSalvar }: {
 }) {
   const { atualizarDadosCadastrais } = useAuth();
   const [nomeCompleto, setNomeCompleto] = useState(usuario.nomeCompleto);
-  const [cpf, setCpf] = useState(formatarCpf(usuario.cpf));
-  const [dataNascimento, setDataNascimento] = useState(usuario.dataNascimento ?? "");
+  const [cpf, setCpf] = useState("");
+  const [dataNascimento, setDataNascimento] = useState("");
   const [email, setEmail] = useState(usuario.email);
   const [novaSenha, setNovaSenha] = useState("");
   const [confirmacaoSenha, setConfirmacaoSenha] = useState("");
@@ -163,8 +147,8 @@ function DialogoEditarDados({ usuario, aoFechar, aoSalvar }: {
     const emailNormalizado = email.trim().toLowerCase();
 
     if (nome && nome !== usuario.nomeCompleto) alteracoes.nomeCompleto = nome;
-    if (digitosCpf && digitosCpf !== usuario.cpf) alteracoes.cpf = digitosCpf;
-    if (dataNascimento && dataNascimento !== usuario.dataNascimento) alteracoes.dataNascimento = dataNascimento;
+    if (digitosCpf) alteracoes.cpf = digitosCpf;
+    if (dataNascimento) alteracoes.dataNascimento = dataNascimento;
     if (emailNormalizado && emailNormalizado !== usuario.email.toLowerCase()) alteracoes.email = emailNormalizado;
     if (novaSenha) alteracoes.novaSenha = novaSenha;
     return alteracoes;
@@ -207,7 +191,7 @@ function DialogoEditarDados({ usuario, aoFechar, aoSalvar }: {
       <DialogContent>
         <DialogTitle>Editar dados cadastrais</DialogTitle>
         <DialogDescription>
-          Altere só o que precisar. Para salvar, confirme com sua senha atual.
+          Altere só o que precisar. CPF e data de nascimento só são alterados se preenchidos. Para salvar, confirme com sua senha atual.
         </DialogDescription>
         <form onSubmit={salvar} className="space-y-4">
           <div className="space-y-2">
