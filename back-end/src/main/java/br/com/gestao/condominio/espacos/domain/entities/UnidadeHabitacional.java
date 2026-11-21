@@ -15,7 +15,6 @@ import org.hibernate.annotations.UuidGenerator;
 import org.hibernate.type.SqlTypes;
 
 // Importar a classe Usuario do Módulo de Identidade
-import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -109,19 +108,5 @@ public class UnidadeHabitacional {
 
     public boolean estaAtiva() {
         return this.statusAtividade == StatusAtividade.ATIVO;
-    }
-
-    /**
-     * Método utilitário para navegação:
-     * Retorna a lista de usuários (moradores) associados a esta unidade.
-     */
-    public List<Usuario> getUsuarios() {
-        return vinculos.stream()
-                .map(VinculoHabitacional::getUsuario)
-                .toList();
-    }
-
-    public void registrarAdimplencia(){
-        this.statusInadimplencia = StatusInadimplencia.ADIMPLENTE;
     }
 }
