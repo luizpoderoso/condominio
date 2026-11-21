@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
 import { Paginacao } from "@/components/ui/paginacao";
-import { formatarCpf, somenteDigitos } from "@/lib/cpf";
+import { formatarCpf, mascararCpf, somenteDigitos } from "@/lib/cpf";
 import { mensagemDeErro as mensagem } from "@/services/api";
 import type { Pagina } from "@/services/comunicacao/tipos";
 import type { Visitante } from "@/services/portaria/tipos";
@@ -149,9 +149,12 @@ export default function ManterVisitantesPage() {
                   <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground"><User size={18} /></div>
                   <div className="min-w-0">
                     <strong className="block break-words text-base">{visitante.nome}</strong>
-                    <span className="text-sm text-muted-foreground">CPF {formatarCpf(visitante.cpf)}</span>
                   </div>
                 </div>
+                <dl className="text-sm">
+                  <dt className="text-xs text-muted-foreground">CPF</dt>
+                  <dd>{mascararCpf(visitante.cpf)}</dd>
+                </dl>
                 <div className="flex flex-wrap gap-2">
                   <Badge><CircleCheck />Ativo</Badge>
                 </div>

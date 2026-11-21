@@ -58,7 +58,7 @@ describe('Visitantes — listagem', () => {
         const lista = await screen.findByRole('list', { name: 'Lista de visitantes' });
         expect(within(lista).getAllByRole('listitem')).toHaveLength(2);
         expect(within(lista).getByText('Carlos Andrade')).toBeTruthy();
-        expect(within(lista).getByText('CPF 123.456.789-09')).toBeTruthy();
+        expect(within(lista).getByText('***.456.789-**')).toBeTruthy();
         expect(String(fetchMock.mock.calls[0][0])).toContain('page=0');
     });
 

@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { BuscaDeUnidade, manterDialogoComListaAberta } from "@/components/espacos/BuscaDeUnidade";
 import { rotuloUnidade } from "@/lib/unidades";
 import { Paginacao } from "@/components/ui/paginacao";
-import { formatarCpf } from "@/lib/cpf";
+import { mascararCpf } from "@/lib/cpf";
 import { formatarDataHora } from "@/lib/datas";
 import { mensagemDeErro as mensagem } from "@/services/api";
 import type { Pagina } from "@/services/comunicacao/tipos";
@@ -96,7 +96,7 @@ function Conteudo({ visitante, onFechar }: { visitante: Visitante; onFechar: () 
   return (
     <>
       <DialogTitle className="[overflow-wrap:anywhere]">Visitas de {visitante.nome}</DialogTitle>
-      <DialogDescription>CPF {formatarCpf(visitante.cpf)}</DialogDescription>
+      <DialogDescription>{mascararCpf(visitante.cpf)}</DialogDescription>
 
       <div className="min-w-0 space-y-4">
         {!adicionando && (
