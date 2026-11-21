@@ -63,12 +63,7 @@ public class AtualizarDadosCadastraisController {
     }
 
     private void validarEmailECpf(UUID id, String email, String cpf) {
-        if (email != null && email.isEmpty()) {
-            throw new RegraDeNegocioException("E-mail inválido.");
-        }
-        if (cpf != null && !cpf.matches("\\d{11}")) {
-            throw new RegraDeNegocioException("CPF inválido.");
-        }
+        // O formato do e-mail e do CPF já é validado no DTO (@Email, @Pattern e @CPF); aqui fica só a unicidade
         if (email != null && usuarioRepository.existsByEmailAndIdNot(email, id)) {
             throw new RegraDeNegocioException("Não foi possível atualizar os dados. Verifique as informações ou procure a administração.");
         }

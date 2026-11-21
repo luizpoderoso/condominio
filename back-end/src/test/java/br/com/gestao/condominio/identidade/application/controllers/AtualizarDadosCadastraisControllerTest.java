@@ -146,17 +146,6 @@ class AtualizarDadosCadastraisControllerTest {
     }
 
     @Test
-    @DisplayName("Rejeita CPF que não tem 11 dígitos")
-    void cpfInvalido() {
-        assertThatThrownBy(() -> controller.atualizarDadosPerfil(
-                pedido(null, "abc", null, null, null, SENHA)))
-                .isInstanceOf(RegraDeNegocioException.class)
-                .hasMessage("CPF inválido.");
-
-        verify(usuarioRepository, never()).save(any());
-    }
-
-    @Test
     @DisplayName("Rejeita data de nascimento de menor de 18 anos")
     void menorDeIdade() {
         var dataDeMenor = LocalDate.now().minusYears(17);
