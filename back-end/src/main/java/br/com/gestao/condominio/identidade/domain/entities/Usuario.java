@@ -171,6 +171,12 @@ public class Usuario {
         if (status == StatusUsuario.INATIVO)
             throw new RegraDeNegocioException("Não é possível gerenciar papéis de um usuário inativo.");
 
+        // O morador não pode perder o papel enquanto ainda tiver vínculo com alguma unidade habitacional
+        boolean ehPapelDeMorador = papeis.stream()
+                .anyMatch(papelUsuario -> papelUsuario.getId().equals(idPapel) && papelUsuario.getPapel() == Papel.MORADOR);
+        if (ehPapelDeMorador && !vinculos.isEmpty())
+            throw new RegraDeNegocioException("O usuário possui vínculo com uma unidade habitacional. Remova o vínculo antes de desvincular o papel de Morador.");
+
         papeis.removeIf(papelUsuario -> papelUsuario.getId().equals(idPapel));
     }
 
