@@ -5,13 +5,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatarCpf, somenteDigitos } from "@/lib/cpf";
 import { dataDeHoje, somarDias } from "@/lib/datas";
+import { MIN_SENHA } from "@/lib/senha";
 import { mensagemDeErro as mensagem } from "@/services/api";
 import type { AtualizarUsuarioRequest, CadastrarUsuarioRequest, Usuario } from "@/services/identidade/tipos";
 
 /** Restrições do CadastrarUsuarioRequestDTO e do AtualizarUsuarioRequestDTO (Dicionário de Dados do Usuário). */
 const MAX_NOME = 120;
 const TAMANHO_CPF = 11;
-const MIN_SENHA = 8;
 /** Validação simples, no mesmo espírito do @Email do back-end (que dá a palavra final). */
 const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+$/;
 

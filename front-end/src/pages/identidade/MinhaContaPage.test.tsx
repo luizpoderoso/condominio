@@ -140,6 +140,21 @@ describe('Minha conta — atualizar dados cadastrais', () => {
         expect(lerSessao()?.usuario.nomeCompleto).toBe('Maria Souza');
     });
 
+    it('não chama a API quando a nova senha tem menos de 8 caracteres', async () => {
+        iniciarSessaoDeTeste();
+        const fetchMock = simularApi({});
+        renderizarApp('/minha-conta');
+
+        await abrirEdicao();
+        preencher('Nova senha', 'senha12');
+        preencher('Confirmar nova senha', 'senha12');
+        preencher('Senha atual', 'senha123');
+        await salvar();
+
+        expect(within(screen.getByRole('dialog')).getByRole('alert').textContent).toBe('A nova senha deve ter no mínimo 8 caracteres.');
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
     it('não chama a API quando a confirmação da nova senha é diferente', async () => {
         iniciarSessaoDeTeste();
         const fetchMock = simularApi({});

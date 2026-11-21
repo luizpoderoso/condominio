@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { dataDeHoje } from "@/lib/datas";
+import { MIN_SENHA } from "@/lib/senha";
 import { iniciais } from "@/lib/utils";
 import { mensagemDeErro } from "@/services/api";
 import { ROTULO_PERFIL, type AtualizarDadosCadastraisRequest, type UsuarioAutenticado } from "@/services/identidade/tipos";
@@ -158,8 +159,8 @@ function DialogoEditarDados({ usuario, aoFechar, aoSalvar }: {
     evento.preventDefault();
     setErro("");
 
-    if (novaSenha && novaSenha.length < 6) {
-      setErro("A nova senha deve ter no mínimo 6 caracteres.");
+    if (novaSenha && novaSenha.length < MIN_SENHA) {
+      setErro(`A nova senha deve ter no mínimo ${MIN_SENHA} caracteres.`);
       return;
     }
     if (novaSenha !== confirmacaoSenha) {

@@ -21,7 +21,7 @@ public record AtualizarDadosCadastraisRequestDTO(
         @Email(message = "Formato de email inválido.")
         @Pattern(regexp = ".*\\S.*", message = "E-mail inválido.")
         String email,
-        @Size(min = 8, message = "A Senha deve ter no míno 6 caracteres.")
+        @Size(min = 8, message = "A senha deve ter no mínimo 8 caracteres.")
         String novaSenha,
         @NotBlank(message = "É necessário confirmar a Senha atual para realizar as mudanças. ")
         String senhaAtual

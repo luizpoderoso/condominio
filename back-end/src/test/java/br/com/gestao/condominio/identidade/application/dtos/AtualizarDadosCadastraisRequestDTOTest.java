@@ -55,6 +55,18 @@ class AtualizarDadosCadastraisRequestDTOTest {
         assertThat(mensagens(validar(null, "maria.email.com"))).contains("Formato de email inválido.");
     }
 
+    // ---------- Nova senha ----------
+
+    private Set<ConstraintViolation<AtualizarDadosCadastraisRequestDTO>> validarNovaSenha(String novaSenha) {
+        return validator.validate(new AtualizarDadosCadastraisRequestDTO(null, null, null, null, novaSenha, SENHA_ATUAL));
+    }
+
+    @Test
+    void novaSenhaExigeNoMinimo8Caracteres() {
+        assertThat(mensagens(validarNovaSenha("a".repeat(7)))).containsExactly("A senha deve ter no mínimo 8 caracteres.");
+        assertThat(validarNovaSenha("a".repeat(8))).isEmpty();
+    }
+
     // ---------- CPF ----------
 
     @ParameterizedTest
