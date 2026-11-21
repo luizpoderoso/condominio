@@ -122,6 +122,29 @@ class GerenciarVinculosAUnidadeControllerTest {
     }
 
     @Test
+    @DisplayName("Deve retornar 404 quando a unidade habitacional não existir")
+    void deveRetornar404QuandoUnidadeNaoExistir() throws Exception {
+        adicionar(idMorador, UUID.randomUUID(), "SINDICO")
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Unidade Habitacional não encontrada"));
+
+        assertThat(unidadesVinculadas(idMorador)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Deve retornar 422 quando a unidade habitacional estiver inativa")
+    void deveRetornar422QuandoUnidadeInativa() throws Exception {
+        UUID idUnidadeInativa = inserirUnidade("103", "A");
+        jdbc.update("UPDATE unidade_habitacional SET status_atividade = 'INATIVO'::status_atividade WHERE id_unidade = ?", idUnidadeInativa);
+
+        adicionar(idMorador, idUnidadeInativa, "SINDICO")
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.detail").value("Não é possível vincular um morador a uma unidade habitacional inativa."));
+
+        assertThat(unidadesVinculadas(idMorador)).isEmpty();
+    }
+
+    @Test
     @DisplayName("Deve retornar 422 quando o usuário estiver inativo")
     void deveRetornar422QuandoUsuarioInativo() throws Exception {
         UUID idInativo = inserirUsuario("inativo@teste.com", "22222222222", "INATIVO");
