@@ -32,12 +32,6 @@ public class EspacosIntegrationService implements IEspacosIntegrationService {
         return unidadeRepository.findAtivasEOcupadas(statusAtividade, statusUsuario);
     }
 
-    @Override 
-    @Transactional(readOnly = true)
-    public boolean isUnidadeDoMorador(UUID idUnidade, UUID idRequisitante) {
-        return unidadeRepository.existsByIdAndVinculos_Usuario_Id(idUnidade, idRequisitante);
-    }
-      
     @Override
     @Transactional
     public void marcarUnidadeComoAdimplente(UUID idUnidade) {
