@@ -80,7 +80,7 @@ describe('Visitantes — detalhes e visitas', () => {
         const dialogo = await abrirDetalhes();
 
         expect(within(dialogo).getByText('Visitas de Carlos Andrade')).toBeTruthy();
-        expect(within(dialogo).getByText('CPF 123.456.789-09')).toBeTruthy();
+        expect(within(dialogo).getByText('***.456.789-**')).toBeTruthy();
         const itens = within(within(dialogo).getByRole('list', { name: 'Visitas do visitante' })).getAllByRole('listitem');
         expect(itens).toHaveLength(2);
         expect(within(itens[0]).getByText('Unidade 202 – Bloco B')).toBeTruthy();
