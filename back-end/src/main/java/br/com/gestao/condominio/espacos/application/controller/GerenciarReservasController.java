@@ -34,8 +34,9 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class GerenciarReservasController {
 
+    // O id desempata registros com os mesmos valores (ex.: usuários inativos anonimizados), deixando a paginação estável
     private static final Sort ORDEM_LISTAGEM =
-            Sort.by(Sort.Order.desc("dataReserva"), Sort.Order.desc("turno.horarioInicio"));
+            Sort.by(Sort.Order.desc("dataReserva"), Sort.Order.desc("turno.horarioInicio"), Sort.Order.desc("id"));
 
     private final ReservaRepository reservaRepo;
     private final UnidadeHabitacionalRepository unidadeRepo;

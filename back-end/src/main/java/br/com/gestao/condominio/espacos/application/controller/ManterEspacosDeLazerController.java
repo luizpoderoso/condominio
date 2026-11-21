@@ -41,7 +41,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ManterEspacosDeLazerController {
 
-    private static final Sort ORDEM_LISTAGEM = Sort.by("nome");
+    // O id desempata registros com os mesmos valores (ex.: usuários inativos anonimizados), deixando a paginação estável
+    private static final Sort ORDEM_LISTAGEM = Sort.by("nome", "id");
 
     private final EspacoDeLazerRepository espacoRepo;
     private final ReservaRepository reservaRepo;

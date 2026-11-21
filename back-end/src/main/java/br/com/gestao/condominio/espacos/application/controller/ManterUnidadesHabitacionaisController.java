@@ -38,7 +38,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ManterUnidadesHabitacionaisController {
 
-    private static final Sort ORDEM_LISTAGEM = Sort.by("bloco", "nome");
+    // O id desempata registros com os mesmos valores (ex.: usuários inativos anonimizados), deixando a paginação estável
+    private static final Sort ORDEM_LISTAGEM = Sort.by("bloco", "nome", "id");
 
     private final UnidadeHabitacionalRepository unidadeRepo;
     private final ReservaRepository reservaRepo;

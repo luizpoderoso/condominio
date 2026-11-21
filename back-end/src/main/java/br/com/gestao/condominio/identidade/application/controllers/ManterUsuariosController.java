@@ -38,7 +38,8 @@ import java.util.UUID;
 @RequestMapping("/usuarios")
 @RequiredArgsConstructor
 public class ManterUsuariosController {
-    private static final Sort ORDEM_LISTAGEM = Sort.by("nomeCompleto");
+    // O id desempata registros com os mesmos valores (ex.: usuários inativos anonimizados), deixando a paginação estável
+    private static final Sort ORDEM_LISTAGEM = Sort.by("nomeCompleto", "id");
 
     private final UsuarioContext usuarioContext;
     private final UsuarioRepository usuarioRepository;

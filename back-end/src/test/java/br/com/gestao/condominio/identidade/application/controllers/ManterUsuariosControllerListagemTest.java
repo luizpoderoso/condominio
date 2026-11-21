@@ -129,12 +129,12 @@ class ManterUsuariosControllerListagemTest {
     }
 
     @Test
-    @DisplayName("Deve ordenar a listagem por nome completo")
+    @DisplayName("Deve ordenar a listagem por nome completo, desempatando pelo id")
     void deveOrdenarPorNomeCompleto() {
         controller.listarUsuarios(null, null, null, PRIMEIRA_PAGINA);
 
         verify(usuarioRepository).findAll(any(Specification.class), pageableCaptor.capture());
-        assertThat(pageableCaptor.getValue().getSort()).isEqualTo(Sort.by("nomeCompleto"));
+        assertThat(pageableCaptor.getValue().getSort()).isEqualTo(Sort.by("nomeCompleto", "id"));
     }
 
     @Test
@@ -146,7 +146,7 @@ class ManterUsuariosControllerListagemTest {
         Pageable enviada = pageableCaptor.getValue();
         assertThat(enviada.getPageNumber()).isEqualTo(2);
         assertThat(enviada.getPageSize()).isEqualTo(20);
-        assertThat(enviada.getSort()).isEqualTo(Sort.by("nomeCompleto"));
+        assertThat(enviada.getSort()).isEqualTo(Sort.by("nomeCompleto", "id"));
     }
 
     @Test
