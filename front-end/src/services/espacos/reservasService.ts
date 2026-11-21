@@ -36,7 +36,8 @@ export function solicitarReserva(idEspaco: string, dados: SolicitarReservaReques
         body: dados,
         mensagens: {
             400: 'O espaço não está disponível para reserva, o turno é inválido ou a data já passou.',
-            403: 'Não é possível reservar para esta unidade: verifique o vínculo e as pendências financeiras.',
+            403: 'Você não possui vínculo com esta unidade habitacional.',
+            422: 'Esta unidade não pode solicitar reservas: verifique se ela está ativa e sem pendências financeiras.',
             404: 'Unidade habitacional não encontrada.',
             409: 'O turno selecionado já foi reservado. Escolha outro turno.',
         },
