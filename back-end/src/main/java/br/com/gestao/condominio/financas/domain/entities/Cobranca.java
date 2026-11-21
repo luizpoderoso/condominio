@@ -60,7 +60,14 @@ public class Cobranca {
     private LocalDate dataPagamento;
 
     /** Emissão: nasce pendente, com o mês gravado no primeiro dia e sem transação (o gateway a preenche no pagamento). */
-    public static Cobranca emitir(UnidadeHabitacional unidade, BigDecimal valorBase, LocalDate dataVencimento, YearMonth mesReferencia) {
+    /** A data de vencimento de uma nova cobrança não pode ser anterior ao dia da emissão. */
+    public static void validarVencimento(LocalDate dataVencimento, LocalDate hoje) {
+        if (dataVencimento.isBefore(hoje))
+            throw new RegraDeNegocioException("A data de vencimento não pode ser anterior à data de hoje.");
+    }
+
+    public static Cobranca emitir(UnidadeHabitacional unidade, BigDecimal valorBase, LocalDate dataVencimento, YearMonth mesReferencia, LocalDate hoje) {
+        validarVencimento(dataVencimento, hoje);
         Cobranca cobranca = new Cobranca();
         cobranca.unidade = unidade;
         cobranca.valorBase = valorBase;

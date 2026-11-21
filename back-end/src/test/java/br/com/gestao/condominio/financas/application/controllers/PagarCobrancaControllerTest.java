@@ -84,7 +84,7 @@ class PagarCobrancaControllerTest {
         unidade.setBloco("A");
 
         idCobranca = UUID.randomUUID();
-        cobranca = Cobranca.emitir(unidade, new BigDecimal("333.33"), LocalDate.of(2026, 11, 25), MES);
+        cobranca = Cobranca.emitir(unidade, new BigDecimal("333.33"), LocalDate.of(2026, 11, 25), MES, LocalDate.of(2026, 11, 1));
         ReflectionTestUtils.setField(cobranca, "id", idCobranca);
     }
 
