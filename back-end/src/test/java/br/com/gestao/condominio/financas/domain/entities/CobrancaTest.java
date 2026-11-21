@@ -1,5 +1,6 @@
 package br.com.gestao.condominio.financas.domain.entities;
 
+import br.com.gestao.condominio.core.exception.ConflitoException;
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import br.com.gestao.condominio.financas.domain.enums.StatusCobranca;
@@ -39,6 +40,70 @@ class CobrancaTest {
 
         assertThat(cobranca.getStatus()).isEqualTo(StatusCobranca.PAGA);
         assertThat(cobranca.getDataPagamento()).isEqualTo(LocalDate.of(2026, 11, 20));
+    }
+
+    @Test
+    void cobrancaPendenteComValorPodeSerPaga() {
+        novaCobranca().garantirQuePodeSerPaga(); // não lança
+    }
+
+    @Test
+    void naoPodeSerPagaSeJaEstiverPaga() {
+        Cobranca cobranca = novaCobranca();
+        cobranca.confirmarPagamento(LocalDate.of(2026, 11, 20));
+
+        assertThatThrownBy(cobranca::garantirQuePodeSerPaga)
+                .isInstanceOf(ConflitoException.class)
+                .hasMessage("Esta cobrança já está paga");
+    }
+
+    @Test
+    void naoPodeSerPagaSemValor() {
+        Cobranca cobranca = Cobranca.emitir(new UnidadeHabitacional(), BigDecimal.ZERO, LocalDate.of(2026, 11, 25), YearMonth.of(2026, 11));
+
+        assertThatThrownBy(cobranca::garantirQuePodeSerPaga)
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("Esta cobrança não possui valor a pagar");
+    }
+
+    @Test
+    void baixaManualMarcaComoPagaNaDataInformada() {
+        Cobranca cobranca = novaCobranca();
+
+        cobranca.registrarBaixaManual(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 20));
+
+        assertThat(cobranca.getStatus()).isEqualTo(StatusCobranca.PAGA);
+        assertThat(cobranca.getDataPagamento()).isEqualTo(LocalDate.of(2026, 11, 1));
+    }
+
+    @Test
+    void baixaManualRecusaCobrancaJaPaga() {
+        Cobranca cobranca = novaCobranca();
+        cobranca.confirmarPagamento(LocalDate.of(2026, 11, 10));
+
+        assertThatThrownBy(() -> cobranca.registrarBaixaManual(LocalDate.of(2026, 11, 15), LocalDate.of(2026, 11, 20)))
+                .isInstanceOf(ConflitoException.class);
+        assertThat(cobranca.getDataPagamento()).isEqualTo(LocalDate.of(2026, 11, 10));
+    }
+
+    @Test
+    void baixaManualRecusaDataFutura() {
+        Cobranca cobranca = novaCobranca();
+
+        assertThatThrownBy(() -> cobranca.registrarBaixaManual(LocalDate.of(2026, 11, 21), LocalDate.of(2026, 11, 20)))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("A data de pagamento não pode ser futura");
+        assertThat(cobranca.estaPaga()).isFalse();
+    }
+
+    @Test
+    void baixaManualRecusaDataAnteriorAoMesDeReferencia() {
+        Cobranca cobranca = novaCobranca();
+
+        assertThatThrownBy(() -> cobranca.registrarBaixaManual(LocalDate.of(2026, 10, 31), LocalDate.of(2026, 11, 20)))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("A data de pagamento não pode ser anterior ao mês de referência");
+        assertThat(cobranca.estaPaga()).isFalse();
     }
 
     @Test
