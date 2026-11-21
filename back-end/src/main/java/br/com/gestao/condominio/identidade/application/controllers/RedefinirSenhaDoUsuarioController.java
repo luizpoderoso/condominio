@@ -1,11 +1,9 @@
 package br.com.gestao.condominio.identidade.application.controllers;
 
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
-import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import br.com.gestao.condominio.identidade.application.dtos.SenhaRedefinidaDTO;
 import br.com.gestao.condominio.identidade.application.services.GeradorDeSenha;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
-import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.SessaoRepository;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
@@ -39,11 +37,10 @@ public class RedefinirSenhaDoUsuarioController {
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado"));
 
-        if (usuario.getStatus() == StatusUsuario.INATIVO)
-            throw new RegraDeNegocioException("Não é possível redefinir a senha de um usuário inativo");
+        usuario.garantirQueSenhaPodeSerRedefinida(); // antes de gerar a senha: nada é gerado para um usuário inativo
 
         String novaSenha = geradorDeSenha.gerar();
-        usuario.setSenha(encoder.encode(novaSenha));
+        usuario.redefinirSenha(encoder.encode(novaSenha));
 
         // Sem isso, a senha antiga continuaria valendo nas sessões já abertas
         sessaoRepository.revogarSessoesAtivasDoUsuario(usuario.getId(), Instant.now());
