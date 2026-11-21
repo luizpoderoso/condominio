@@ -2,7 +2,6 @@ package br.com.gestao.condominio.financas.application.controllers;
 
 import br.com.gestao.condominio.core.exception.ConflitoException;
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
-import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import br.com.gestao.condominio.core.interfaces.IEspacosIntegrationService;
 import br.com.gestao.condominio.core.interfaces.IIdentidadeIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioAutenticado;
@@ -71,11 +70,7 @@ public class PagarCobrancaController {
                 .filter(encontrada -> unidadesDoMorador.contains(encontrada.getUnidade().getId()))
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Cobrança não encontrada"));
 
-        if (cobranca.estaPaga())
-            throw new ConflitoException("Esta cobrança já está paga");
-
-        if (cobranca.getValorBase().signum() <= 0)
-            throw new RegraDeNegocioException("Esta cobrança não possui valor a pagar");
+        cobranca.garantirQuePodeSerPaga();
 
         // Já existe um pagamento aberto? Reaproveita enquanto valer; do contrário, abre um novo
         Optional<DadosPagamento> aberto = reaproveitarPagamentoAberto(cobranca);
@@ -107,15 +102,7 @@ public class PagarCobrancaController {
         Cobranca cobranca = cobrancaRepository.buscarParaAtualizar(idCobranca)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Cobrança não encontrada"));
 
-        if (cobranca.estaPaga())
-            throw new ConflitoException("Esta cobrança já está paga");
-
-        if (req.dataPagamento().isAfter(hoje))
-            throw new RegraDeNegocioException("A data de pagamento não pode ser futura");
-        if (req.dataPagamento().isBefore(cobranca.getMesReferencia()))
-            throw new RegraDeNegocioException("A data de pagamento não pode ser anterior ao mês de referência");
-
-        cobranca.confirmarPagamento(req.dataPagamento());
+        cobranca.registrarBaixaManual(req.dataPagamento(), hoje);
         cobrancaRepository.save(cobranca);
 
         UUID idUnidade = cobranca.getUnidade().getId();

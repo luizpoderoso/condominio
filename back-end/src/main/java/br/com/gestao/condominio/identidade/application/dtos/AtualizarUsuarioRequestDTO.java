@@ -5,8 +5,6 @@ import org.hibernate.validator.constraints.br.CPF;
 
 import java.time.LocalDate;
 import java.util.Optional;
-import java.util.UUID;
-
 public record AtualizarUsuarioRequestDTO(
 
         Optional<@Size(max = 120, message = "O nome completo do usuário deve possuir até 120 caracteres.") String> nomeCompleto,

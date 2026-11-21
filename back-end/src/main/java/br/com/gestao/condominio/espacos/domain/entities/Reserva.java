@@ -70,10 +70,17 @@ public class Reserva {
         return !agora.isAfter(getInicio().minus(ANTECEDENCIA_MINIMA_CANCELAMENTO));
     }
 
-    /** Altera o status da reserva para CANCELADA, liberando o turno para novas reservas. */
-    public void cancelar() {
+    /**
+     * Altera o status da reserva para CANCELADA, liberando o turno para novas reservas.
+     * Só é permitido para reservas ativas e com pelo menos 1 hora de antecedência do início.
+     */
+    public void cancelar(LocalDateTime agora) {
         if (!estaAtiva()) {
             throw new RegraDeNegocioException("Esta reserva já está cancelada.");
+        }
+        if (!validarPrazoCancelamento(agora)) {
+            throw new RegraDeNegocioException(
+                    "O prazo para cancelamento expirou: as reservas só podem ser canceladas com pelo menos 1 hora de antecedência.");
         }
         this.status = StatusReserva.CANCELADA;
     }

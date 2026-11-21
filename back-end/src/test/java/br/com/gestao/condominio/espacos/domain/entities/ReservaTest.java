@@ -59,9 +59,11 @@ class ReservaTest {
         assertThat(reserva.validarPrazoCancelamento(LocalDateTime.of(2026, 11, 12, 9, 0))).isFalse();
     }
 
+    private static final LocalDateTime DENTRO_DO_PRAZO = LocalDateTime.of(2026, 11, 11, 9, 0);
+
     @Test
     void cancelarAlteraStatusParaCancelada() {
-        reserva.cancelar();
+        reserva.cancelar(DENTRO_DO_PRAZO);
 
         assertThat(reserva.getStatus()).isEqualTo(StatusReserva.CANCELADA);
         assertThat(reserva.estaAtiva()).isFalse();
@@ -69,10 +71,19 @@ class ReservaTest {
 
     @Test
     void naoCancelaReservaJaCancelada() {
-        reserva.cancelar();
+        reserva.cancelar(DENTRO_DO_PRAZO);
 
-        assertThatThrownBy(reserva::cancelar)
+        assertThatThrownBy(() -> reserva.cancelar(DENTRO_DO_PRAZO))
                 .isInstanceOf(RegraDeNegocioException.class)
                 .hasMessageContaining("já está cancelada");
+    }
+
+    @Test
+    void naoCancelaForaDoPrazoEMantemAReservaAtiva() {
+        assertThatThrownBy(() -> reserva.cancelar(LocalDateTime.of(2026, 11, 11, 10, 30)))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessageContaining("prazo para cancelamento expirou");
+
+        assertThat(reserva.estaAtiva()).isTrue();
     }
 }

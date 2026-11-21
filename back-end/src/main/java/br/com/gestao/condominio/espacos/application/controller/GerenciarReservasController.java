@@ -1,7 +1,6 @@
 package br.com.gestao.condominio.espacos.application.controller;
 
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
-import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import br.com.gestao.condominio.core.security.UsuarioAutenticado;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.espacos.application.dto.ReservaResponseDTO;
@@ -88,17 +87,7 @@ public class GerenciarReservasController {
             }
         }
 
-        if (!reserva.estaAtiva()) {
-            throw new RegraDeNegocioException("Esta reserva já está cancelada.");
-        }
-
-        boolean prazoValido = reserva.validarPrazoCancelamento(LocalDateTime.now(clock));
-        if (!prazoValido) {
-            throw new RegraDeNegocioException(
-                    "O prazo para cancelamento expirou: as reservas só podem ser canceladas com pelo menos 1 hora de antecedência.");
-        }
-
-        reserva.cancelar();
+        reserva.cancelar(LocalDateTime.now(clock));
         Reserva reservaAtualizada = reservaRepo.save(reserva);
 
         return ReservaResponseDTO.de(reservaAtualizada);

@@ -9,6 +9,7 @@ import org.hibernate.annotations.UuidGenerator;
 import org.hibernate.type.SqlTypes;
 
 // Importar a classe UnidadeHabitacional do Módulo de Espaços
+import br.com.gestao.condominio.core.exception.ConflitoException;
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import br.com.gestao.condominio.financas.domain.enums.StatusCobranca;
@@ -69,6 +70,33 @@ public class Cobranca {
         return cobranca;
     }
 
+    /** Pagamento online: só pode ser iniciado para cobrança ainda não paga e com valor a pagar. */
+    public void garantirQuePodeSerPaga() {
+        if (estaPaga())
+            throw new ConflitoException("Esta cobrança já está paga");
+        if (valorBase.signum() <= 0)
+            throw new RegraDeNegocioException("Esta cobrança não possui valor a pagar");
+    }
+
+    /**
+     * Baixa manual feita pelo Administrador: a data de pagamento não pode ser futura
+     * nem anterior ao mês de referência da cobrança.
+     */
+    public void registrarBaixaManual(LocalDate dataPagamento, LocalDate hoje) {
+        if (estaPaga())
+            throw new ConflitoException("Esta cobrança já está paga");
+        if (dataPagamento.isAfter(hoje))
+            throw new RegraDeNegocioException("A data de pagamento não pode ser futura");
+        if (dataPagamento.isBefore(mesReferencia))
+            throw new RegraDeNegocioException("A data de pagamento não pode ser anterior ao mês de referência");
+
+        confirmarPagamento(dataPagamento);
+    }
+
+    /**
+     * Marca a cobrança como paga. Usado também pela confirmação do gateway (webhook), que não passa
+     * pelas regras de data da baixa manual: o pagamento online pode ocorrer antes do mês de referência.
+     */
     public void confirmarPagamento(LocalDate dataPagamento) {
         this.status = StatusCobranca.PAGA;
         this.dataPagamento = dataPagamento;

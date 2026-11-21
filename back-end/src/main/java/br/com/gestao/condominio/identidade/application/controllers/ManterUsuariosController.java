@@ -138,8 +138,7 @@ public class ManterUsuariosController {
             @Valid @RequestBody AtualizarUsuarioRequestDTO requestDTO) {
         Usuario usuario = encontrar(id);
 
-        if (usuario.getStatus() == StatusUsuario.INATIVO)
-            throw new RegraDeNegocioException("Não é possível editar dados cadastrais de um usuário inativo.");
+        usuario.garantirQuePodeSerEditado();
 
         // Não pode atualizar os próprios dados por aqui
         if (usuario.getId().equals(usuarioContext.obterUsuarioLogado().id()))

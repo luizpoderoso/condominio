@@ -101,6 +101,24 @@ public class Usuario {
         this.status = statusNovo;
     }
 
+    /** Dados cadastrais de um usuário inativo (anonimizado) não podem ser editados. */
+    public void garantirQuePodeSerEditado() {
+        if (status == StatusUsuario.INATIVO)
+            throw new RegraDeNegocioException("Não é possível editar dados cadastrais de um usuário inativo.");
+    }
+
+    /** Usuários inativos não podem ter a senha redefinida. Conferido antes de gerar a nova senha. */
+    public void garantirQueSenhaPodeSerRedefinida() {
+        if (status == StatusUsuario.INATIVO)
+            throw new RegraDeNegocioException("Não é possível redefinir a senha de um usuário inativo");
+    }
+
+    /** Troca a senha por uma nova (já codificada). */
+    public void redefinirSenha(String senhaCodificada) {
+        garantirQueSenhaPodeSerRedefinida();
+        this.senha = senhaCodificada;
+    }
+
     public void atualizarDadosCadastrais (String nomeCompleto, String cpf, LocalDate dataNascimento){
 
         if (nomeCompleto != null && !nomeCompleto.isBlank()) {
