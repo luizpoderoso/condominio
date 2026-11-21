@@ -1,6 +1,5 @@
 package br.com.gestao.condominio.identidade.application.controllers;
 
-import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.security.JwtTokenProvider;
 import br.com.gestao.condominio.identidade.application.dtos.AtualizarSessaoRequestDTO;
 import br.com.gestao.condominio.identidade.application.dtos.SessaoAutorizadaDTO;
