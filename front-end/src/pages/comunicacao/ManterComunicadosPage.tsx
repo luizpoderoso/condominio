@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, Ban, CalendarDays, CircleCheck, Megaphone, Plus, TriangleAlert, User } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -52,23 +52,20 @@ export default function ManterComunicadosPage() {
   const [paraInativar, setParaInativar] = useState<Comunicado | null>(null);
   const [erroInativacao, setErroInativacao] = useState("");
 
-  const carregar = useCallback(async () => {
-    try {
-      setErroLista("");
-      setPagina(await listarComunicados({
-        status: podeGerenciar ? filtros.status : undefined,
-        de: filtros.de,
-        ate: filtros.ate,
-        page: numeroPagina,
-        size: TAMANHO_PAGINA,
-      }));
-    } catch (e) {
-      setPagina(null);
-      setErroLista(mensagem(e));
-    }
-  }, [filtros, numeroPagina, podeGerenciar]);
-
-  useEffect(() => { carregar(); }, [carregar, recarga]);
+  useEffect(() => {
+    let atual = true; // descarta respostas de consultas antigas
+    setErroLista("");
+    listarComunicados({
+      status: podeGerenciar ? filtros.status : undefined,
+      de: filtros.de,
+      ate: filtros.ate,
+      page: numeroPagina,
+      size: TAMANHO_PAGINA,
+    })
+      .then((resultado) => { if (atual) setPagina(resultado); })
+      .catch((e) => { if (atual) { setPagina(null); setErroLista(mensagem(e)); } });
+    return () => { atual = false; };
+  }, [filtros, numeroPagina, podeGerenciar, recarga]);
 
   function alterarFiltro(alteracao: Partial<typeof filtros>) {
     setFiltros({ ...filtros, ...alteracao });

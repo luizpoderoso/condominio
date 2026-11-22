@@ -2,7 +2,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Pagina } from '@/services/comunicacao/tipos';
 import type { Cobranca } from '@/services/financas/tipos';
-import { iniciarSessaoDeTeste, renderizarApp, simularApi } from '@/test/utils';
+import { adiarProximaResposta, iniciarSessaoDeTeste, renderizarApp, simularApi } from '@/test/utils';
 
 const cobranca = (
     id: string, unidade: string, valor: number, vencimento: string,
@@ -384,5 +384,63 @@ describe('Cobranças — outros perfis', () => {
         expect(await screen.findByText('Acesso não permitido')).toBeTruthy();
         expect(screen.queryByRole('list', { name: 'Lista de cobranças' })).toBeNull();
         expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith('/api/cobrancas'))).toBe(false);
+    });
+});
+
+describe('Cobranças — respostas fora de ordem', () => {
+    const paga = pagina([cobranca('c1', '101', 333.33, '2026-11-25', 'PAGA', '2026-11', '2026-11-11')]);
+    const pendente = pagina([cobranca('c1', '101', 333.33, '2026-11-25')]);
+
+    async function abrirPagamento() {
+        rotas['POST /api/cobrancas/c1/pagamento'] = {
+            status: 200,
+            corpo: { idCobranca: 'c1', idTransacao: 'ORD1', valor: 333.33, linkPagamento: 'https://example.com/pagar', expiraEm: '2026-11-11T14:00:00-03:00' },
+        };
+        const lista = await abrirTela('MORADOR');
+        await agir(() => fireEvent.click(within(lista).getAllByRole('button', { name: 'Pagar' })[0]));
+        await screen.findByRole('dialog');
+    }
+
+    const atualizar = () => agir(() => fireEvent.click(screen.getByRole('button', { name: 'Atualizar situação' })));
+
+    it.each([200, 500])('ignora a resposta %i de um filtro antigo', async (status) => {
+        await abrirTela('SINDICO');
+
+        const responderAntiga = adiarProximaResposta(fetchMock);
+        await agir(() => fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'PENDENTE' } }));
+        rotas['GET /api/cobrancas'] = { status: 200, corpo: pagina([cobranca('c8', '808', 80, '2026-11-25', 'PAGA')]) };
+        await agir(() => fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'PAGA' } }));
+        await screen.findByText(/808/);
+
+        await responderAntiga({ status, corpo: pendente });
+
+        expect(screen.getByText(/808/)).toBeTruthy();
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('ignora uma reconsulta antiga que chega depois da confirmação do pagamento', async () => {
+        await abrirPagamento();
+        const responderAntiga = adiarProximaResposta(fetchMock);
+        await atualizar();
+        rotas['GET /api/cobrancas'] = { status: 200, corpo: paga };
+        await atualizar();
+        await screen.findByText(/Pagamento de .* confirmado/);
+
+        await responderAntiga({ status: 200, corpo: pendente });
+
+        expect(screen.queryByRole('button', { name: 'Pagar' })).toBeNull();
+    });
+
+    // Com a API mais lenta que o intervalo do polling sempre há uma consulta mais nova em andamento
+    it('aceita a confirmação mesmo com outra reconsulta ainda em andamento', async () => {
+        await abrirPagamento();
+        const responderPrimeira = adiarProximaResposta(fetchMock);
+        await atualizar();
+        adiarProximaResposta(fetchMock);
+        await atualizar();
+
+        await responderPrimeira({ status: 200, corpo: paga });
+
+        expect(await screen.findByText(/Pagamento de .* confirmado/)).toBeTruthy();
     });
 });

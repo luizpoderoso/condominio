@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
 import { Rotas } from '@/App';
@@ -61,4 +61,14 @@ export function simularApi(rotas: Record<string, Resposta>) {
     });
     vi.stubGlobal('fetch', fetchMock);
     return fetchMock;
+}
+
+/** Segura a próxima requisição; a função devolvida a responde, para simular respostas fora de ordem. */
+export function adiarProximaResposta(fetchMock: ReturnType<typeof simularApi>) {
+    let resolver!: (resposta: Response) => void;
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((resolve) => { resolver = resolve; }));
+    return ({ status, corpo }: Resposta) => act(async () => {
+        resolver(new Response(JSON.stringify(corpo ?? null), { status }));
+        await new Promise((resolve) => setTimeout(resolve, 0)); // deixa o corpo ser lido e a tela reagir
+    });
 }

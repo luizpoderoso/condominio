@@ -77,22 +77,25 @@ export default function SolicitarReservaPage() {
       .catch((e) => setErroUnidades(mensagem(e)));
   }, []);
 
+  const podeBuscarTurnos = idEspaco !== "" && data !== "" && data >= hoje;
+
   // Verificação de turnos disponíveis
   useEffect(() => {
     setIdTurno("");
     setErroTurnos("");
-    if (!idEspaco || !data || data < hoje) {
-      setTurnos(null);
-      return;
-    }
+    setTurnos(null); // os turnos da escolha anterior não valem para a nova
+    if (!podeBuscarTurnos) return;
+    let atual = true; // descarta respostas de consultas antigas
     buscarTurnosDisponiveis(idEspaco, data)
       .then((lista) => {
+        if (!atual) return;
         // Turnos de hoje que já começaram não podem ser reservados
         const agora = new Date().toTimeString().slice(0, 5);
         setTurnos(data === hoje ? lista.filter((turno) => formatarHorario(turno.horarioInicio) > agora) : lista);
       })
-      .catch((e) => { setTurnos(null); setErroTurnos(mensagem(e)); });
-  }, [idEspaco, data, hoje]);
+      .catch((e) => { if (atual) setErroTurnos(mensagem(e)); });
+    return () => { atual = false; };
+  }, [idEspaco, data, hoje, podeBuscarTurnos]);
 
   if (unidades && unidades.length === 0) {
     return (
@@ -181,7 +184,11 @@ export default function SolicitarReservaPage() {
             <Input id="data-reserva" type="date" min={hoje} value={data} onChange={(e) => setData(e.target.value)} />
           </div>
           {erroTurnos && <AvisoErro>{erroTurnos}</AvisoErro>}
-          {turnos === null && !erroTurnos && <p className="text-sm text-muted-foreground">Selecione um espaço e uma data para ver os turnos.</p>}
+          {turnos === null && !erroTurnos && (
+            <p className="text-sm text-muted-foreground">
+              {podeBuscarTurnos ? "Carregando turnos…" : "Selecione um espaço e uma data para ver os turnos."}
+            </p>
+          )}
           {turnos?.length === 0 && <p className="text-sm text-muted-foreground">Nenhum turno disponível nesta data.</p>}
           {turnos && turnos.length > 0 && (
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Turnos disponíveis">

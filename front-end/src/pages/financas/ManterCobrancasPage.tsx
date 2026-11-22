@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { CalendarDays, CircleCheck, Clock, ExternalLink, Plus, TriangleAlert } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -79,19 +79,30 @@ export default function ManterCobrancasPage() {
     listarMinhasUnidades().then(setUnidades).catch(() => setUnidades([]));
   }, [ehMorador]);
 
+  // Não usa o `let atual` das outras telas: com o polling do pagamento, se a API demorasse mais que o
+  // intervalo toda resposta seria descartada. Aqui só cai a de outro filtro/página ou mais antiga que a exibida.
+  const consultas = useRef({ ultima: 0, minimaValida: 0 });
+  useEffect(() => { consultas.current.minimaValida = consultas.current.ultima + 1; }, [filtros, numeroPagina]);
+
   const carregar = useCallback(async () => {
     if (filtros.mes !== "" && !MES_VALIDO.test(filtros.mes)) return; // mês incompleto ou inválido: não consulta
+    const numero = ++consultas.current.ultima;
     try {
       setErroLista("");
-      setPagina(await listarCobrancas({
+      const resultado = await listarCobrancas({
         mesReferencia: filtros.mes,
         status: filtros.status,
         statusInadimplencia: filtros.situacao,
         idUnidade: filtros.unidade,
         page: numeroPagina,
         size: TAMANHO_PAGINA,
-      }));
+      });
+      if (numero < consultas.current.minimaValida) return;
+      consultas.current.minimaValida = numero;
+      setPagina(resultado);
     } catch (e) {
+      if (numero < consultas.current.minimaValida) return;
+      consultas.current.minimaValida = numero;
       setPagina(null);
       setErroLista(mensagem(e));
     }
