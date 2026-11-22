@@ -16,7 +16,7 @@ import java.util.UUID;
 // Rotina diária para mudar o status para inadimplente de unidades habitacionais sem cobranças pagas pós data de vencimento.
 @Component
 @RequiredArgsConstructor
-public class AtualizarStatusInadimplenciaJob {
+public class AtualizarStatusInadimplenciaController {
 
     private final CobrancaRepository cobrancaRepository;
     private final IEspacosIntegrationService espacosIntegrationService;
