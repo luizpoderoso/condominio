@@ -1,8 +1,9 @@
-package br.com.gestao.condominio.financas.application.jobs;
+package br.com.gestao.condominio.financas.application.controllers;
 
 import br.com.gestao.condominio.core.interfaces.IEspacosIntegrationService;
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import br.com.gestao.condominio.espacos.domain.enums.StatusInadimplencia;
+import br.com.gestao.condominio.financas.application.jobs.AtualizarStatusInadimplenciaController;
 import br.com.gestao.condominio.financas.domain.entities.Cobranca;
 import br.com.gestao.condominio.financas.domain.enums.StatusCobranca;
 import br.com.gestao.condominio.financas.infrastructure.repositories.CobrancaRepository;
@@ -27,7 +28,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /** Rotina diária de atualização do status de inadimplência das unidades. */
-class AtualizarStatusInadimplenciaJobTest {
+class AtualizarStatusInadimplenciaControllerTest {
 
     private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
     private static final LocalDate HOJE = LocalDate.of(2026, 11, 20);
