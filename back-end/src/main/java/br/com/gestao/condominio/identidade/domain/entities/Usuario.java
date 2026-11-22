@@ -130,12 +130,7 @@ public class Usuario {
             this.cpf = cpf;
         }
         if (dataNascimento != null){
-            if (Period.between(dataNascimento, hoje).getYears() < 18) {
-                throw new RegraDeNegocioException("Não é possível cadastrar usuários menores de 18 anos");
-            }
-            else{
-                this.dataNascimento = dataNascimento;
-            }
+            setDataNascimento(dataNascimento, hoje);
         }
 
     }
@@ -150,8 +145,7 @@ public class Usuario {
     }
 
     public void setDataNascimento(LocalDate dataNascimento, LocalDate hoje) {
-        // Limite de capacidade civil: pelo menos 18 anos
-        if (dataNascimento == null || dataNascimento.plusYears(18).isAfter(hoje)) {
+        if (dataNascimento == null || Period.between(dataNascimento, hoje).getYears() < 18) {
             throw new RegraDeNegocioException("O usuário deve ter pelo menos 18 anos.");
         }
         this.dataNascimento = dataNascimento;

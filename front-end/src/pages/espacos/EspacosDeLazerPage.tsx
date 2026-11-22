@@ -59,6 +59,7 @@ export default function EspacosDeLazerPage() {
   const [formulario, setFormulario] = useState<Formulario | null>(null);
   const [alteracao, setAlteracao] = useState<Alteracao | null>(null);
   const [erroAlteracao, setErroAlteracao] = useState("");
+  const [enviandoAlteracao, setEnviandoAlteracao] = useState(false);
 
   useEffect(() => {
     let atual = true; // descarta respostas de consultas antigas enquanto o usuário digita
@@ -102,6 +103,7 @@ export default function EspacosDeLazerPage() {
   async function confirmarAlteracao() {
     if (!alteracao) return;
     const { espaco, operacao } = alteracao;
+    setEnviandoAlteracao(true);
     try {
       if (operacao === "inativar") {
         await inativarEspaco(espaco.id);
@@ -114,6 +116,8 @@ export default function EspacosDeLazerPage() {
       setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroAlteracao(mensagem(e));
+    } finally {
+      setEnviandoAlteracao(false);
     }
   }
 
@@ -220,7 +224,7 @@ export default function EspacosDeLazerPage() {
         <DialogoFormulario inicial={formulario} aoFechar={() => setFormulario(null)} aoSalvar={aoSalvar} />
       )}
 
-      <Dialog open={Boolean(alteracao)} onOpenChange={(aberto) => { if (!aberto) setAlteracao(null); }}>
+      <Dialog open={Boolean(alteracao)} onOpenChange={(aberto) => { if (!aberto && !enviandoAlteracao) setAlteracao(null); }}>
         <DialogContent>
           {inativando && <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>}
           <DialogTitle>{inativando ? "Inativar espaço?" : "Reativar espaço?"}</DialogTitle>
@@ -231,10 +235,10 @@ export default function EspacosDeLazerPage() {
           </DialogDescription>
           {erroAlteracao && <p role="alert" className="text-sm text-destructive">{erroAlteracao}</p>}
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setAlteracao(null)}>Voltar</Button>
+            <Button variant="outline" onClick={() => setAlteracao(null)} disabled={enviandoAlteracao}>Voltar</Button>
             {inativando
-              ? <Button variant="destructive" onClick={confirmarAlteracao}><Ban />Confirmar inativação</Button>
-              : <Button onClick={confirmarAlteracao}><RotateCcw />Confirmar reativação</Button>}
+              ? <Button variant="destructive" onClick={confirmarAlteracao} disabled={enviandoAlteracao}><Ban />Confirmar inativação</Button>
+              : <Button onClick={confirmarAlteracao} disabled={enviandoAlteracao}><RotateCcw />Confirmar reativação</Button>}
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -327,7 +331,7 @@ function DialogoFormulario({ inicial, aoFechar, aoSalvar }: {
     && !enviando;
 
   return (
-    <Dialog open onOpenChange={(aberto) => { if (!aberto) aoFechar(); }}>
+    <Dialog open onOpenChange={(aberto) => { if (!aberto && !enviando) aoFechar(); }}>
       <DialogContent>
         <DialogTitle>{editando ? "Editar espaço de lazer" : "Novo espaço de lazer"}</DialogTitle>
         <DialogDescription>
@@ -375,7 +379,7 @@ function DialogoFormulario({ inicial, aoFechar, aoSalvar }: {
           </fieldset>
           {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
           <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" onClick={aoFechar}>Cancelar</Button>
+            <Button type="button" variant="outline" onClick={aoFechar} disabled={enviando}>Cancelar</Button>
             <Button type="submit" disabled={!podeSalvar}>
               {enviando ? "Salvando…" : editando ? "Salvar alterações" : "Cadastrar"}
             </Button>

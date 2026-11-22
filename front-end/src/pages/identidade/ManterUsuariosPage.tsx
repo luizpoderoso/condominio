@@ -12,6 +12,7 @@ import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
 import { Paginacao } from "@/components/ui/paginacao";
 import { mascararCpf } from "@/lib/cpf";
 import { formatarDataNumerica } from "@/lib/datas";
+import { useRequisicaoAtual } from "@/lib/useRequisicaoAtual";
 import { iniciais } from "@/lib/utils";
 import { mensagemDeErro as mensagem } from "@/services/api";
 import { adicionarPapel, PAPEIS_GERENCIAVEIS, removerPapel } from "@/services/identidade/papeisService";
@@ -68,11 +69,13 @@ export default function ManterUsuariosPage() {
 
   const [cadastrando, setCadastrando] = useState(false);
   const [editando, setEditando] = useState<Edicao | null>(null);
+  const [salvandoFormulario, setSalvandoFormulario] = useState(false);
 
   const [detalhando, setDetalhando] = useState(false);
   const [detalhe, setDetalhe] = useState<Usuario | null>(null);
   const [erroDetalhe, setErroDetalhe] = useState("");
   const [sucessoDetalhe, setSucessoDetalhe] = useState<Aviso | null>(null);
+  const novaRequisicaoDeDetalhe = useRequisicaoAtual();
 
   const [novoPapel, setNovoPapel] = useState<Perfil | "">("");
   const [removendoPapel, setRemovendoPapel] = useState<PapelUsuario | null>(null);
@@ -116,7 +119,13 @@ export default function ManterUsuariosPage() {
 
   /** Erros sobem para o FormularioUsuario, que os mostra no próprio formulário. */
   async function cadastrar(dados: CadastrarUsuarioRequest) {
-    const usuario = await cadastrarUsuario(dados);
+    setSalvandoFormulario(true);
+    let usuario;
+    try {
+      usuario = await cadastrarUsuario(dados);
+    } finally {
+      setSalvandoFormulario(false);
+    }
     setCadastrando(false);
     setSucesso({ titulo: "Usuário cadastrado", texto: `Usuário ${usuario.nomeCompleto} cadastrado.` });
     setLembreteSenha(true);
@@ -125,6 +134,7 @@ export default function ManterUsuariosPage() {
   }
 
   async function abrirDetalhe(id: string) {
+    const ehAtual = novaRequisicaoDeDetalhe();
     setDetalhe(null);
     setErroDetalhe("");
     setSucessoDetalhe(null);
@@ -133,10 +143,17 @@ export default function ManterUsuariosPage() {
     setErroPapel("");
     setDetalhando(true);
     try {
-      setDetalhe(await buscarUsuario(id));
+      const usuario = await buscarUsuario(id);
+      if (ehAtual()) setDetalhe(usuario);
     } catch (e) {
-      setErroDetalhe(mensagem(e));
+      if (ehAtual()) setErroDetalhe(mensagem(e));
     }
+  }
+
+  function fecharDetalhe() {
+    if (enviandoPapel) return;
+    novaRequisicaoDeDetalhe();
+    setDetalhando(false);
   }
 
   const papeisGerenciaveis = perfilAtivo ? PAPEIS_GERENCIAVEIS[perfilAtivo] : [];
@@ -188,13 +205,20 @@ export default function ManterUsuariosPage() {
 
   /** Fecha a edição e volta para onde ela foi aberta. */
   function fecharEdicao() {
+    if (salvandoFormulario) return;
     if (editando?.origem === "detalhes") setDetalhando(true);
     setEditando(null);
   }
 
   async function salvarEdicao(dados: AtualizarUsuarioRequest) {
     if (!editando) return;
-    const atualizado = await atualizarUsuario(editando.usuario.id, dados);
+    setSalvandoFormulario(true);
+    let atualizado;
+    try {
+      atualizado = await atualizarUsuario(editando.usuario.id, dados);
+    } finally {
+      setSalvandoFormulario(false);
+    }
     const mensagemSucesso = { titulo: "Dados atualizados", texto: `Dados do usuário ${atualizado.nomeCompleto} atualizados com sucesso.` };
     if (editando.origem === "detalhes") {
       // a resposta do PATCH não traz os papéis: mantém os que já estavam carregados
@@ -204,7 +228,8 @@ export default function ManterUsuariosPage() {
       setSucesso(mensagemSucesso);
       setLembreteSenha(false);
     }
-    fecharEdicao();
+    if (editando.origem === "detalhes") setDetalhando(true);
+    setEditando(null);
     setRecarga((contador) => contador + 1);
   }
 
@@ -240,6 +265,7 @@ export default function ManterUsuariosPage() {
 
   /** Descarta a senha: depois de fechar o diálogo ela não pode mais ser vista. */
   function fecharRedefinicao() {
+    if (enviandoRedefinicao) return;
     setRedefinindo(null);
     setNovaSenha("");
     setSenhaCopiada(false);
@@ -395,7 +421,7 @@ export default function ManterUsuariosPage() {
 
       {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
 
-      <Dialog open={cadastrando} onOpenChange={setCadastrando}>
+      <Dialog open={cadastrando} onOpenChange={(aberto) => { if (!aberto && !salvandoFormulario) setCadastrando(false); }}>
         <DialogContent>
           <DialogTitle>Novo usuário</DialogTitle>
           <DialogDescription>O usuário é cadastrado como ativo. E-mail e CPF não podem se repetir. Em seguida, você poderá atribuir os papéis dele.</DialogDescription>
@@ -414,7 +440,7 @@ export default function ManterUsuariosPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={detalhando} onOpenChange={setDetalhando}>
+      <Dialog open={detalhando} onOpenChange={(aberto) => { if (!aberto) fecharDetalhe(); }}>
         <DialogContent className="sm:max-w-xl">
           <DialogTitle>{detalhe?.nomeCompleto ?? "Usuário"}</DialogTitle>
           <DialogDescription>{detalhe ? detalhe.email : "Detalhes do usuário."}</DialogDescription>
@@ -508,21 +534,21 @@ export default function ManterUsuariosPage() {
           )}
 
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setDetalhando(false)}>Fechar</Button>
+            <Button variant="outline" onClick={fecharDetalhe} disabled={enviandoPapel}>Fechar</Button>
             {detalhe && podeRedefinirSenha(detalhe) && (
-              <Button variant="outline" onClick={() => abrirRedefinicao(detalhe)}><KeyRound />Redefinir senha</Button>
+              <Button variant="outline" onClick={() => abrirRedefinicao(detalhe)} disabled={enviandoPapel}><KeyRound />Redefinir senha</Button>
             )}
             {detalhe && podeAdministrarUsuario(detalhe) && (
               <>
-                <Button variant="outline" onClick={() => abrirEdicao(detalhe, "detalhes")}><Pencil />Editar</Button>
-                <Button variant="destructive" onClick={() => abrirInativacao(detalhe)}><Ban />Inativar</Button>
+                <Button variant="outline" onClick={() => abrirEdicao(detalhe, "detalhes")} disabled={enviandoPapel}><Pencil />Editar</Button>
+                <Button variant="destructive" onClick={() => abrirInativacao(detalhe)} disabled={enviandoPapel}><Ban />Inativar</Button>
               </>
             )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      <Dialog open={Boolean(inativando)} onOpenChange={(aberto) => { if (!aberto) setInativando(null); }}>
+      <Dialog open={Boolean(inativando)} onOpenChange={(aberto) => { if (!aberto && !enviando) setInativando(null); }}>
         <DialogContent>
           <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>
           <DialogTitle>Inativar usuário?</DialogTitle>
@@ -531,7 +557,7 @@ export default function ManterUsuariosPage() {
           </DialogDescription>
           {erroInativacao && <p role="alert" className="text-sm text-destructive">{erroInativacao}</p>}
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setInativando(null)}>Voltar</Button>
+            <Button variant="outline" onClick={() => setInativando(null)} disabled={enviando}>Voltar</Button>
             <Button variant="destructive" onClick={confirmarInativacao} disabled={enviando}>
               <Ban />{enviando ? "Inativando…" : "Confirmar inativação"}
             </Button>
@@ -570,7 +596,7 @@ export default function ManterUsuariosPage() {
               </DialogDescription>
               {erroRedefinicao && <p role="alert" className="text-sm text-destructive">{erroRedefinicao}</p>}
               <DialogFooter className="gap-2">
-                <Button variant="outline" onClick={fecharRedefinicao}>Voltar</Button>
+                <Button variant="outline" onClick={fecharRedefinicao} disabled={enviandoRedefinicao}>Voltar</Button>
                 <Button onClick={confirmarRedefinicao} disabled={enviandoRedefinicao}>
                   <KeyRound />{enviandoRedefinicao ? "Redefinindo…" : "Confirmar redefinição"}
                 </Button>

@@ -12,6 +12,7 @@ import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
 import { Paginacao } from "@/components/ui/paginacao";
 import { Textarea } from "@/components/ui/textarea";
 import { formatarDataHora } from "@/lib/datas";
+import { useRequisicaoAtual } from "@/lib/useRequisicaoAtual";
 import { mensagemDeErro as mensagem } from "@/services/api";
 import {
   abrirChamado, atualizarStatusChamado, buscarChamado, listarChamados, listarStatusDisponiveis,
@@ -58,6 +59,7 @@ export default function GerenciarChamadosPage() {
   const [novoStatus, setNovoStatus] = useState<StatusChamado | "">("");
   const [erroStatus, setErroStatus] = useState("");
   const [atualizando, setAtualizando] = useState(false);
+  const novaRequisicaoDeDetalhe = useRequisicaoAtual();
 
   // Abertura de chamado (só Morador)
   const [emitindo, setEmitindo] = useState(false);
@@ -118,17 +120,19 @@ export default function GerenciarChamadosPage() {
   }
 
   /** As opções têm erro próprio: falhar aqui não pode parecer que o chamado não carregou. */
-  async function carregarOpcoes(id: string) {
+  async function carregarOpcoes(id: string, ehAtual: () => boolean) {
     setStatusDisponiveis(null);
     setErroOpcoes("");
     try {
-      setStatusDisponiveis(await listarStatusDisponiveis(id));
+      const opcoes = await listarStatusDisponiveis(id);
+      if (ehAtual()) setStatusDisponiveis(opcoes);
     } catch (e) {
-      setErroOpcoes(mensagem(e));
+      if (ehAtual()) setErroOpcoes(mensagem(e));
     }
   }
 
   async function abrirDetalhe(id: string) {
+    const ehAtual = novaRequisicaoDeDetalhe();
     setAberto(true);
     setDetalhe(null);
     setErroDetalhe("");
@@ -137,13 +141,21 @@ export default function GerenciarChamadosPage() {
     setNovoStatus("");
     setStatusDisponiveis(null);
     try {
-      setDetalhe(await buscarChamado(id));
+      const chamado = await buscarChamado(id);
+      if (!ehAtual()) return;
+      setDetalhe(chamado);
     } catch (e) {
-      setErroDetalhe(mensagem(e));
+      if (ehAtual()) setErroDetalhe(mensagem(e));
       return;
     }
     // Só a equipe altera status: o morador nem chega a pedir as opções
-    if (ehEquipe) await carregarOpcoes(id);
+    if (ehEquipe) await carregarOpcoes(id, ehAtual);
+  }
+
+  function fecharDetalhe() {
+    if (atualizando) return;
+    novaRequisicaoDeDetalhe();
+    setAberto(false);
   }
 
   async function confirmarNovoStatus() {
@@ -156,7 +168,7 @@ export default function GerenciarChamadosPage() {
       setNovoStatus("");
       setSucesso(`Status do chamado alterado para ${ROTULO_STATUS_CHAMADO[atualizado.status]}.`);
       setRecarga((contador) => contador + 1);
-      await carregarOpcoes(atualizado.id);
+      await carregarOpcoes(atualizado.id, novaRequisicaoDeDetalhe());
     } catch (e) {
       setErroStatus(mensagem(e));
     } finally {
@@ -222,7 +234,7 @@ export default function GerenciarChamadosPage() {
 
       {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
 
-      <Dialog open={aberto} onOpenChange={setAberto}>
+      <Dialog open={aberto} onOpenChange={(estaAberto) => { if (!estaAberto) fecharDetalhe(); }}>
         <DialogContent>
           <DialogTitle>{detalhe?.titulo ?? "Chamado"}</DialogTitle>
           <DialogDescription>
@@ -255,7 +267,7 @@ export default function GerenciarChamadosPage() {
                   <p role="alert" className="text-sm text-destructive">
                     Não foi possível carregar as opções de status. {erroOpcoes}
                   </p>
-                  <Button variant="outline" size="sm" onClick={() => carregarOpcoes(detalhe.id)}>
+                  <Button variant="outline" size="sm" onClick={() => carregarOpcoes(detalhe.id, novaRequisicaoDeDetalhe())}>
                     Tentar novamente
                   </Button>
                 </div>
@@ -289,7 +301,7 @@ export default function GerenciarChamadosPage() {
             </div>
           )}
 
-          <DialogFooter><Button variant="outline" onClick={() => setAberto(false)}>Fechar</Button></DialogFooter>
+          <DialogFooter><Button variant="outline" onClick={fecharDetalhe} disabled={atualizando}>Fechar</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 

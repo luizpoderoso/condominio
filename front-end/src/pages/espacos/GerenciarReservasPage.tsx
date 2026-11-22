@@ -40,6 +40,7 @@ export default function GerenciarReservasPage() {
   const [sucesso, setSucesso] = useState("");
   const [paraCancelar, setParaCancelar] = useState<Reserva | null>(null);
   const [erroCancelamento, setErroCancelamento] = useState("");
+  const [cancelando, setCancelando] = useState(false);
 
   // Opções do filtro de unidade: o morador escolhe entre as suas; os demais perfis, entre todas as do condomínio
   useEffect(() => {
@@ -63,6 +64,7 @@ export default function GerenciarReservasPage() {
 
   async function confirmarCancelamento() {
     if (!paraCancelar) return;
+    setCancelando(true);
     try {
       await cancelarReserva(paraCancelar.idReserva);
       setParaCancelar(null);
@@ -70,6 +72,8 @@ export default function GerenciarReservasPage() {
       setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroCancelamento(mensagem(e));
+    } finally {
+      setCancelando(false);
     }
   }
 
@@ -139,7 +143,7 @@ export default function GerenciarReservasPage() {
 
       {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
 
-      <Dialog open={Boolean(paraCancelar)} onOpenChange={(aberto) => { if (!aberto) setParaCancelar(null); }}>
+      <Dialog open={Boolean(paraCancelar)} onOpenChange={(aberto) => { if (!aberto && !cancelando) setParaCancelar(null); }}>
         <DialogContent>
           <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>
           <DialogTitle>Cancelar reserva?</DialogTitle>
@@ -148,8 +152,8 @@ export default function GerenciarReservasPage() {
           </DialogDescription>
           {erroCancelamento && <p role="alert" className="text-sm text-destructive">{erroCancelamento}</p>}
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setParaCancelar(null)}>Voltar</Button>
-            <Button variant="destructive" onClick={confirmarCancelamento}><Ban />Confirmar cancelamento</Button>
+            <Button variant="outline" onClick={() => setParaCancelar(null)} disabled={cancelando}>Voltar</Button>
+            <Button variant="destructive" onClick={confirmarCancelamento} disabled={cancelando}><Ban />Confirmar cancelamento</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

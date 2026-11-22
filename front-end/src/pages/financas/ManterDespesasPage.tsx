@@ -51,6 +51,7 @@ export default function ManterDespesasPage() {
 
   const [paraInativar, setParaInativar] = useState<Despesa | null>(null);
   const [erroInativacao, setErroInativacao] = useState("");
+  const [enviandoInativacao, setEnviandoInativacao] = useState(false);
 
   useEffect(() => {
     let atual = true; // descarta respostas de consultas antigas
@@ -106,6 +107,7 @@ export default function ManterDespesasPage() {
 
   async function confirmarInativacao() {
     if (!paraInativar) return;
+    setEnviandoInativacao(true);
     try {
       await inativarDespesa(paraInativar.id);
       setParaInativar(null);
@@ -113,6 +115,8 @@ export default function ManterDespesasPage() {
       setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroInativacao(mensagem(e));
+    } finally {
+      setEnviandoInativacao(false);
     }
   }
 
@@ -182,7 +186,7 @@ export default function ManterDespesasPage() {
 
       {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
 
-      <Dialog open={edicao !== null} onOpenChange={(aberto) => { if (!aberto) setEdicao(null); }}>
+      <Dialog open={edicao !== null} onOpenChange={(aberto) => { if (!aberto && !enviando) setEdicao(null); }}>
         <DialogContent>
           <DialogTitle>{edicao?.id ? "Editar despesa" : "Nova despesa"}</DialogTitle>
           <DialogDescription>Despesas ativas do mês de referência entram no cálculo da cota condominial.</DialogDescription>
@@ -205,7 +209,7 @@ export default function ManterDespesasPage() {
             </div>
             {erroFormulario && <p role="alert" className="text-sm text-destructive">{erroFormulario}</p>}
             <DialogFooter className="gap-2">
-              <Button type="button" variant="outline" onClick={() => setEdicao(null)}>Cancelar</Button>
+              <Button type="button" variant="outline" onClick={() => setEdicao(null)} disabled={enviando}>Cancelar</Button>
               <Button type="submit" disabled={!podeSalvar}>
                 {enviando ? "Salvando…" : edicao?.id ? "Salvar alterações" : "Registrar despesa"}
               </Button>
@@ -214,7 +218,7 @@ export default function ManterDespesasPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={Boolean(paraInativar)} onOpenChange={(aberto) => { if (!aberto) setParaInativar(null); }}>
+      <Dialog open={Boolean(paraInativar)} onOpenChange={(aberto) => { if (!aberto && !enviandoInativacao) setParaInativar(null); }}>
         <DialogContent>
           <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>
           <DialogTitle>Inativar despesa?</DialogTitle>
@@ -223,8 +227,8 @@ export default function ManterDespesasPage() {
           </DialogDescription>
           {erroInativacao && <p role="alert" className="text-sm text-destructive">{erroInativacao}</p>}
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setParaInativar(null)}>Voltar</Button>
-            <Button variant="destructive" onClick={confirmarInativacao}><Ban />Confirmar inativação</Button>
+            <Button variant="outline" onClick={() => setParaInativar(null)} disabled={enviandoInativacao}>Voltar</Button>
+            <Button variant="destructive" onClick={confirmarInativacao} disabled={enviandoInativacao}><Ban />Confirmar inativação</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

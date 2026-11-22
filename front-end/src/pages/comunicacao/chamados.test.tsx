@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Chamado, ChamadoResumo, Pagina } from '@/services/comunicacao/tipos';
-import { iniciarSessaoDeTeste, renderizarApp, simularApi } from '@/test/utils';
+import { adiarProximaResposta, iniciarSessaoDeTeste, renderizarApp, simularApi } from '@/test/utils';
 
 const resumo = (id: string, titulo: string, status: Chamado['status'] = 'ABERTO'): ChamadoResumo => ({
     id, titulo, unidadeId: 'unidade-101', nomeUnidade: '101', blocoUnidade: 'A', dataAbertura: '2026-11-10T15:00:00Z', status,
@@ -275,5 +275,29 @@ describe('Chamados — abertura pelo morador', () => {
         await screen.findByRole('list', { name: 'Lista de chamados' });
 
         expect(screen.queryByRole('button', { name: /Novo chamado/ })).toBeNull();
+    });
+});
+
+describe('Chamados — respostas fora de ordem', () => {
+    it('não mostra no detalhe de um chamado a resposta atrasada de outro', async () => {
+        rotas['GET /api/chamados'] = { status: 200, corpo: pagina([resumo('c1', 'Vazamento no corredor'), resumo('c2', 'Lâmpada queimada')]) };
+        rotas['GET /api/chamados/c2'] = { status: 200, corpo: { ...resumo('c2', 'Lâmpada queimada'), descricao: 'Hall do bloco A.', historico: [] } };
+        rotas['GET /api/chamados/c2/status-disponiveis'] = { status: 200, corpo: ['EM_ANDAMENTO'] };
+        iniciarSessaoDeTeste('SINDICO');
+        renderizarApp('/chamados');
+        await screen.findByRole('list', { name: 'Lista de chamados' });
+        const [verPrimeiro, verSegundo] = screen.getAllByRole('button', { name: 'Ver detalhes' });
+
+        const responderPrimeiro = adiarProximaResposta(fetchMock);
+        await agir(() => fireEvent.click(verPrimeiro));
+        await agir(() => fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Fechar' })[0]));
+        await agir(() => fireEvent.click(verSegundo));
+        const dialogo = screen.getByRole('dialog');
+        await within(dialogo).findByText('Hall do bloco A.');
+
+        await responderPrimeiro({ status: 200, corpo: detalhe() });
+
+        expect(within(dialogo).getByText('Hall do bloco A.')).toBeTruthy();
+        expect(within(dialogo).queryByText('Cano estourado no 2º andar.')).toBeNull();
     });
 });
