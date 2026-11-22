@@ -27,7 +27,7 @@ class JwtTokenProviderTest {
         ReflectionTestUtils.setField(provider, "jwtExpirationMinutes", 60L);
         ReflectionTestUtils.setField(provider, "preAuthExpirationMinutes", 5L);
 
-        usuario = new Usuario("Maria Souza", "maria@cond.com.br", "00000000000", LocalDate.of(1990, 1, 1), "hash");
+        usuario = new Usuario("Maria Souza", "maria@cond.com.br", "00000000000", LocalDate.of(1990, 1, 1), "hash", LocalDate.of(2026, 11, 12));
         usuario.setId(UUID.randomUUID());
         usuario.getPapeis().add(new PapelUsuario(Papel.MORADOR));
     }

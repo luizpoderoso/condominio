@@ -29,7 +29,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -46,6 +48,7 @@ public class ManterUsuariosController {
     private final SessaoRepository sessaoRepository;
     private final IFinancasIntegrationService financasIntegrationService;
     private final PasswordEncoder encoder;
+    private final Clock clock;
 
     @PostMapping
     @Transactional
@@ -60,7 +63,8 @@ public class ManterUsuariosController {
                 requestDTO.email(),
                 requestDTO.cpf(),
                 requestDTO.dataNascimento(),
-                encoder.encode(requestDTO.senha()));
+                encoder.encode(requestDTO.senha()),
+                LocalDate.now(clock));
 
         // Porteiros só criam moradores
         if (usuarioContext.obterUsuarioLogado().papel() == Papel.PORTEIRO) {
@@ -155,7 +159,7 @@ public class ManterUsuariosController {
             usuario.setNomeCompleto(requestDTO.nomeCompleto().get());
 
         if (requestDTO.dataNascimento().isPresent() && !requestDTO.dataNascimento().get().equals(usuario.getDataNascimento()))
-            usuario.setDataNascimento(requestDTO.dataNascimento().get());
+            usuario.setDataNascimento(requestDTO.dataNascimento().get(), LocalDate.now(clock));
 
         if (requestDTO.email().isPresent() && !requestDTO.email().get().equals(usuario.getEmail())) {
             boolean exists = usuarioRepository.existsByEmail(requestDTO.email().get());

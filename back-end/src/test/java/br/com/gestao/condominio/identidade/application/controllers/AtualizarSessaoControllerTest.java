@@ -53,7 +53,7 @@ class AtualizarSessaoControllerTest {
         ReflectionTestUtils.setField(jwtTokenProvider, "jwtExpirationMinutes", 60L);
         controller = new AtualizarSessaoController(usuarioRepository, sessaoRepository, jwtTokenProvider);
 
-        usuario = new Usuario("Maria Souza", "maria@cond.com.br", "00000000000", LocalDate.of(1990, 1, 1), "hash");
+        usuario = new Usuario("Maria Souza", "maria@cond.com.br", "00000000000", LocalDate.of(1990, 1, 1), "hash", LocalDate.of(2026, 11, 12));
         usuario.setId(UUID.randomUUID());
         usuario.getPapeis().add(new PapelUsuario(Papel.SINDICO));
         usuario.getPapeis().add(new PapelUsuario(Papel.MORADOR));

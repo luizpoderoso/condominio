@@ -16,12 +16,16 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -30,6 +34,8 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class ManterUsuariosControllerCadastroTest {
+
+    private static final Clock RELOGIO = Clock.fixed(Instant.parse("2026-11-12T15:00:00Z"), ZoneId.of("America/Fortaleza"));
 
     private static final String SENHA = "senhaForte123";
     private static final String SENHA_HASH = "$2a$10$hashDaSenha";
@@ -42,6 +48,9 @@ class ManterUsuariosControllerCadastroTest {
 
     @Mock
     private UsuarioContext usuarioContext;
+
+    @Spy
+    private Clock clock = RELOGIO;
 
     @InjectMocks
     private ManterUsuariosController controller;

@@ -55,7 +55,7 @@ class IniciarSessaoControllerTest {
         ReflectionTestUtils.setField(jwtTokenProvider, "preAuthExpirationMinutes", 5L);
         controller = new IniciarSessaoController(usuarioRepository, jwtTokenProvider, ENCODER, sessaoRepository);
 
-        usuario = new Usuario("Maria Souza", EMAIL, "00000000000", LocalDate.of(1990, 1, 1), ENCODER.encode(SENHA));
+        usuario = new Usuario("Maria Souza", EMAIL, "00000000000", LocalDate.of(1990, 1, 1), ENCODER.encode(SENHA), LocalDate.of(2026, 11, 12));
         usuario.setId(UUID.randomUUID());
         usuario.getPapeis().add(new PapelUsuario(Papel.SINDICO));
         usuario.getPapeis().add(new PapelUsuario(Papel.MORADOR));

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Ban, CalendarDays, CalendarPlus, CircleCheck, Clock, Home, TriangleAlert } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
@@ -33,6 +33,7 @@ export default function GerenciarReservasPage() {
 
   const [pagina, setPagina] = useState<Pagina<Reserva> | null>(null);
   const [numeroPagina, setNumeroPagina] = useState(0);
+  const [recarga, setRecarga] = useState(0); // muda a cada cancelamento para refazer a consulta
   const [unidades, setUnidades] = useState<Unidade[]>([]);
   const [filtros, setFiltros] = useState({ idUnidade: "", dataInicio: "", dataFim: "" });
   const [erroLista, setErroLista] = useState("");
@@ -46,18 +47,14 @@ export default function GerenciarReservasPage() {
     buscarUnidades.then(setUnidades).catch(() => setUnidades([]));
   }, [ehMorador]);
 
-  const carregar = useCallback(async () => {
-    try {
-      setErroLista("");
-      const resultado = await listarReservas({ ...filtros, page: numeroPagina, size: TAMANHO_PAGINA });
-      setPagina(resultado);
-    } catch (e) {
-      setPagina(null);
-      setErroLista(mensagem(e));
-    }
-  }, [filtros, numeroPagina]);
-
-  useEffect(() => { carregar(); }, [carregar]);
+  useEffect(() => {
+    let atual = true; // descarta respostas de consultas antigas
+    setErroLista("");
+    listarReservas({ ...filtros, page: numeroPagina, size: TAMANHO_PAGINA })
+      .then((resultado) => { if (atual) setPagina(resultado); })
+      .catch((e) => { if (atual) { setPagina(null); setErroLista(mensagem(e)); } });
+    return () => { atual = false; };
+  }, [filtros, numeroPagina, recarga]);
 
   function alterarFiltros(novos: typeof filtros) {
     setFiltros(novos);
@@ -70,7 +67,7 @@ export default function GerenciarReservasPage() {
       await cancelarReserva(paraCancelar.idReserva);
       setParaCancelar(null);
       setSucesso("Reserva cancelada. O horário foi liberado para novas reservas.");
-      await carregar();
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroCancelamento(mensagem(e));
     }

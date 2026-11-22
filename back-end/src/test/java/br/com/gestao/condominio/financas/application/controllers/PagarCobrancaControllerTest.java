@@ -99,7 +99,7 @@ class PagarCobrancaControllerTest {
 
         private void emailDoMorador() {
             when(identidadeService.buscarUsuarioPorId(MORADOR))
-                    .thenReturn(new Usuario("Maria", "maria@teste.com", "00000000000", LocalDate.of(1990, 1, 1), "senha"));
+                    .thenReturn(new Usuario("Maria", "maria@teste.com", "00000000000", LocalDate.of(1990, 1, 1), "senha", LocalDate.now(RELOGIO)));
         }
 
         private DadosPagamento pagamento(String id, StatusPagamentoGateway status, OffsetDateTime expiraEm) {

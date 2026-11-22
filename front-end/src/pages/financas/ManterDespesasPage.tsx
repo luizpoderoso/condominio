@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Ban, CalendarDays, CircleCheck, Pencil, Plus, TriangleAlert } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -52,17 +52,14 @@ export default function ManterDespesasPage() {
   const [paraInativar, setParaInativar] = useState<Despesa | null>(null);
   const [erroInativacao, setErroInativacao] = useState("");
 
-  const carregar = useCallback(async () => {
-    try {
-      setErroLista("");
-      setPagina(await listarDespesas({ status: filtros.status, mes: mesValido(filtros.mes) ? filtros.mes : "", page: numeroPagina, size: TAMANHO_PAGINA }));
-    } catch (e) {
-      setPagina(null);
-      setErroLista(mensagem(e));
-    }
-  }, [filtros, numeroPagina]);
-
-  useEffect(() => { carregar(); }, [carregar, recarga]);
+  useEffect(() => {
+    let atual = true; // descarta respostas de consultas antigas
+    setErroLista("");
+    listarDespesas({ status: filtros.status, mes: mesValido(filtros.mes) ? filtros.mes : "", page: numeroPagina, size: TAMANHO_PAGINA })
+      .then((resultado) => { if (atual) setPagina(resultado); })
+      .catch((e) => { if (atual) { setPagina(null); setErroLista(mensagem(e)); } });
+    return () => { atual = false; };
+  }, [filtros, numeroPagina, recarga]);
 
   function alterarFiltro(alteracao: Partial<typeof filtros>) {
     setFiltros({ ...filtros, ...alteracao });

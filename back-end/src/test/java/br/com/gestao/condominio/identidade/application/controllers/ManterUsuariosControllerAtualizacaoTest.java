@@ -24,7 +24,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -37,6 +40,8 @@ import static org.mockito.Mockito.*;
 /** Manter usuários: atualização de dados cadastrais pelo administrador (PATCH /usuarios/{id}) */
 @ExtendWith(MockitoExtension.class)
 class ManterUsuariosControllerAtualizacaoTest {
+
+    private static final Clock RELOGIO = Clock.fixed(Instant.parse("2026-11-12T15:00:00Z"), ZoneId.of("America/Fortaleza"));
 
     private static final UUID ID_ALVO = UUID.randomUUID();
     private static final UUID ID_ADMIN = UUID.randomUUID();
@@ -63,9 +68,9 @@ class ManterUsuariosControllerAtualizacaoTest {
     @BeforeEach
     void preparar() {
         controller = new ManterUsuariosController(usuarioContext, usuarioRepository, sessaoRepository,
-                financasIntegrationService, encoder);
+                financasIntegrationService, encoder, RELOGIO);
 
-        usuarioAlvo = new Usuario(NOME, EMAIL, CPF, NASCIMENTO, "hash");
+        usuarioAlvo = new Usuario(NOME, EMAIL, CPF, NASCIMENTO, "hash", LocalDate.now(RELOGIO));
         usuarioAlvo.setId(ID_ALVO);
 
         lenient().when(usuarioContext.obterUsuarioLogado())

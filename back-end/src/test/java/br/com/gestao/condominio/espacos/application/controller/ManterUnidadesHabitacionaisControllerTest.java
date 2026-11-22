@@ -17,6 +17,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.UUID;
@@ -45,6 +46,9 @@ class ManterUnidadesHabitacionaisControllerTest {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @Autowired
+    private Clock clock;
 
     @Autowired
     private AutenticacaoDeTeste autenticacao;
@@ -312,7 +316,7 @@ class ManterUnidadesHabitacionaisControllerTest {
         @ParameterizedTest
         @ValueSource(ints = {0, 1})
         void inativarComReservaAtivaDeHojeEmDianteRetorna409(int diasAPartirDeHoje) throws Exception {
-            inserirReserva(unidadeB101, LocalDate.now().plusDays(diasAPartirDeHoje), "ATIVA");
+            inserirReserva(unidadeB101, LocalDate.now(clock).plusDays(diasAPartirDeHoje), "ATIVA");
 
             alterar(unidadeB101, "inativacao", "SINDICO")
                     .andExpect(status().isConflict())
@@ -322,7 +326,7 @@ class ManterUnidadesHabitacionaisControllerTest {
 
         @Test
         void inativarComReservaFuturaCanceladaRetorna200() throws Exception {
-            inserirReserva(unidadeB101, LocalDate.now().plusDays(1), "CANCELADA");
+            inserirReserva(unidadeB101, LocalDate.now(clock).plusDays(1), "CANCELADA");
 
             alterar(unidadeB101, "inativacao", "SINDICO").andExpect(status().isOk());
             assertThat(statusNoBanco(unidadeB101)).isEqualTo("INATIVO");
@@ -330,7 +334,7 @@ class ManterUnidadesHabitacionaisControllerTest {
 
         @Test
         void inativarComReservaAtivaNoPassadoRetorna200() throws Exception {
-            inserirReserva(unidadeB101, LocalDate.now().minusDays(1), "ATIVA");
+            inserirReserva(unidadeB101, LocalDate.now(clock).minusDays(1), "ATIVA");
 
             alterar(unidadeB101, "inativacao", "ADMINISTRADOR").andExpect(status().isOk());
             assertThat(statusNoBanco(unidadeB101)).isEqualTo("INATIVO");

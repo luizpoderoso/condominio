@@ -62,6 +62,13 @@ public class Reserva {
         return LocalDateTime.of(dataReserva, turno.getHorarioInicio());
     }
 
+    /** Só é possível reservar um turno que ainda não começou. */
+    public void garantirQueAindaNaoComecou(LocalDateTime agora) {
+        if (!agora.isBefore(getInicio())) {
+            throw new RegraDeNegocioException("Este turno já começou. Escolha outro turno ou outra data.");
+        }
+    }
+
     /**
      * O cancelamento só é permitido se faltar pelo menos 1 hora para o início da reserva.
      * Reservas que já começaram ou já passaram também não podem ser canceladas.

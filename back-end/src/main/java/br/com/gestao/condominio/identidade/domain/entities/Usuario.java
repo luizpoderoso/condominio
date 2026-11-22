@@ -32,11 +32,12 @@ import org.hibernate.type.SqlTypes;
 @NoArgsConstructor
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class Usuario {
-    public Usuario(String nomeCompleto, String email, String cpf, LocalDate dataNascimento, String senha) {
+    /** @param hoje data atual no fuso do condomínio, para conferir a maioridade */
+    public Usuario(String nomeCompleto, String email, String cpf, LocalDate dataNascimento, String senha, LocalDate hoje) {
         this.nomeCompleto = nomeCompleto;
         this.email = email;
         this.cpf = cpf;
-        setDataNascimento(dataNascimento); // Garante a idade mínima de 18 anos
+        setDataNascimento(dataNascimento, hoje); // Garante a idade mínima de 18 anos
         this.senha = senha;
     }
 
@@ -56,6 +57,7 @@ public class Usuario {
     private String cpf;
 
     @Column(name = "data_nascimento", nullable = false)
+    @Setter(AccessLevel.NONE) // o setter gerado não validaria a maioridade
     private LocalDate dataNascimento;
 
     @Column(nullable = false, length = 255)
@@ -119,7 +121,7 @@ public class Usuario {
         this.senha = senhaCodificada;
     }
 
-    public void atualizarDadosCadastrais (String nomeCompleto, String cpf, LocalDate dataNascimento){
+    public void atualizarDadosCadastrais (String nomeCompleto, String cpf, LocalDate dataNascimento, LocalDate hoje){
 
         if (nomeCompleto != null && !nomeCompleto.isBlank()) {
                 this.nomeCompleto = nomeCompleto.trim();
@@ -128,7 +130,7 @@ public class Usuario {
             this.cpf = cpf;
         }
         if (dataNascimento != null){
-            if (Period.between(dataNascimento, LocalDate.now()).getYears() < 18) {
+            if (Period.between(dataNascimento, hoje).getYears() < 18) {
                 throw new RegraDeNegocioException("Não é possível cadastrar usuários menores de 18 anos");
             }
             else{
@@ -147,9 +149,9 @@ public class Usuario {
         }
     }
 
-    public void setDataNascimento(LocalDate dataNascimento) {
+    public void setDataNascimento(LocalDate dataNascimento, LocalDate hoje) {
         // Limite de capacidade civil: pelo menos 18 anos
-        if (dataNascimento == null || dataNascimento.plusYears(18).isAfter(LocalDate.now())) {
+        if (dataNascimento == null || dataNascimento.plusYears(18).isAfter(hoje)) {
             throw new RegraDeNegocioException("O usuário deve ter pelo menos 18 anos.");
         }
         this.dataNascimento = dataNascimento;

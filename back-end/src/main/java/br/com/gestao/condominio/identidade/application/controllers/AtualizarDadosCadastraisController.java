@@ -13,6 +13,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.UUID;
 
 
@@ -22,11 +24,13 @@ public class AtualizarDadosCadastraisController {
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
     private final UsuarioContext usuarioContext;
+    private final Clock clock;
 
-    public AtualizarDadosCadastraisController(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder, UsuarioContext usuarioContext){
+    public AtualizarDadosCadastraisController(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder, UsuarioContext usuarioContext, Clock clock){
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.usuarioContext = usuarioContext;
+        this.clock = clock;
     }
 
     @Transactional
@@ -45,7 +49,7 @@ public class AtualizarDadosCadastraisController {
 
         validarEmailECpf(id, emailNormalizado, cpfNormalizado);
 
-        usuario.atualizarDadosCadastrais(requestDTO.nomeCompleto(), cpfNormalizado, requestDTO.dataNascimento());
+        usuario.atualizarDadosCadastrais(requestDTO.nomeCompleto(), cpfNormalizado, requestDTO.dataNascimento(), LocalDate.now(clock));
 
         String senhaCriptografada = requestDTO.novaSenha() != null ? passwordEncoder.encode(requestDTO.novaSenha()) : null;
 

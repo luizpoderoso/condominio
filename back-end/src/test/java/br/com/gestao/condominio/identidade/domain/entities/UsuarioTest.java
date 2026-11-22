@@ -13,11 +13,30 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
-/** Regras da entidade Usuario sobre edição e redefinição de senha. */
+/** Regras da entidade Usuario sobre maioridade, edição e redefinição de senha. */
 class UsuarioTest {
 
+    private static final LocalDate HOJE = LocalDate.of(2026, 11, 12);
+
     private Usuario ativo() {
-        return new Usuario("Maria Souza", "maria@email.com", "12345678909", LocalDate.of(1990, 5, 20), "hash-antigo");
+        return new Usuario("Maria Souza", "maria@email.com", "12345678909", LocalDate.of(1990, 5, 20), "hash-antigo", HOJE);
+    }
+
+    @Test
+    void maioridadeEConferidaNaDataInformada() {
+        LocalDate faz18Amanha = HOJE.minusYears(18).plusDays(1);
+        Usuario usuario = ativo();
+
+        assertThatThrownBy(() -> usuario.setDataNascimento(faz18Amanha, HOJE)).isInstanceOf(RegraDeNegocioException.class);
+
+        usuario.setDataNascimento(faz18Amanha, HOJE.plusDays(1));
+        assertThat(usuario.getDataNascimento()).isEqualTo(faz18Amanha);
+    }
+
+    @Test
+    void naoExisteSetterDeNascimentoSemValidacaoDeMaioridade() {
+        assertThat(Usuario.class.getMethods())
+                .noneMatch(metodo -> metodo.getName().equals("setDataNascimento") && metodo.getParameterCount() == 1);
     }
 
     private Usuario inativo() {

@@ -35,6 +35,10 @@ const FILTROS_VAZIOS = { status: "" as StatusEncomenda | "", de: "", ate: "" };
 const NOVA_VAZIA = { unidadeId: "", porte: "" as PorteEncomenda | "", descricao: "" };
 
 
+function periodoInvertido({ de, ate }: { de: string; ate: string }): boolean {
+  return de !== "" && ate !== "" && de > ate;
+}
+
 function descricaoLonga(descricao: string | null): boolean {
   return Boolean(descricao) && (descricao!.length > LIMITE_DESCRICAO_RESUMIDA || descricao!.split("\n").length > LIMITE_LINHAS_RESUMIDAS);
 }
@@ -57,9 +61,8 @@ export default function ManterEncomendasPage() {
   const [pagina, setPagina] = useState<Pagina<Encomenda> | null>(null);
   const [numeroPagina, setNumeroPagina] = useState(0);
   const [recarga, setRecarga] = useState(0); // muda a cada registro/alteração de status para refazer a consulta
-  const [rascunho, setRascunho] = useState(FILTROS_VAZIOS);
-  const [filtros, setFiltros] = useState(FILTROS_VAZIOS);
-  const [erroFiltro, setErroFiltro] = useState("");
+  const [rascunho, setRascunho] = useState(FILTROS_VAZIOS); // o que está nos campos
+  const [filtros, setFiltros] = useState(FILTROS_VAZIOS); // o último filtro válido, usado na consulta
   const [erroLista, setErroLista] = useState("");
   const [sucesso, setSucesso] = useState("");
 
@@ -102,22 +105,12 @@ export default function ManterEncomendasPage() {
     return () => { atual = false; };
   }, [filtros, numeroPagina, recarga]);
 
-  function filtrar(evento: FormEvent) {
-    evento.preventDefault();
-    if (rascunho.de && rascunho.ate && rascunho.de > rascunho.ate) {
-      setErroFiltro("A data inicial deve ser anterior ou igual à data final.");
-      return;
-    }
-    setErroFiltro("");
-    setFiltros(rascunho);
+  function alterarFiltro(alteracao: Partial<typeof rascunho>) {
+    const novos = { ...rascunho, ...alteracao };
+    setRascunho(novos);
+    if (periodoInvertido(novos)) return;
+    setFiltros(novos);
     setNumeroPagina(0); // outro filtro, outra lista: volta para a primeira página
-  }
-
-  function limparFiltros() {
-    setErroFiltro("");
-    setRascunho(FILTROS_VAZIOS);
-    setFiltros(FILTROS_VAZIOS);
-    setNumeroPagina(0);
   }
 
   function abrirRegistro() {
@@ -196,10 +189,10 @@ export default function ManterEncomendasPage() {
         {podeGerir && <Button onClick={abrirRegistro}><Plus />Nova encomenda</Button>}
       </div>
 
-      <Filtros onSubmit={filtrar}>
+      <Filtros>
         <CampoDeFiltro id="filtro-status" rotulo="Status" className="sm:w-44">
           <NativeSelect id="filtro-status" value={rascunho.status}
-            onChange={(e) => setRascunho({ ...rascunho, status: e.target.value as StatusEncomenda | "" })}>
+            onChange={(e) => alterarFiltro({ status: e.target.value as StatusEncomenda | "" })}>
             <option value="">Todos</option>
             {(Object.keys(ROTULO_STATUS_ENCOMENDA) as StatusEncomenda[]).map((status) => (
               <option key={status} value={status}>{ROTULO_STATUS_ENCOMENDA[status]}</option>
@@ -208,17 +201,15 @@ export default function ManterEncomendasPage() {
         </CampoDeFiltro>
         <CampoDeFiltro id="filtro-de" rotulo="De" className="sm:w-44">
           <Input id="filtro-de" type="date" max={dataDeHoje()} value={rascunho.de}
-            onChange={(e) => setRascunho({ ...rascunho, de: e.target.value })} />
+            onChange={(e) => alterarFiltro({ de: e.target.value })} />
         </CampoDeFiltro>
         <CampoDeFiltro id="filtro-ate" rotulo="Até" className="sm:w-44">
           <Input id="filtro-ate" type="date" value={rascunho.ate}
-            onChange={(e) => setRascunho({ ...rascunho, ate: e.target.value })} />
+            onChange={(e) => alterarFiltro({ ate: e.target.value })} />
         </CampoDeFiltro>
-        <div className="flex gap-2">
-          <Button type="submit">Filtrar</Button>
-          <Button type="button" variant="ghost" onClick={limparFiltros}>Limpar</Button>
-        </div>
-        {erroFiltro && <p role="alert" className="w-full text-sm text-destructive">{erroFiltro}</p>}
+        {periodoInvertido(rascunho) && (
+          <p role="alert" className="w-full text-sm text-destructive">A data inicial deve ser anterior ou igual à data final.</p>
+        )}
       </Filtros>
 
       {sucesso && <Alert><CircleCheck className="size-4" /><AlertDescription>{sucesso}</AlertDescription></Alert>}
