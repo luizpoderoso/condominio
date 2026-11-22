@@ -197,7 +197,6 @@ describe('Encomendas — filtros', () => {
         await agir(() => fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'PENDENTE' } }));
         await agir(() => fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-11-01' } }));
         await agir(() => fireEvent.change(screen.getByLabelText('Até'), { target: { value: '2026-11-12' } }));
-        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Filtrar' })));
 
         const parametros = ultimosParametros();
         expect(parametros.get('status')).toBe('PENDENTE');
@@ -206,31 +205,51 @@ describe('Encomendas — filtros', () => {
         expect(parametros.get('page')).toBe('0');
     });
 
-    it('não consulta a API quando a data inicial é posterior à final', async () => {
+    it('não consulta com período invertido e volta a consultar ao corrigir', async () => {
         iniciarSessaoDeTeste('PORTEIRO');
         renderizarApp('/encomendas');
         await lista();
+        await agir(() => fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-11-12' } }));
         const antes = chamadas('GET', '/api/encomendas').length;
 
-        await agir(() => fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-11-12' } }));
         await agir(() => fireEvent.change(screen.getByLabelText('Até'), { target: { value: '2026-11-01' } }));
-        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Filtrar' })));
 
         expect((await screen.findByRole('alert')).textContent).toBe('A data inicial deve ser anterior ou igual à data final.');
         expect(chamadas('GET', '/api/encomendas')).toHaveLength(antes);
+
+        await agir(() => fireEvent.change(screen.getByLabelText('Até'), { target: { value: '2026-11-15' } }));
+
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(ultimosParametros().get('ate')).toBe(new Date(2026, 10, 15, 23, 59, 59, 999).toISOString());
     });
 
-    it('Limpar remove os filtros da consulta', async () => {
+    it.each([
+        ['Status', 'status', 'ENTREGUE'],
+        ['De', 'de', '2026-11-01'],
+        ['Até', 'ate', '2026-11-12'],
+    ])('%s filtra ao alterar e sai da consulta ao esvaziar', async (rotulo, parametro, valor) => {
         iniciarSessaoDeTeste('PORTEIRO');
         renderizarApp('/encomendas');
         await lista();
-        await agir(() => fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'ENTREGUE' } }));
-        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Filtrar' })));
-        expect(ultimosParametros().get('status')).toBe('ENTREGUE');
 
-        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Limpar' })));
+        await agir(() => fireEvent.change(screen.getByLabelText(rotulo), { target: { value: valor } }));
+        expect(ultimosParametros().has(parametro)).toBe(true);
 
-        expect(ultimosParametros().has('status')).toBe(false);
+        await agir(() => fireEvent.change(screen.getByLabelText(rotulo), { target: { value: '' } }));
+        expect(ultimosParametros().has(parametro)).toBe(false);
+    });
+
+    it('volta para a primeira página ao filtrar', async () => {
+        rotas['GET /api/encomendas'] = { status: 200, corpo: { ...pagina([a101]), totalPages: 3 } };
+        iniciarSessaoDeTeste('PORTEIRO');
+        renderizarApp('/encomendas');
+        const proxima = await screen.findByRole('button', { name: /Próxima/ });
+        await agir(() => fireEvent.click(proxima));
+        expect(ultimosParametros().get('page')).toBe('1');
+
+        await agir(() => fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'PENDENTE' } }));
+
+        expect(ultimosParametros().get('page')).toBe('0');
     });
 });
 

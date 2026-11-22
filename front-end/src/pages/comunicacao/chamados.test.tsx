@@ -63,13 +63,12 @@ describe('Chamados — morador', () => {
         expect(fetchMock.mock.calls.some(([url]) => String(url).includes('status-disponiveis'))).toBe(false);
     });
 
-    it('envia o filtro de título à API ao clicar em Filtrar', async () => {
+    it('envia o filtro de título à API ao digitar', async () => {
         iniciarSessaoDeTeste('MORADOR');
         renderizarApp('/chamados');
         await screen.findByRole('list', { name: 'Lista de chamados' });
 
         await agir(() => fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'vazamento' } }));
-        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Filtrar' })));
 
         expect(fetchMock.mock.calls.some(([url]) => String(url).includes('titulo=vazamento'))).toBe(true);
     });
@@ -81,6 +80,60 @@ describe('Chamados — morador', () => {
 
         const dialogo = await abrirDetalhe();
         expect((await within(dialogo).findByRole('alert')).textContent).toBe('Chamado não encontrado.');
+    });
+});
+
+describe('Chamados — filtros', () => {
+    const ultimosParametros = () =>
+        new URL(String(fetchMock.mock.calls.filter(([url]) => String(url).startsWith('/api/chamados?')).at(-1)![0]), 'http://localhost').searchParams;
+
+    beforeEach(() => iniciarSessaoDeTeste('PORTEIRO'));
+
+    it('aplica as datas ao alterar e as remove ao esvaziar', async () => {
+        renderizarApp('/chamados');
+        await screen.findByRole('list', { name: 'Lista de chamados' });
+
+        for (const [rotulo, parametro, valor] of [['De', 'de', '2026-11-01'], ['Até', 'ate', '2026-11-12']]) {
+            await agir(() => fireEvent.change(screen.getByLabelText(rotulo), { target: { value: valor } }));
+            expect(ultimosParametros().get(parametro)).toBe(valor);
+
+            await agir(() => fireEvent.change(screen.getByLabelText(rotulo), { target: { value: '' } }));
+            expect(ultimosParametros().has(parametro)).toBe(false);
+        }
+    });
+
+    it('volta para a primeira página ao filtrar', async () => {
+        rotas['GET /api/chamados'] = { status: 200, corpo: { ...pagina([resumo('c1', 'Vazamento')]), totalPages: 3 } };
+        renderizarApp('/chamados');
+        const proxima = await screen.findByRole('button', { name: /Próxima/ });
+        await agir(() => fireEvent.click(proxima));
+        expect(ultimosParametros().get('page')).toBe('1');
+
+        await agir(() => fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'vaz' } }));
+
+        expect(ultimosParametros().get('page')).toBe('0');
+    });
+
+    it.each([200, 500])('ignora a resposta %i de uma busca antiga que chega depois da atual', async (status) => {
+        renderizarApp('/chamados');
+        await screen.findByText('Vazamento no corredor');
+
+        let responderAntiga!: (resposta: Response) => void;
+        fetchMock.mockImplementationOnce(() => new Promise<Response>((resolver) => { responderAntiga = resolver; }));
+        await agir(() => fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'vaz' } }));
+
+        rotas['GET /api/chamados'] = { status: 200, corpo: pagina([resumo('c2', 'Resultado atual')]) };
+        await agir(() => fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'vazamento' } }));
+        await screen.findByText('Resultado atual');
+
+        await act(async () => {
+            responderAntiga(new Response(JSON.stringify(pagina([resumo('c3', 'Resultado antigo')])), { status }));
+            await new Promise((resolver) => setTimeout(resolver, 0));
+        });
+
+        expect(screen.getByText('Resultado atual')).toBeTruthy();
+        expect(screen.queryByText('Resultado antigo')).toBeNull();
+        expect(screen.queryByRole('alert')).toBeNull();
     });
 });
 

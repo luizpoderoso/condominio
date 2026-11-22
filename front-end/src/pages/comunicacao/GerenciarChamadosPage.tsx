@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { CalendarDays, CircleCheck, Home, Plus, TriangleAlert } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -46,7 +46,6 @@ export default function GerenciarChamadosPage() {
   const [pagina, setPagina] = useState<Pagina<ChamadoResumo> | null>(null);
   const [numeroPagina, setNumeroPagina] = useState(0);
   const [recarga, setRecarga] = useState(0); // muda a cada alteração de status para refazer a consulta
-  const [rascunho, setRascunho] = useState(FILTROS_VAZIOS);
   const [filtros, setFiltros] = useState(FILTROS_VAZIOS);
   const [erroLista, setErroLista] = useState("");
   const [sucesso, setSucesso] = useState("");
@@ -68,34 +67,24 @@ export default function GerenciarChamadosPage() {
   const [erroEmissao, setErroEmissao] = useState("");
   const [enviando, setEnviando] = useState(false);
 
-  const carregar = useCallback(async () => {
-    try {
-      setErroLista("");
-      setPagina(await listarChamados({
-        titulo: filtros.titulo.trim(),
-        de: filtros.de,
-        ate: filtros.ate,
-        page: numeroPagina,
-        size: TAMANHO_PAGINA,
-      }));
-    } catch (e) {
-      setPagina(null);
-      setErroLista(mensagem(e));
-    }
-  }, [filtros, numeroPagina]);
+  useEffect(() => {
+    let atual = true; // descarta respostas de consultas antigas enquanto o usuário digita
+    setErroLista("");
+    listarChamados({
+      titulo: filtros.titulo.trim(),
+      de: filtros.de,
+      ate: filtros.ate,
+      page: numeroPagina,
+      size: TAMANHO_PAGINA,
+    })
+      .then((resultado) => { if (atual) setPagina(resultado); })
+      .catch((e) => { if (atual) { setPagina(null); setErroLista(mensagem(e)); } });
+    return () => { atual = false; };
+  }, [filtros, numeroPagina, recarga]);
 
-  useEffect(() => { carregar(); }, [carregar, recarga]);
-
-  function filtrar(evento: FormEvent) {
-    evento.preventDefault();
-    setFiltros(rascunho);
+  function alterarFiltro(alteracao: Partial<typeof filtros>) {
+    setFiltros({ ...filtros, ...alteracao });
     setNumeroPagina(0); // outro filtro, outra lista: volta para a primeira página
-  }
-
-  function limparFiltros() {
-    setRascunho(FILTROS_VAZIOS);
-    setFiltros(FILTROS_VAZIOS);
-    setNumeroPagina(0);
   }
 
   function abrirEmissao() {
@@ -190,20 +179,16 @@ export default function GerenciarChamadosPage() {
         {!ehEquipe && <Button onClick={abrirEmissao}><Plus />Novo chamado</Button>}
       </div>
 
-      <Filtros onSubmit={filtrar}>
+      <Filtros>
         <CampoDeFiltro id="filtro-titulo" rotulo="Título" className="sm:w-56">
-          <Input id="filtro-titulo" value={rascunho.titulo} onChange={(e) => setRascunho({ ...rascunho, titulo: e.target.value })} />
+          <Input id="filtro-titulo" value={filtros.titulo} onChange={(e) => alterarFiltro({ titulo: e.target.value })} />
         </CampoDeFiltro>
         <CampoDeFiltro id="filtro-de" rotulo="De" className="sm:w-44">
-          <Input id="filtro-de" type="date" value={rascunho.de} onChange={(e) => setRascunho({ ...rascunho, de: e.target.value })} />
+          <Input id="filtro-de" type="date" value={filtros.de} onChange={(e) => alterarFiltro({ de: e.target.value })} />
         </CampoDeFiltro>
         <CampoDeFiltro id="filtro-ate" rotulo="Até" className="sm:w-44">
-          <Input id="filtro-ate" type="date" value={rascunho.ate} onChange={(e) => setRascunho({ ...rascunho, ate: e.target.value })} />
+          <Input id="filtro-ate" type="date" value={filtros.ate} onChange={(e) => alterarFiltro({ ate: e.target.value })} />
         </CampoDeFiltro>
-        <div className="flex gap-2">
-          <Button type="submit">Filtrar</Button>
-          <Button type="button" variant="ghost" onClick={limparFiltros}>Limpar</Button>
-        </div>
       </Filtros>
 
       {sucesso && <Alert><CircleCheck className="size-4" /><AlertDescription>{sucesso}</AlertDescription></Alert>}
