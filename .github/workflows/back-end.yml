@@ -89,7 +89,7 @@ jobs:
         run: |
           ssh -i ~/.ssh/deploy_key ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} '
             set -e
-            cd /opt/backend
+            cd /opt/back-end
             [ -f app.jar ] && cp app.jar app.jar.bak
             mv app.jar.new app.jar
             sudo systemctl restart backend
