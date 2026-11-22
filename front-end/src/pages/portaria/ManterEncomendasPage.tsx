@@ -332,7 +332,7 @@ export default function ManterEncomendasPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={Boolean(acao)} onOpenChange={(aberto) => { if (!aberto) setAcao(null); }}>
+      <Dialog open={Boolean(acao)} onOpenChange={(aberto) => { if (!aberto && !atualizando) setAcao(null); }}>
         <DialogContent>
           <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>
           <DialogTitle>{entrega ? "Confirmar entrega?" : "Cancelar encomenda?"}</DialogTitle>
@@ -346,7 +346,7 @@ export default function ManterEncomendasPage() {
           </DialogDescription>
           {erroAcao && <p role="alert" className="text-sm text-destructive">{erroAcao}</p>}
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setAcao(null)}>Voltar</Button>
+            <Button variant="outline" onClick={() => setAcao(null)} disabled={atualizando}>Voltar</Button>
             <Button variant={entrega ? "default" : "destructive"} disabled={atualizando} onClick={confirmarAcao}>
               {entrega ? <PackageCheck /> : <Ban />}{entrega ? "Confirmar entrega" : "Confirmar cancelamento"}
             </Button>

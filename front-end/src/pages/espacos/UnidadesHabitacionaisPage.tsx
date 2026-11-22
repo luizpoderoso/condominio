@@ -46,6 +46,7 @@ export default function UnidadesHabitacionaisPage() {
 
   const [alteracao, setAlteracao] = useState<Alteracao | null>(null);
   const [erroAlteracao, setErroAlteracao] = useState("");
+  const [enviandoAlteracao, setEnviandoAlteracao] = useState(false);
 
   useEffect(() => {
     let atual = true; // descarta respostas de consultas antigas enquanto o usuário digita
@@ -99,6 +100,7 @@ export default function UnidadesHabitacionaisPage() {
   async function confirmarAlteracao() {
     if (!alteracao) return;
     const { unidade, operacao } = alteracao;
+    setEnviandoAlteracao(true);
     try {
       if (operacao === "inativar") {
         await inativarUnidade(unidade.id);
@@ -111,6 +113,8 @@ export default function UnidadesHabitacionaisPage() {
       setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroAlteracao(mensagem(e));
+    } finally {
+      setEnviandoAlteracao(false);
     }
   }
 
@@ -225,7 +229,7 @@ export default function UnidadesHabitacionaisPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={Boolean(alteracao)} onOpenChange={(aberto) => { if (!aberto) setAlteracao(null); }}>
+      <Dialog open={Boolean(alteracao)} onOpenChange={(aberto) => { if (!aberto && !enviandoAlteracao) setAlteracao(null); }}>
         <DialogContent>
           {inativando && <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>}
           <DialogTitle>{inativando ? "Inativar unidade?" : "Reativar unidade?"}</DialogTitle>
@@ -236,10 +240,10 @@ export default function UnidadesHabitacionaisPage() {
           </DialogDescription>
           {erroAlteracao && <p role="alert" className="text-sm text-destructive">{erroAlteracao}</p>}
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setAlteracao(null)}>Voltar</Button>
+            <Button variant="outline" onClick={() => setAlteracao(null)} disabled={enviandoAlteracao}>Voltar</Button>
             {inativando
-              ? <Button variant="destructive" onClick={confirmarAlteracao}><Ban />Confirmar inativação</Button>
-              : <Button onClick={confirmarAlteracao}><RotateCcw />Confirmar reativação</Button>}
+              ? <Button variant="destructive" onClick={confirmarAlteracao} disabled={enviandoAlteracao}><Ban />Confirmar inativação</Button>
+              : <Button onClick={confirmarAlteracao} disabled={enviandoAlteracao}><RotateCcw />Confirmar reativação</Button>}
           </DialogFooter>
         </DialogContent>
       </Dialog>

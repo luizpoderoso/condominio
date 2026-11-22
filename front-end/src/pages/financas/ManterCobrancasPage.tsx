@@ -340,7 +340,7 @@ export default function ManterCobrancasPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={baixando !== null} onOpenChange={(aberto) => { if (!aberto) setBaixando(null); }}>
+      <Dialog open={baixando !== null} onOpenChange={(aberto) => { if (!aberto && !enviandoBaixa) setBaixando(null); }}>
         <DialogContent>
           <DialogTitle>Dar baixa na cobrança</DialogTitle>
           {baixando && (
@@ -355,7 +355,7 @@ export default function ManterCobrancasPage() {
               </div>
               {erroBaixa && <p role="alert" className="text-sm text-destructive">{erroBaixa}</p>}
               <DialogFooter className="gap-2">
-                <Button type="button" variant="outline" onClick={() => setBaixando(null)}>Cancelar</Button>
+                <Button type="button" variant="outline" onClick={() => setBaixando(null)} disabled={enviandoBaixa}>Cancelar</Button>
                 <Button type="submit" disabled={!podeConfirmarBaixa}>{enviandoBaixa ? "Registrando…" : "Confirmar baixa"}</Button>
               </DialogFooter>
             </form>

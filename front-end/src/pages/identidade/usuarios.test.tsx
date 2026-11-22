@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Usuario } from '@/services/identidade/tipos';
-import { iniciarSessaoDeTeste, paginaDeTeste, renderizarApp, simularApi } from '@/test/utils';
+import { adiarProximaResposta, iniciarSessaoDeTeste, paginaDeTeste, renderizarApp, simularApi } from '@/test/utils';
 
 const usuario = (id: string, nomeCompleto: string, alteracoes: Partial<Usuario> = {}): Usuario => ({
     id, nomeCompleto, status: 'ATIVO', email: `${id}@condominio.com`, cpf: '12345678901',
@@ -627,5 +627,44 @@ describe('Redefinir senha do usuário', () => {
         expect((await screen.findByRole('alert')).textContent).toContain('usuário inativo');
         expect(screen.queryByLabelText('Nova senha')).toBeNull();
         expect(screen.getByText('Redefinir senha?')).toBeTruthy();
+    });
+});
+
+describe('Usuários — respostas fora de ordem', () => {
+    it('não mostra nos detalhes de um usuário a resposta atrasada de outro', async () => {
+        iniciarSessaoDeTeste('ADMINISTRADOR');
+        renderizarApp('/usuarios');
+        await lista();
+
+        const responderJoao = adiarProximaResposta(fetchMock);
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Ver detalhes de João Lima' })));
+        await agir(() => fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Fechar' })[0]));
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Ver detalhes de Maria Souza' })));
+        await within(screen.getByRole('dialog')).findByText('usuario-1@condominio.com');
+
+        await responderJoao({ status: 200, corpo: { ...joao, papeis: [{ id: 'p1', papel: 'MORADOR' }] } });
+
+        const dialogo = screen.getByRole('dialog');
+        expect(within(dialogo).getByText('usuario-1@condominio.com')).toBeTruthy();
+        expect(within(dialogo).queryByText('u2@condominio.com')).toBeNull();
+    });
+
+    it('não deixa fechar a redefinição enquanto a senha está sendo gerada', async () => {
+        iniciarSessaoDeTeste('ADMINISTRADOR');
+        renderizarApp('/usuarios');
+        await lista();
+
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Redefinir senha de João Lima' })));
+        const responder = adiarProximaResposta(fetchMock);
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: /Confirmar redefinição/ })));
+
+        expect((screen.getByRole('button', { name: 'Voltar' }) as HTMLButtonElement).disabled).toBe(true);
+        await agir(() => fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' }));
+        expect(screen.getByRole('dialog')).toBeTruthy();
+
+        await responder({ status: 200, corpo: { novaSenha: 'Abcd2345Efgh' } });
+
+        expect(screen.getByText(/Repasse a nova senha a João Lima/)).toBeTruthy();
+        expect(screen.getByLabelText('Nova senha').textContent).toBe('Abcd2345Efgh');
     });
 });

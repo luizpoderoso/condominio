@@ -203,7 +203,7 @@ export default function ManterVisitantesPage() {
 
       <VisitasDoVisitanteDialog visitante={paraDetalhar} onFechar={() => setParaDetalhar(null)} />
 
-      <Dialog open={Boolean(paraInativar)} onOpenChange={(aberto) => { if (!aberto) setParaInativar(null); }}>
+      <Dialog open={Boolean(paraInativar)} onOpenChange={(aberto) => { if (!aberto && !inativando) setParaInativar(null); }}>
         <DialogContent>
           <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>
           <DialogTitle>Inativar visitante?</DialogTitle>
@@ -212,7 +212,7 @@ export default function ManterVisitantesPage() {
           </DialogDescription>
           {erroInativacao && <p role="alert" className="text-sm text-destructive">{erroInativacao}</p>}
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setParaInativar(null)}>Voltar</Button>
+            <Button variant="outline" onClick={() => setParaInativar(null)} disabled={inativando}>Voltar</Button>
             <Button variant="destructive" disabled={inativando} onClick={confirmarInativacao}><Ban />Confirmar inativação</Button>
           </DialogFooter>
         </DialogContent>

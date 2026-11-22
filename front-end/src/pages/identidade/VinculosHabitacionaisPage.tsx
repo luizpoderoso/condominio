@@ -11,6 +11,7 @@ import { rotuloUnidade } from "@/lib/unidades";
 import { Label } from "@/components/ui/label";
 import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
 import { Paginacao } from "@/components/ui/paginacao";
+import { useRequisicaoAtual } from "@/lib/useRequisicaoAtual";
 import { iniciais } from "@/lib/utils";
 import { mensagemDeErro as mensagem } from "@/services/api";
 import { listarOpcoesDeUnidades } from "@/services/espacos/unidadesService";
@@ -40,6 +41,7 @@ export default function VinculosHabitacionaisPage() {
   const [removendo, setRemovendo] = useState<VinculoHabitacional | null>(null);
   const [erroVinculo, setErroVinculo] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const novaRequisicaoDeDetalhe = useRequisicaoAtual();
 
   useEffect(() => {
     let atual = true;
@@ -70,6 +72,7 @@ export default function VinculosHabitacionaisPage() {
   const selecionadaInadimplente = unidadePorId.get(novaUnidade)?.statusInadimplencia === "INADIMPLENTE";
 
   async function abrirGerenciamento(morador: Usuario) {
+    const ehAtual = novaRequisicaoDeDetalhe();
     setGerenciando(morador);
     setDetalhe(null);
     setErroDetalhe("");
@@ -77,10 +80,17 @@ export default function VinculosHabitacionaisPage() {
     setRemovendo(null);
     setErroVinculo("");
     try {
-      setDetalhe(await buscarUsuario(morador.id));
+      const usuario = await buscarUsuario(morador.id);
+      if (ehAtual()) setDetalhe(usuario);
     } catch (e) {
-      setErroDetalhe(mensagem(e));
+      if (ehAtual()) setErroDetalhe(mensagem(e));
     }
+  }
+
+  function fecharGerenciamento() {
+    if (enviando) return;
+    novaRequisicaoDeDetalhe();
+    setGerenciando(null);
   }
 
   async function alterarVinculo(operacao: () => Promise<void>) {
@@ -165,7 +175,7 @@ export default function VinculosHabitacionaisPage() {
 
       {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
 
-      <Dialog open={Boolean(gerenciando)} onOpenChange={(aberto) => { if (!aberto && !enviando) setGerenciando(null); }}>
+      <Dialog open={Boolean(gerenciando)} onOpenChange={(aberto) => { if (!aberto) fecharGerenciamento(); }}>
         <DialogContent onEscapeKeyDown={manterDialogoComListaAberta}>
           <DialogTitle>Vínculos de {gerenciando?.nomeCompleto}</DialogTitle>
           <DialogDescription>Unidades habitacionais a que o morador está vinculado.</DialogDescription>
@@ -245,7 +255,7 @@ export default function VinculosHabitacionaisPage() {
           )}
 
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setGerenciando(null)} disabled={enviando}>Fechar</Button>
+            <Button variant="outline" onClick={fecharGerenciamento} disabled={enviando}>Fechar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
