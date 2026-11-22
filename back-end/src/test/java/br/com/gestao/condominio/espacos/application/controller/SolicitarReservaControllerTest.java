@@ -8,14 +8,20 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -31,10 +37,23 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import({TestcontainersConfiguration.class, ContextPathMockMvcConfiguration.class, AutenticacaoDeTeste.class})
+@Import({TestcontainersConfiguration.class, ContextPathMockMvcConfiguration.class, AutenticacaoDeTeste.class, SolicitarReservaControllerTest.RelogioFixo.class})
 class SolicitarReservaControllerTest {
 
     private static final LocalDate AMANHA = LocalDate.now().plusDays(1);
+    private static final LocalTime HORA_ATUAL = LocalTime.of(7, 0);
+
+    // "Agora" é AMANHA às 07:00: antes dos turnos da massa de dados e sem esbarrar no @FutureOrPresent,
+    // que usa o relógio real.
+    @TestConfiguration
+    static class RelogioFixo {
+        @Bean
+        @Primary
+        Clock relogioDeTeste() {
+            ZoneId fuso = ZoneId.of("America/Sao_Paulo");
+            return Clock.fixed(AMANHA.atTime(HORA_ATUAL).atZone(fuso).toInstant(), fuso);
+        }
+    }
 
     @Autowired
     private MockMvc mockMvc;
@@ -271,6 +290,36 @@ class SolicitarReservaControllerTest {
         void dataNoPassadoRetorna400() throws Exception {
             solicitar(salaoId, moradorId, corpo(LocalDate.now().minusDays(1), turnoManhaId, unidadeAdimplenteId))
                     .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        void turnoQueJaComecouRetorna422() throws Exception {
+            UUID idTurno = UUID.randomUUID();
+            inserirTurno(idTurno, salaoId, "06:00", "07:30");
+
+            solicitar(salaoId, moradorId, corpo(AMANHA, idTurno, unidadeAdimplenteId))
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.detail").value("Este turno já começou. Escolha outro turno ou outra data."));
+            assertThat(totalReservas()).isZero();
+        }
+
+        @Test
+        void turnoQueComecaNesteInstanteRetorna422() throws Exception {
+            UUID idTurno = UUID.randomUUID();
+            inserirTurno(idTurno, salaoId, "07:00", "07:30");
+
+            solicitar(salaoId, moradorId, corpo(AMANHA, idTurno, unidadeAdimplenteId))
+                    .andExpect(status().isUnprocessableContent());
+            assertThat(totalReservas()).isZero();
+        }
+
+        @Test
+        void turnoQueJaComecouHojePodeSerReservadoParaOutroDia() throws Exception {
+            UUID idTurno = UUID.randomUUID();
+            inserirTurno(idTurno, salaoId, "06:00", "07:30");
+
+            solicitar(salaoId, moradorId, corpo(AMANHA.plusDays(1), idTurno, unidadeAdimplenteId))
+                    .andExpect(status().isCreated());
         }
 
         @Test

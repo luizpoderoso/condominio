@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Regras de domínio do cancelamento de reserva. */
@@ -34,6 +35,21 @@ class ReservaTest {
     @Test
     void inicioCombinaDataDaReservaComInicioDoTurno() {
         assertThat(reserva.getInicio()).isEqualTo(LocalDateTime.of(2026, 11, 11, 11, 0));
+    }
+
+    @Test
+    void permiteReservarAteOInstanteAnteriorAoInicio() {
+        assertThatCode(() -> reserva.garantirQueAindaNaoComecou(reserva.getInicio().minusSeconds(1)))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void naoPermiteReservarTurnoQueJaComecou() {
+        for (LocalDateTime agora : new LocalDateTime[]{reserva.getInicio(), reserva.getInicio().plusMinutes(30)}) {
+            assertThatThrownBy(() -> reserva.garantirQueAindaNaoComecou(agora))
+                    .isInstanceOf(RegraDeNegocioException.class)
+                    .hasMessageContaining("já começou");
+        }
     }
 
     @Test

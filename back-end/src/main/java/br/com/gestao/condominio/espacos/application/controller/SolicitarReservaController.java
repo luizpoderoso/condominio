@@ -19,7 +19,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -32,6 +34,7 @@ public class SolicitarReservaController {
     private final ReservaRepository reservaRepo;
     private final UnidadeHabitacionalRepository unidadeRepo;
     private final UsuarioContext usuarioContext;
+    private final Clock clock;
 
     // Carregamento de Espaços
     @GetMapping
@@ -118,6 +121,7 @@ public class SolicitarReservaController {
         novaReserva.setUnidade(unidade);
         novaReserva.setDataReserva(dto.data());
         novaReserva.setStatus(StatusReserva.ATIVA);
+        novaReserva.garantirQueAindaNaoComecou(LocalDateTime.now(clock));
 
         Reserva reservaSalva = reservaRepo.save(novaReserva);
 
