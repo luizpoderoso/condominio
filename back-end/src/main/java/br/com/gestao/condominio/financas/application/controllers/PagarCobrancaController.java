@@ -13,11 +13,14 @@ import br.com.gestao.condominio.financas.application.gateway.DadosPagamento;
 import br.com.gestao.condominio.financas.application.gateway.GatewayPagamento;
 import br.com.gestao.condominio.financas.application.gateway.SolicitacaoPagamento;
 import br.com.gestao.condominio.financas.application.gateway.StatusPagamentoGateway;
+import br.com.gestao.condominio.financas.application.services.WebhookPagamentoService;
 import br.com.gestao.condominio.financas.domain.entities.Cobranca;
 import br.com.gestao.condominio.financas.domain.enums.StatusCobranca;
 import br.com.gestao.condominio.financas.infrastructure.repositories.CobrancaRepository;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -29,9 +32,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-/** Pagar Cobrança pelo Gateway - abertura de pagamento e geração do link de checkout */
+/** Pagar Cobrança pelo Gateway - abertura de pagamento e geração do link de checkout, baixa manual do Administrador
+ * e recebimento da confirmação enviada pelo gateway repassada ao WebhookPagamentoService */
 @RestController
-@RequestMapping("/cobrancas")
 public class PagarCobrancaController {
 
     private final CobrancaRepository cobrancaRepository;
@@ -40,6 +43,7 @@ public class PagarCobrancaController {
     private final IEspacosIntegrationService espacosService;
     private final UsuarioContext usuarioContext;
     private final Clock clock;
+    private final WebhookPagamentoService webhookService;
     private final long minutosParaExpirar;
 
     public PagarCobrancaController(CobrancaRepository cobrancaRepository,
@@ -48,6 +52,7 @@ public class PagarCobrancaController {
                                    IEspacosIntegrationService espacosService,
                                    UsuarioContext usuarioContext,
                                    Clock clock,
+                                   WebhookPagamentoService webhookService,
                                    @Value("${app.pagamento.minutos-para-expirar:60}") long minutosParaExpirar) {
         this.cobrancaRepository = cobrancaRepository;
         this.gateway = gateway;
@@ -55,10 +60,11 @@ public class PagarCobrancaController {
         this.espacosService = espacosService;
         this.usuarioContext = usuarioContext;
         this.clock = clock;
+        this.webhookService = webhookService;
         this.minutosParaExpirar = minutosParaExpirar;
     }
 
-    @PostMapping("/{idCobranca}/pagamento")
+    @PostMapping("/cobrancas/{idCobranca}/pagamento")
     @PreAuthorize("hasRole('MORADOR')")
     public PagamentoCobrancaResponseDTO pagarCobranca(@PathVariable UUID idCobranca) {
 
@@ -92,7 +98,7 @@ public class PagarCobrancaController {
         return PagamentoCobrancaResponseDTO.de(cobranca.getId(), criado);
     }
 
-    @PostMapping("/{idCobranca}/pagamento-manual")
+    @PostMapping("/cobrancas/{idCobranca}/pagamento-manual")
     @PreAuthorize("hasRole('ADMINISTRADOR')")
     @Transactional
     public CobrancaResponseDTO pagarCobrancaManual(@PathVariable UUID idCobranca,
@@ -112,6 +118,20 @@ public class PagarCobrancaController {
             espacosService.marcarUnidadeComoAdimplente(idUnidade);
 
         return CobrancaResponseDTO.de(cobranca);
+    }
+
+    /** confirmação enviada pelo gateway: só recebe a notificação e repassa ao service. */
+    @PostMapping("/pagamentos/webhook")
+    public ResponseEntity<Void> receberNotificacao(
+            @RequestParam(name = "data.id", required = false) String idTransacao,
+            @RequestHeader(name = "x-signature", required = false) String assinatura,
+            @RequestHeader(name = "x-request-id", required = false) String idRequisicao) {
+
+        boolean aceita = webhookService.processarNotificacao(idTransacao, assinatura, idRequisicao);
+
+        return aceita
+                ? ResponseEntity.ok().build()
+                : ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
     }
 
     private Optional<DadosPagamento> reaproveitarPagamentoAberto(Cobranca cobranca) {

@@ -16,6 +16,7 @@ import br.com.gestao.condominio.financas.application.gateway.DadosPagamento;
 import br.com.gestao.condominio.financas.application.gateway.GatewayPagamento;
 import br.com.gestao.condominio.financas.application.gateway.SolicitacaoPagamento;
 import br.com.gestao.condominio.financas.application.gateway.StatusPagamentoGateway;
+import br.com.gestao.condominio.financas.application.services.WebhookPagamentoService;
 import br.com.gestao.condominio.financas.domain.entities.Cobranca;
 import br.com.gestao.condominio.financas.domain.enums.StatusCobranca;
 import br.com.gestao.condominio.financas.infrastructure.repositories.CobrancaRepository;
@@ -29,9 +30,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.PostMapping;
 
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
@@ -54,7 +58,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/** Os dois endpoints do controller: abrir o pagamento no gateway e a baixa manual do Administrador */
+/** Endpoints do controller: abrir o pagamento no gateway, baixa manual do Administrador e webhook do gateway */
 @ExtendWith(MockitoExtension.class)
 class PagarCobrancaControllerTest {
 
@@ -68,6 +72,7 @@ class PagarCobrancaControllerTest {
     @Mock IIdentidadeIntegrationService identidadeService;
     @Mock IEspacosIntegrationService espacosService;
     @Mock UsuarioContext usuarioContext;
+    @Mock WebhookPagamentoService webhookService;
 
     PagarCobrancaController controller;
     UnidadeHabitacional unidade;
@@ -76,7 +81,7 @@ class PagarCobrancaControllerTest {
 
     @BeforeEach
     void preparar() {
-        controller = new PagarCobrancaController(cobrancaRepo, gateway, identidadeService, espacosService, usuarioContext, RELOGIO, 30);
+        controller = new PagarCobrancaController(cobrancaRepo, gateway, identidadeService, espacosService, usuarioContext, RELOGIO, webhookService, 30);
 
         unidade = new UnidadeHabitacional();
         unidade.setId(UUID.randomUUID());
@@ -404,6 +409,54 @@ class PagarCobrancaControllerTest {
 
             assertThat(Arrays.stream(metodo.getParameterAnnotations()[1]).anyMatch(Valid.class::isInstance)).isTrue();
             assertThat(metodo.getAnnotation(Transactional.class)).isNotNull(); // a trava de escrita exige transação
+        }
+    }
+
+    @Nested
+    class ReceberNotificacao {
+
+        private static final String TRANSACAO = "TX-1";
+        private static final String ASSINATURA = "assinatura";
+        private static final String REQUISICAO = "req-1";
+
+        @Test
+        void notificacaoAceitaPeloServiceResponde200() {
+            when(webhookService.processarNotificacao(TRANSACAO, ASSINATURA, REQUISICAO)).thenReturn(true);
+
+            ResponseEntity<Void> resposta = controller.receberNotificacao(TRANSACAO, ASSINATURA, REQUISICAO);
+
+            assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.OK);
+            verify(webhookService).processarNotificacao(TRANSACAO, ASSINATURA, REQUISICAO);
+        }
+
+        @Test
+        void assinaturaNaoReconhecidaResponde401() {
+            when(webhookService.processarNotificacao(TRANSACAO, ASSINATURA, REQUISICAO)).thenReturn(false);
+
+            ResponseEntity<Void> resposta = controller.receberNotificacao(TRANSACAO, ASSINATURA, REQUISICAO);
+
+            assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        }
+
+        @Test
+        void aUrlDoWebhookCadastradaNoGatewayContinuaAMesma() throws NoSuchMethodException {
+            Method metodo = PagarCobrancaController.class
+                    .getMethod("receberNotificacao", String.class, String.class, String.class);
+
+            assertThat(metodo.getAnnotation(PostMapping.class).value()).containsExactly("/pagamentos/webhook");
+        }
+    }
+
+    @Nested
+    class Rotas {
+
+        @Test
+        void osCaminhosDosEndpointsDeCobrancaForamMantidos() throws NoSuchMethodException {
+            Method pagar = PagarCobrancaController.class.getMethod("pagarCobranca", UUID.class);
+            Method baixa = PagarCobrancaController.class.getMethod("pagarCobrancaManual", UUID.class, PagarCobrancaManualRequestDTO.class);
+
+            assertThat(pagar.getAnnotation(PostMapping.class).value()).containsExactly("/cobrancas/{idCobranca}/pagamento");
+            assertThat(baixa.getAnnotation(PostMapping.class).value()).containsExactly("/cobrancas/{idCobranca}/pagamento-manual");
         }
     }
 }
