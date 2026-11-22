@@ -1,4 +1,4 @@
-package br.com.gestao.condominio.financas.application.jobs;
+package br.com.gestao.condominio.financas.application.controllers;
 
 import br.com.gestao.condominio.core.interfaces.IEspacosIntegrationService;
 import br.com.gestao.condominio.espacos.domain.enums.StatusInadimplencia;
@@ -16,7 +16,7 @@ import java.util.UUID;
 // Rotina diária para mudar o status para inadimplente de unidades habitacionais sem cobranças pagas pós data de vencimento.
 @Component
 @RequiredArgsConstructor
-public class AtualizarStatusInadimplenciaJob {
+public class AtualizarStatusInadimplenciaController {
 
     private final CobrancaRepository cobrancaRepository;
     private final IEspacosIntegrationService espacosIntegrationService;

@@ -1,4 +1,4 @@
-package br.com.gestao.condominio.financas.application.jobs;
+package br.com.gestao.condominio.financas.application.controllers;
 
 import br.com.gestao.condominio.core.interfaces.IEspacosIntegrationService;
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
@@ -27,14 +27,14 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /** Rotina diária de atualização do status de inadimplência das unidades. */
-class AtualizarStatusInadimplenciaJobTest {
+class AtualizarStatusInadimplenciaControllerTest {
 
     private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
     private static final LocalDate HOJE = LocalDate.of(2026, 11, 20);
 
     private CobrancaRepository cobrancaRepository;
     private IEspacosIntegrationService espacosIntegrationService;
-    private AtualizarStatusInadimplenciaJob job;
+    private AtualizarStatusInadimplenciaController job;
 
     @BeforeEach
     void setUp() {
@@ -44,7 +44,7 @@ class AtualizarStatusInadimplenciaJobTest {
         // Relógio fixo em 20/11/2026 às 03:00, horário em que a rotina roda
         Clock clock = Clock.fixed(HOJE.atTime(3, 0).atZone(FUSO).toInstant(), FUSO);
 
-        job = new AtualizarStatusInadimplenciaJob(cobrancaRepository, espacosIntegrationService, clock);
+        job = new AtualizarStatusInadimplenciaController(cobrancaRepository, espacosIntegrationService, clock);
     }
 
     private UnidadeHabitacional unidadeComId() {
@@ -110,8 +110,8 @@ class AtualizarStatusInadimplenciaJobTest {
     void usaADataDoRelogioNoFusoDoCondominio() {
         // 02:30 UTC do dia 21 ainda é 23:30 do dia 20 em São Paulo
         Clock clockUtc = Clock.fixed(Instant.parse("2026-11-21T02:30:00Z"), FUSO);
-        AtualizarStatusInadimplenciaJob jobFuso =
-                new AtualizarStatusInadimplenciaJob(cobrancaRepository, espacosIntegrationService, clockUtc);
+        AtualizarStatusInadimplenciaController jobFuso =
+                new AtualizarStatusInadimplenciaController(cobrancaRepository, espacosIntegrationService, clockUtc);
         when(cobrancaRepository.findByStatusAndDataVencimentoBeforeAndUnidade_StatusInadimplencia(any(), any(), any()))
                 .thenReturn(List.of());
 
