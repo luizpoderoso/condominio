@@ -1,4 +1,4 @@
-package br.com.gestao.condominio.financas.application.jobs;
+package br.com.gestao.condominio.financas.application.controllers;
 
 import br.com.gestao.condominio.core.interfaces.IEspacosIntegrationService;
 import br.com.gestao.condominio.espacos.domain.enums.StatusInadimplencia;
