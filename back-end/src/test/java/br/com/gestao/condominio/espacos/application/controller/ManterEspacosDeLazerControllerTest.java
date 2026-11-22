@@ -17,6 +17,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -49,6 +50,9 @@ class ManterEspacosDeLazerControllerTest {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @Autowired
+    private Clock clock;
 
     @Autowired
     private AutenticacaoDeTeste autenticacao;
@@ -390,7 +394,7 @@ class ManterEspacosDeLazerControllerTest {
 
         @Test
         void inativarComReservaAtivaHojeRetorna409() throws Exception {
-            moverReservasAtivasPara(LocalDate.now());
+            moverReservasAtivasPara(LocalDate.now(clock));
 
             alterar(salaoId, "inativacao", "SINDICO").andExpect(status().isConflict());
             assertThat(statusNoBanco(salaoId)).isEqualTo("ATIVO");
@@ -408,7 +412,7 @@ class ManterEspacosDeLazerControllerTest {
 
         @Test
         void inativarComReservaAtivaNoPassadoRetorna200() throws Exception {
-            moverReservasAtivasPara(LocalDate.now().minusDays(1));
+            moverReservasAtivasPara(LocalDate.now(clock).minusDays(1));
 
             alterar(salaoId, "inativacao", "ADMINISTRADOR").andExpect(status().isOk());
             assertThat(statusNoBanco(salaoId)).isEqualTo("INATIVO");

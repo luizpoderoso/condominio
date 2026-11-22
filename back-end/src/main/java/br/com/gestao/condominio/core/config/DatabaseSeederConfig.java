@@ -16,6 +16,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.Clock;
 import java.time.LocalDate;
 
 @Configuration
@@ -26,7 +27,8 @@ public class DatabaseSeederConfig {
             UsuarioRepository usuarioRepository,
             UnidadeHabitacionalRepository unidadeRepository,
             PasswordEncoder encoder,
-            TransactionTemplate transacao) {
+            TransactionTemplate transacao,
+            Clock clock) {
         // Tudo numa transação: as entidades buscadas continuam ligadas à sessão,
         // e as listas carregadas sob demanda (papéis, vínculos) podem ser lidas e alteradas
         return args -> transacao.executeWithoutResult(status -> {
@@ -38,7 +40,8 @@ public class DatabaseSeederConfig {
                         emailAdmin,
                         "00000000000",
                         LocalDate.of(1980, 1, 1),
-                        encoder.encode("admin123"));
+                        encoder.encode("admin123"),
+                        LocalDate.now(clock));
                 return usuarioRepository.save(novoAdmin);
             });
 

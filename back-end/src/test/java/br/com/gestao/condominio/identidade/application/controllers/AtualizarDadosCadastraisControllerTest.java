@@ -15,7 +15,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -28,6 +31,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class AtualizarDadosCadastraisControllerTest {
+
+    private static final Clock RELOGIO = Clock.fixed(Instant.parse("2026-11-12T15:00:00Z"), ZoneId.of("America/Fortaleza"));
 
     // Codificador de senha de verdade (custo 4 para ficar rápido), igual ao IniciarSessaoControllerTest
     static final PasswordEncoder ENCODER = new BCryptPasswordEncoder(4);
@@ -43,11 +48,11 @@ class AtualizarDadosCadastraisControllerTest {
         // Repositório falso: não toca no banco, só responde o que mandarmos
         usuarioRepository = mock(UsuarioRepository.class);
         usuarioContext = mock(UsuarioContext.class);
-        controller = new AtualizarDadosCadastraisController(usuarioRepository, ENCODER, usuarioContext);
+        controller = new AtualizarDadosCadastraisController(usuarioRepository, ENCODER, usuarioContext, RELOGIO);
 
         // Usuário "salvo no banco" antes de cada teste
         usuario = new Usuario("Maria Souza", "maria@cond.com.br", "12345678909",
-                LocalDate.of(1990, 1, 1), ENCODER.encode(SENHA));
+                LocalDate.of(1990, 1, 1), ENCODER.encode(SENHA), LocalDate.now(RELOGIO));
         usuario.setId(UUID.randomUUID());
 
         // Simula o usuário logado: o controller só lê o id do UsuarioContext
@@ -148,7 +153,7 @@ class AtualizarDadosCadastraisControllerTest {
     @Test
     @DisplayName("Rejeita data de nascimento de menor de 18 anos")
     void menorDeIdade() {
-        var dataDeMenor = LocalDate.now().minusYears(17);
+        var dataDeMenor = LocalDate.now(RELOGIO).minusYears(17);
 
         assertThatThrownBy(() -> controller.atualizarDadosPerfil(
                 pedido(null, null, dataDeMenor, null, null, SENHA)))

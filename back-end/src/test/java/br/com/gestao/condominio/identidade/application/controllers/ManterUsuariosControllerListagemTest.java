@@ -33,7 +33,10 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -48,6 +51,8 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 @SuppressWarnings({"unchecked", "rawtypes"})
 class ManterUsuariosControllerListagemTest {
+
+    private static final Clock RELOGIO = Clock.fixed(Instant.parse("2026-11-12T15:00:00Z"), ZoneId.of("America/Fortaleza"));
 
     @Mock UsuarioRepository usuarioRepository;
     @Mock UsuarioContext usuarioContext;
@@ -71,7 +76,7 @@ class ManterUsuariosControllerListagemTest {
 
     @BeforeEach
     void preparar() {
-        controller = new ManterUsuariosController(usuarioContext, usuarioRepository, sessaoRepository, financasIntegrationService, encoder);
+        controller = new ManterUsuariosController(usuarioContext, usuarioRepository, sessaoRepository, financasIntegrationService, encoder, RELOGIO);
         lenient().when(usuarioContext.obterUsuarioLogado())
                 .thenReturn(new UsuarioAutenticado(UUID.randomUUID(), Papel.SINDICO));
         lenient().when(usuarioRepository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(Page.empty());
@@ -92,7 +97,7 @@ class ManterUsuariosControllerListagemTest {
 
     private Usuario usuario(String nome) {
         Usuario usuario = new Usuario(nome, nome.toLowerCase().replace(" ", ".") + "@email.com",
-                "12345678909", LocalDate.of(1990, 5, 20), "hash");
+                "12345678909", LocalDate.of(1990, 5, 20), "hash", LocalDate.now(RELOGIO));
         usuario.setId(UUID.randomUUID());
         return usuario;
     }

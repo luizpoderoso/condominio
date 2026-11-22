@@ -53,7 +53,7 @@ class RedefinirSenhaDoUsuarioControllerTest {
                 encoder, geradorDeSenha);
 
         usuarioAlvo = new Usuario("Maria da Silva", "maria@email.com", "12345678909",
-                LocalDate.of(1990, 5, 20), HASH_ANTIGO);
+                LocalDate.of(1990, 5, 20), HASH_ANTIGO, LocalDate.of(2026, 11, 12));
         usuarioAlvo.setId(ID_ALVO);
     }
 

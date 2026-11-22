@@ -19,7 +19,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -30,6 +33,8 @@ import static org.mockito.Mockito.*;
 /** Manter usuários: consulta de detalhes do usuário (GET /usuarios/{id}) */
 @ExtendWith(MockitoExtension.class)
 class ManterUsuariosControllerConsultaTest {
+
+    private static final Clock RELOGIO = Clock.fixed(Instant.parse("2026-11-12T15:00:00Z"), ZoneId.of("America/Fortaleza"));
 
     private static final UUID ID = UUID.randomUUID();
 
@@ -44,12 +49,12 @@ class ManterUsuariosControllerConsultaTest {
 
     @BeforeEach
     void preparar() {
-        controller = new ManterUsuariosController(usuarioContext, usuarioRepository, sessaoRepository, financasIntegrationService, encoder);
+        controller = new ManterUsuariosController(usuarioContext, usuarioRepository, sessaoRepository, financasIntegrationService, encoder, RELOGIO);
         lenient().when(usuarioContext.obterUsuarioLogado())
                 .thenReturn(new UsuarioAutenticado(UUID.randomUUID(), Papel.SINDICO));
 
         usuario = new Usuario("Maria da Silva", "maria@email.com", "12345678909",
-                LocalDate.of(1990, 5, 20), "hash");
+                LocalDate.of(1990, 5, 20), "hash", LocalDate.now(RELOGIO));
         usuario.setId(ID);
     }
 

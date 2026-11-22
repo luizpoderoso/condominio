@@ -43,8 +43,7 @@ class SolicitarReservaControllerTest {
     private static final LocalDate AMANHA = LocalDate.now().plusDays(1);
     private static final LocalTime HORA_ATUAL = LocalTime.of(7, 0);
 
-    // "Agora" é AMANHA às 07:00: antes dos turnos da massa de dados e sem esbarrar no @FutureOrPresent,
-    // que usa o relógio real.
+    // "Agora" é AMANHA às 07:00, antes dos turnos da massa de dados. O @FutureOrPresent segue o mesmo relógio.
     @TestConfiguration
     static class RelogioFixo {
         @Bean

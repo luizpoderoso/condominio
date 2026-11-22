@@ -25,6 +25,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -46,6 +47,7 @@ public class ManterEspacosDeLazerController {
 
     private final EspacoDeLazerRepository espacoRepo;
     private final ReservaRepository reservaRepo;
+    private final Clock clock;
 
     @GetMapping
     @Transactional(readOnly = true)
@@ -130,7 +132,7 @@ public class ManterEspacosDeLazerController {
     public EspacoDeLazerDetalheDTO inativar(@PathVariable UUID id) {
         EspacoDeLazer espaco = buscar(id);
         espaco.inativar(reservaRepo.existsByEspacoIdAndStatusAndDataReservaGreaterThanEqual(
-                id, StatusReserva.ATIVA, LocalDate.now()));
+                id, StatusReserva.ATIVA, LocalDate.now(clock)));
         return EspacoDeLazerDetalheDTO.de(espaco);
     }
 

@@ -23,6 +23,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -43,6 +44,7 @@ public class ManterUnidadesHabitacionaisController {
 
     private final UnidadeHabitacionalRepository unidadeRepo;
     private final ReservaRepository reservaRepo;
+    private final Clock clock;
 
     @GetMapping
     @Transactional(readOnly = true)
@@ -111,7 +113,7 @@ public class ManterUnidadesHabitacionaisController {
     public UnidadeHabitacionalDetalheDTO inativar(@PathVariable UUID id) {
         UnidadeHabitacional unidade = buscar(id);
         unidade.inativar(reservaRepo.existsByUnidadeIdAndStatusAndDataReservaGreaterThanEqual(
-                id, StatusReserva.ATIVA, LocalDate.now()));
+                id, StatusReserva.ATIVA, LocalDate.now(clock)));
         return UnidadeHabitacionalDetalheDTO.de(unidade);
     }
 

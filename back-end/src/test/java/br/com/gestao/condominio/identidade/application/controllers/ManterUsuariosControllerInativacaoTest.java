@@ -20,8 +20,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -34,6 +36,8 @@ import static org.mockito.Mockito.*;
 /** Manter usuários: inativação de usuário pelo administrador (DELETE /usuarios/{id}) */
 @ExtendWith(MockitoExtension.class)
 class ManterUsuariosControllerInativacaoTest {
+
+    private static final Clock RELOGIO = Clock.fixed(Instant.parse("2026-11-12T15:00:00Z"), ZoneId.of("America/Fortaleza"));
 
     private static final UUID ID_ALVO = UUID.randomUUID();
     private static final UUID ID_ADMIN = UUID.randomUUID();
@@ -50,10 +54,10 @@ class ManterUsuariosControllerInativacaoTest {
     @BeforeEach
     void preparar() {
         controller = new ManterUsuariosController(usuarioContext, usuarioRepository, sessaoRepository,
-                financasIntegrationService, encoder);
+                financasIntegrationService, encoder, RELOGIO);
 
         usuarioAlvo = new Usuario("Maria da Silva", "maria@email.com", "12345678909",
-                LocalDate.of(1990, 5, 20), "hash");
+                LocalDate.of(1990, 5, 20), "hash", LocalDate.now(RELOGIO));
         usuarioAlvo.setId(ID_ALVO);
 
         lenient().when(usuarioContext.obterUsuarioLogado())
