@@ -34,6 +34,46 @@ class UsuarioTest {
     }
 
     @Test
+    void nascidoEm29DeFevereiroCompleta18AnosEm1DeMarcoNoCadastroEEdicao() {
+        LocalDate nascimento = LocalDate.of(2008, 2, 29);
+        Usuario usuario = ativo();
+
+        assertThatThrownBy(() -> usuario.setDataNascimento(nascimento, LocalDate.of(2026, 2, 28)))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("O usuário deve ter pelo menos 18 anos.");
+        assertThatThrownBy(() -> new Usuario("Ana", "ana@email.com", "52998224725", nascimento, "hash", LocalDate.of(2026, 2, 28)))
+                .isInstanceOf(RegraDeNegocioException.class);
+
+        usuario.setDataNascimento(nascimento, LocalDate.of(2026, 3, 1));
+        assertThat(usuario.getDataNascimento()).isEqualTo(nascimento);
+        assertThat(new Usuario("Ana", "ana@email.com", "52998224725", nascimento, "hash", LocalDate.of(2026, 3, 1)).getDataNascimento())
+                .isEqualTo(nascimento);
+    }
+
+    @Test
+    void nascidoEm29DeFevereiroCompleta18AnosEm1DeMarcoNoMinhaConta() {
+        LocalDate nascimento = LocalDate.of(2008, 2, 29);
+        Usuario usuario = ativo();
+
+        assertThatThrownBy(() -> usuario.atualizarDadosCadastrais(null, null, nascimento, LocalDate.of(2026, 2, 28)))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("O usuário deve ter pelo menos 18 anos.");
+
+        usuario.atualizarDadosCadastrais(null, null, nascimento, LocalDate.of(2026, 3, 1));
+        assertThat(usuario.getDataNascimento()).isEqualTo(nascimento);
+    }
+
+    @Test
+    void nascidosNosDiasVizinhosCompletam18AnosNoProprioDia() {
+        Usuario usuario = ativo();
+
+        usuario.setDataNascimento(LocalDate.of(2008, 2, 28), LocalDate.of(2026, 2, 28));
+        assertThatThrownBy(() -> usuario.setDataNascimento(LocalDate.of(2008, 3, 1), LocalDate.of(2026, 2, 28)))
+                .isInstanceOf(RegraDeNegocioException.class);
+        usuario.setDataNascimento(LocalDate.of(2008, 3, 1), LocalDate.of(2026, 3, 1));
+    }
+
+    @Test
     void naoExisteSetterDeNascimentoSemValidacaoDeMaioridade() {
         assertThat(Usuario.class.getMethods())
                 .noneMatch(metodo -> metodo.getName().equals("setDataNascimento") && metodo.getParameterCount() == 1);
