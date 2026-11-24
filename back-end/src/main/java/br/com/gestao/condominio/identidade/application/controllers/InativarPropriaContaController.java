@@ -45,7 +45,7 @@ public class InativarPropriaContaController {
                 throw new RegraDeNegocioException("O Administrador não pode inativar a própria conta se não houver outro administrador ativo no sistema.");
         }
 
-        usuario.setStatus(StatusUsuario.INATIVO, financasIntegrationService);
+        usuario.inativar(financasIntegrationService.usuarioPossuiPendenciasFinanceiras(usuario));
 
         sessaoRepository.revogarSessoesAtivasDoUsuario(usuario.getId(), Instant.now());
 

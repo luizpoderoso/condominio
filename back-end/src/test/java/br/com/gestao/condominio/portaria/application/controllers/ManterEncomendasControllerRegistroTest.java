@@ -93,7 +93,7 @@ class ManterEncomendasControllerRegistroTest {
     void salvaEncomendaPendenteNaUnidadeInformadaComADataDoRelogio() {
         unidadeExiste();
 
-        controller.registar(new EncomendaRequestDTO(ID_UNIDADE, PorteEncomenda.GRANDE, "Caixa de eletrodoméstico"));
+        controller.registrar(new EncomendaRequestDTO(ID_UNIDADE, PorteEncomenda.GRANDE, "Caixa de eletrodoméstico"));
 
         ArgumentCaptor<Encomenda> salva = ArgumentCaptor.forClass(Encomenda.class);
         verify(encomendaRepositoy).save(salva.capture());
@@ -109,7 +109,7 @@ class ManterEncomendasControllerRegistroTest {
         unidadeExiste();
 
         ResponseEntity<EncomendaResponseDTO> resposta =
-                controller.registar(new EncomendaRequestDTO(ID_UNIDADE, PorteEncomenda.PEQUENO, "Envelope"));
+                controller.registrar(new EncomendaRequestDTO(ID_UNIDADE, PorteEncomenda.PEQUENO, "Envelope"));
 
         assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         EncomendaResponseDTO corpo = resposta.getBody();
@@ -127,7 +127,7 @@ class ManterEncomendasControllerRegistroTest {
         unidadeExiste();
 
         ResponseEntity<EncomendaResponseDTO> resposta =
-                controller.registar(new EncomendaRequestDTO(ID_UNIDADE, null, null));
+                controller.registrar(new EncomendaRequestDTO(ID_UNIDADE, null, null));
 
         assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         ArgumentCaptor<Encomenda> salva = ArgumentCaptor.forClass(Encomenda.class);
@@ -141,7 +141,7 @@ class ManterEncomendasControllerRegistroTest {
         when(espacosIntegrationService.buscarUnidadePorId(ID_UNIDADE))
                 .thenThrow(new RecursoNaoEncontradoException("Unidade Habitacional não encontrada"));
 
-        assertThatThrownBy(() -> controller.registar(new EncomendaRequestDTO(ID_UNIDADE, PorteEncomenda.MEDIO, null)))
+        assertThatThrownBy(() -> controller.registrar(new EncomendaRequestDTO(ID_UNIDADE, PorteEncomenda.MEDIO, null)))
                 .isInstanceOf(RecursoNaoEncontradoException.class)
                 .hasMessage("Unidade Habitacional não encontrada");
         verify(encomendaRepositoy, never()).save(any());
@@ -151,7 +151,7 @@ class ManterEncomendasControllerRegistroTest {
     void registrarNaoDependeDoUsuarioLogadoNemDeVinculos() {
         unidadeExiste();
 
-        controller.registar(new EncomendaRequestDTO(ID_UNIDADE, null, null));
+        controller.registrar(new EncomendaRequestDTO(ID_UNIDADE, null, null));
 
         verifyNoInteractions(usuarioContext, identidadeIntegrationService);
     }
@@ -197,7 +197,7 @@ class ManterEncomendasControllerRegistroTest {
     // ---------- apoio ----------
 
     private static Method metodoRegistrar() throws NoSuchMethodException {
-        return ManterEncomendasController.class.getMethod("registar", EncomendaRequestDTO.class);
+        return ManterEncomendasController.class.getMethod("registrar", EncomendaRequestDTO.class);
     }
 
     private static Set<String> mensagens(EncomendaRequestDTO dto) {

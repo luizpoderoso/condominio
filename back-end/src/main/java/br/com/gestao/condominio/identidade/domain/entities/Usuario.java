@@ -3,7 +3,6 @@ package br.com.gestao.condominio.identidade.domain.entities;
 import br.com.gestao.condominio.core.exception.ConflitoException;
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
-import br.com.gestao.condominio.core.interfaces.IFinancasIntegrationService;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
 import jakarta.persistence.*;
@@ -32,7 +31,9 @@ import org.hibernate.type.SqlTypes;
 @NoArgsConstructor
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class Usuario {
-    /** @param hoje data atual no fuso do condomínio, para conferir a maioridade */
+    /**
+     * @param hoje data atual no fuso do condomínio, para conferir a maioridade
+     */
     public Usuario(String nomeCompleto, String email, String cpf, LocalDate dataNascimento, String senha, LocalDate hoje) {
         this.nomeCompleto = nomeCompleto;
         this.email = email;
@@ -80,66 +81,69 @@ public class Usuario {
     @OneToMany(fetch = FetchType.LAZY, mappedBy = "usuario", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<VinculoHabitacional> vinculos = new ArrayList<>();
 
-    public void setStatus(StatusUsuario statusNovo, IFinancasIntegrationService financasIntegrationService) {
-        if (status == statusNovo)
-            throw new ConflitoException("Usuário já possui esse status.");
+    public void inativar(boolean possuiPendenciasFinanceiras) {
+        if (status == StatusUsuario.INATIVO)
+            throw new ConflitoException("O usuário já está inativo.");
 
-        if (statusNovo == StatusUsuario.INATIVO) {
-            // Não pode inativar quando possui vínculos habitacionais
-            if (!vinculos.isEmpty())
-                throw new RegraDeNegocioException("Não é possível inativar um usuário que possui vínculo a uma unidade habitacional.");
+        if (!vinculos.isEmpty())
+            throw new RegraDeNegocioException("Não é possível inativar um usuário que possui vínculo a uma unidade habitacional.");
 
-            // Não pode inativar com pendências financeiras
-            boolean possuiPendencias = financasIntegrationService.usuarioPossuiPendenciasFinanceiras(this);
-            if (possuiPendencias)
-                throw new RegraDeNegocioException("O usuário não pode ser inativado se possuir pendências financeiras.");
+        if (possuiPendenciasFinanceiras)
+            throw new RegraDeNegocioException("O usuário não pode ser inativado se possuir pendências financeiras.");
 
-            nomeCompleto = "Usuário Anonimizado";
-            email = "anonimo@cond.com.br";
-            cpf = "00000000000";
-            dataNascimento = LocalDate.MIN;
-        }
-
-        this.status = statusNovo;
+        nomeCompleto = "Usuário Anonimizado";
+        email = "anonimo@cond.com.br";
+        cpf = "00000000000";
+        dataNascimento = LocalDate.MIN;
+        status = StatusUsuario.INATIVO;
     }
 
-    /** Dados cadastrais de um usuário inativo (anonimizado) não podem ser editados. */
+    /**
+     * Dados cadastrais de um usuário inativo (anonimizado) não podem ser editados.
+     */
     public void garantirQuePodeSerEditado() {
         if (status == StatusUsuario.INATIVO)
             throw new RegraDeNegocioException("Não é possível editar dados cadastrais de um usuário inativo.");
     }
 
-    /** Usuários inativos não podem ter a senha redefinida. Conferido antes de gerar a nova senha. */
+    /**
+     * Usuários inativos não podem ter a senha redefinida. Conferido antes de gerar a nova senha.
+     */
     public void garantirQueSenhaPodeSerRedefinida() {
         if (status == StatusUsuario.INATIVO)
             throw new RegraDeNegocioException("Não é possível redefinir a senha de um usuário inativo");
     }
 
-    /** Troca a senha por uma nova (já codificada). */
+    /**
+     * Troca a senha por uma nova (já codificada).
+     */
     public void redefinirSenha(String senhaCodificada) {
         garantirQueSenhaPodeSerRedefinida();
         this.senha = senhaCodificada;
     }
 
-    public void atualizarDadosCadastrais (String nomeCompleto, String cpf, LocalDate dataNascimento, LocalDate hoje){
+    public void atualizarDadosCadastrais(String nomeCompleto, String cpf, LocalDate dataNascimento, LocalDate hoje) {
+        garantirQuePodeSerEditado();
 
         if (nomeCompleto != null && !nomeCompleto.isBlank()) {
-                this.nomeCompleto = nomeCompleto.trim();
+            this.nomeCompleto = nomeCompleto.trim();
         }
-        if (cpf != null){
+        if (cpf != null) {
             this.cpf = cpf;
         }
-        if (dataNascimento != null){
+        if (dataNascimento != null) {
             setDataNascimento(dataNascimento, hoje);
         }
 
     }
 
-    public void atualizarCredenciais (String email, String senha){
-        if(email != null){
+    public void atualizarCredenciais(String email, String senha) {
+        garantirQuePodeSerEditado();
+
+        if (email != null) {
             this.email = email;
         }
-        if(senha != null){
+        if (senha != null) {
             this.senha = senha;
         }
     }

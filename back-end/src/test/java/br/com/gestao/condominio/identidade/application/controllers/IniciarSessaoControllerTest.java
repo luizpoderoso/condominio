@@ -9,7 +9,6 @@ import br.com.gestao.condominio.identidade.domain.entities.PapelUsuario;
 import br.com.gestao.condominio.identidade.domain.entities.Sessao;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
-import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.SessaoRepository;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -81,7 +80,7 @@ class IniciarSessaoControllerTest {
 
     @Test
     void loginDeUsuarioInativoResponde401() {
-        usuario.setStatus(StatusUsuario.INATIVO, usuarioSemPendencias -> false);
+        usuario.inativar(false);
 
         assertThatThrownBy(() -> controller.iniciarSessao(new IniciarSessaoRequestDTO(EMAIL, SENHA)))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
@@ -129,7 +128,7 @@ class IniciarSessaoControllerTest {
     @Test
     void selecionarPapelDeUsuarioInativadoAposEtapa1Responde401() {
         String preAuth = jwtTokenProvider.gerarPreAuthToken(usuario);
-        usuario.setStatus(StatusUsuario.INATIVO, usuarioSemPendencias -> false);
+        usuario.inativar(false);
         when(usuarioRepository.findById(usuario.getId())).thenReturn(Optional.of(usuario));
 
         assertThatThrownBy(() -> controller.selecionarPapel(new SelecionarPapelRequestDTO(preAuth, Papel.MORADOR)))
