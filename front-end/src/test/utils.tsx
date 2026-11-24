@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react';
+import { act, fireEvent, render, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
 import { Rotas } from '@/App';
@@ -71,4 +71,14 @@ export function adiarProximaResposta(fetchMock: ReturnType<typeof simularApi>) {
         resolver(new Response(JSON.stringify(corpo ?? null), { status }));
         await new Promise((resolve) => setTimeout(resolve, 0)); // deixa o corpo ser lido e a tela reagir
     });
+}
+
+/**
+ * Escolhe `AAAA-MM` num CampoMes: `campoDoMes` é o select do mês (o que o rótulo da tela aponta);
+ * o select do ano fica ao lado dele.
+ */
+export function escolherMes(campoDoMes: HTMLElement, mes: string): void {
+    const [ano, numero] = mes.split('-');
+    fireEvent.change(campoDoMes, { target: { value: numero } });
+    fireEvent.change(within(campoDoMes.parentElement!).getByLabelText('Ano'), { target: { value: ano } });
 }

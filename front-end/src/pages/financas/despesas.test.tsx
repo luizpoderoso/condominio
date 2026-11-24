@@ -2,7 +2,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Pagina } from '@/services/comunicacao/tipos';
 import type { Despesa } from '@/services/financas/tipos';
-import { adiarProximaResposta, iniciarSessaoDeTeste, renderizarApp, simularApi } from '@/test/utils';
+import { adiarProximaResposta, escolherMes, iniciarSessaoDeTeste, renderizarApp, simularApi } from '@/test/utils';
 
 const despesa = (id: string, detalhes: string, valor: number, status: Despesa['status'] = 'ATIVA'): Despesa => ({
     id, detalhes, valor, mesReferencia: '2026-11', status,
@@ -68,7 +68,7 @@ describe('Despesas — síndico', () => {
         await abrirTela('SINDICO');
 
         await agir(() => fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'ATIVA' } }));
-        await agir(() => fireEvent.change(screen.getByLabelText('Mês'), { target: { value: '2026-11' } }));
+        await agir(() => escolherMes(screen.getByLabelText('Mês'), '2026-11'));
 
         const ultima = urlsChamadas().filter((url) => url.startsWith('/api/despesas?')).pop()!;
         const consulta = new URLSearchParams(ultima.split('?')[1]);
@@ -77,15 +77,14 @@ describe('Despesas — síndico', () => {
         expect(consulta.get('page')).toBe('0');
     });
 
-    it('não envia à API um mês com ano de 5 dígitos', async () => {
+    it('não filtra por mês enquanto só o mês estiver escolhido, sem o ano', async () => {
         await abrirTela('SINDICO');
         const antes = urlsChamadas().length;
 
-        await agir(() => fireEvent.change(screen.getByLabelText('Mês'), { target: { value: '11111-04' } }));
+        await agir(() => fireEvent.change(screen.getByLabelText('Mês'), { target: { value: '04' } }));
 
         const novas = urlsChamadas().slice(antes).filter((url) => url.startsWith('/api/despesas?'));
         for (const url of novas) expect(new URLSearchParams(url.split('?')[1]).get('mes')).toBeFalsy();
-        expect(screen.getByText(/Informe um ano entre/)).toBeTruthy();
     });
 
     it('mostra a mensagem da API quando a listagem falha', async () => {
@@ -117,7 +116,7 @@ describe('Despesas — administrador', () => {
         await agir(() => {
             fireEvent.change(within(dialogo).getByLabelText('Detalhes da despesa'), { target: { value: '  Limpeza da caixa d’água  ' } });
             fireEvent.change(within(dialogo).getByLabelText('Valor (R$)'), { target: { value: '1500.50' } });
-            fireEvent.change(within(dialogo).getByLabelText('Mês de referência'), { target: { value: '2026-11' } });
+            escolherMes(within(dialogo).getByLabelText('Mês de referência'), '2026-11');
         });
         await agir(() => fireEvent.click(within(dialogo).getByRole('button', { name: 'Registrar despesa' })));
 
@@ -127,7 +126,7 @@ describe('Despesas — administrador', () => {
         expect(screen.queryByRole('dialog')).toBeNull();
     });
 
-    it('não deixa registrar com mês de ano com 5 dígitos', async () => {
+    it('não deixa registrar sem o ano do mês de referência', async () => {
         await abrirTela('ADMINISTRADOR');
         await agir(() => fireEvent.click(screen.getByRole('button', { name: /Nova despesa/ })));
         const dialogo = await screen.findByRole('dialog');
@@ -135,7 +134,7 @@ describe('Despesas — administrador', () => {
         await agir(() => {
             fireEvent.change(within(dialogo).getByLabelText('Detalhes da despesa'), { target: { value: 'Conta de água' } });
             fireEvent.change(within(dialogo).getByLabelText('Valor (R$)'), { target: { value: '100' } });
-            fireEvent.change(within(dialogo).getByLabelText('Mês de referência'), { target: { value: '11111-04' } });
+            fireEvent.change(within(dialogo).getByLabelText('Ano'), { target: { value: '' } });
         });
         expect((within(dialogo).getByRole('button', { name: 'Registrar despesa' }) as HTMLButtonElement).disabled).toBe(true);
     });
@@ -170,7 +169,8 @@ describe('Despesas — administrador', () => {
         const dialogo = await screen.findByRole('dialog');
 
         expect((within(dialogo).getByLabelText('Valor (R$)') as HTMLInputElement).value).toBe('1500');
-        expect((within(dialogo).getByLabelText('Mês de referência') as HTMLInputElement).value).toBe('2026-11');
+        expect((within(dialogo).getByLabelText('Mês de referência') as HTMLSelectElement).value).toBe('11');
+        expect((within(dialogo).getByLabelText('Ano') as HTMLSelectElement).value).toBe('2026');
         await agir(() => fireEvent.change(within(dialogo).getByLabelText('Valor (R$)'), { target: { value: '1800' } }));
         await agir(() => fireEvent.click(within(dialogo).getByRole('button', { name: 'Salvar alterações' })));
 

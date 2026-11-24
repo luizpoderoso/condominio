@@ -2,7 +2,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Pagina } from '@/services/comunicacao/tipos';
 import type { Cobranca } from '@/services/financas/tipos';
-import { adiarProximaResposta, iniciarSessaoDeTeste, renderizarApp, simularApi } from '@/test/utils';
+import { adiarProximaResposta, escolherMes, iniciarSessaoDeTeste, renderizarApp, simularApi } from '@/test/utils';
 
 const cobranca = (
     id: string, unidade: string, valor: number, vencimento: string,
@@ -99,20 +99,20 @@ describe('Cobranças — morador', () => {
         await abrirTela('MORADOR');
 
         await agir(() => fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'PENDENTE' } }));
-        await agir(() => fireEvent.change(screen.getByLabelText('Mês'), { target: { value: '2026-11' } }));
+        await agir(() => escolherMes(screen.getByLabelText('Mês'), '2026-11'));
 
         const consulta = ultimaConsultaDaLista();
         expect(consulta.get('status')).toBe('PENDENTE');
         expect(consulta.get('mesReferencia')).toBe('2026-11');
     });
 
-    it('não consulta a API com um mês de ano inválido (mais de 4 dígitos)', async () => {
+    it('não filtra por mês enquanto só o mês estiver escolhido, sem o ano', async () => {
         await abrirTela('MORADOR');
         const antes = urlsChamadas().length;
 
-        await agir(() => fireEvent.change(screen.getByLabelText('Mês'), { target: { value: '11111-04' } }));
+        await agir(() => fireEvent.change(screen.getByLabelText('Mês'), { target: { value: '04' } }));
 
-        expect(urlsChamadas().slice(antes).some((url) => url.includes('mesReferencia=11111'))).toBe(false);
+        expect(urlsChamadas().slice(antes).some((url) => url.includes('mesReferencia='))).toBe(false);
     });
 
     it('mostra a mensagem da API quando a listagem falha', async () => {
