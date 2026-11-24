@@ -31,6 +31,9 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ManterVisitantesController {
 
+  // Ordem alfabética; o id desempata nomes iguais (ex.: visitantes anonimizados), deixando a paginação estável
+  private static final Sort ORDEM_LISTAGEM = Sort.by("nome", "id");
+
   private final VisitanteRepository visitanteRepository;
 
   @GetMapping
@@ -41,8 +44,8 @@ public class ManterVisitantesController {
     Specification<Visitante> spec = Specification.where(VisitanteSpecs.comNome(nome))
         .and(VisitanteSpecs.apenasAtivos());
 
-    Pageable paginacao = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
-        Sort.by(Sort.Direction.DESC, "nome"));
+    // A ordenação é fixa: a enviada pelo cliente é ignorada
+    Pageable paginacao = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), ORDEM_LISTAGEM);
 
     return visitanteRepository.findAll(spec, paginacao).map(VisitanteResponseDTO::de);
   }
