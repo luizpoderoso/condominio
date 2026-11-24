@@ -1,4 +1,4 @@
-package br.com.gestao.condominio.financas.application.controllers;
+package br.com.gestao.condominio.financas.application.services;
 
 import br.com.gestao.condominio.core.exception.GatewayIndisponivelException;
 import br.com.gestao.condominio.core.interfaces.IEspacosIntegrationService;
@@ -14,8 +14,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
@@ -37,7 +35,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class WebhookPagamentoControllerTest {
+class WebhookPagamentoServiceTest {
 
     private static final Clock RELOGIO = Clock.fixed(Instant.parse("2026-11-10T15:00:00Z"), ZoneId.of("America/Fortaleza"));
     private static final LocalDate HOJE = LocalDate.of(2026, 11, 10);
@@ -48,14 +46,14 @@ class WebhookPagamentoControllerTest {
     @Mock GatewayPagamento gateway;
     @Mock IEspacosIntegrationService espacosService;
 
-    WebhookPagamentoController controller;
+    WebhookPagamentoService service;
     UnidadeHabitacional unidade;
     UUID idCobranca;
     Cobranca cobranca;
 
     @BeforeEach
     void preparar() {
-        controller = new WebhookPagamentoController(cobrancaRepo, gateway, espacosService, RELOGIO);
+        service = new WebhookPagamentoService(cobrancaRepo, gateway, espacosService, RELOGIO);
 
         unidade = new UnidadeHabitacional();
         unidade.setId(UUID.randomUUID());
@@ -80,8 +78,8 @@ class WebhookPagamentoControllerTest {
         when(cobrancaRepo.buscarParaAtualizar(idCobranca)).thenReturn(Optional.of(cobranca));
     }
 
-    private ResponseEntity<Void> receber() {
-        return controller.receberNotificacao(TRANSACAO, ASSINATURA, "req-1");
+    private boolean receber() {
+        return service.processarNotificacao(TRANSACAO, ASSINATURA, "req-1");
     }
 
     private void assertNadaMudou() {
@@ -98,9 +96,9 @@ class WebhookPagamentoControllerTest {
         when(cobrancaRepo.existsByUnidadeIdAndStatusAndDataVencimentoBefore(unidade.getId(), StatusCobranca.PENDENTE, HOJE))
                 .thenReturn(false);
 
-        ResponseEntity<Void> resposta = receber();
+        boolean aceita = receber();
 
-        assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(aceita).isTrue();
         assertThat(cobranca.getStatus()).isEqualTo(StatusCobranca.PAGA);
         assertThat(cobranca.getDataPagamento()).isEqualTo(HOJE);
         assertThat(cobranca.getIdTransacao()).isEqualTo(TRANSACAO);
@@ -125,18 +123,18 @@ class WebhookPagamentoControllerTest {
     void assinaturaNaoReconhecidaDescartaSemConsultarOGateway() {
         when(gateway.assinaturaValida(TRANSACAO, ASSINATURA, "req-1")).thenReturn(false);
 
-        ResponseEntity<Void> resposta = receber();
+        boolean aceita = receber();
 
-        assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(aceita).isFalse();
         verify(gateway, never()).consultarPagamento(anyString());
         verifyNoInteractions(cobrancaRepo, espacosService);
     }
 
     @Test
     void notificacaoSemIdentificadorDaTransacaoEDescartada() {
-        ResponseEntity<Void> resposta = controller.receberNotificacao(null, ASSINATURA, "req-1");
+        boolean aceita = service.processarNotificacao(null, ASSINATURA, "req-1");
 
-        assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(aceita).isFalse();
         verifyNoInteractions(gateway, cobrancaRepo, espacosService);
     }
 
@@ -145,9 +143,9 @@ class WebhookPagamentoControllerTest {
         assinaturaAutentica();
         when(gateway.consultarPagamento(TRANSACAO)).thenReturn(Optional.empty());
 
-        ResponseEntity<Void> resposta = receber();
+        boolean aceita = receber();
 
-        assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(aceita).isTrue();
         assertNadaMudou();
     }
 
@@ -213,9 +211,9 @@ class WebhookPagamentoControllerTest {
         cobranca.confirmarPagamento(LocalDate.of(2026, 11, 9));
         cobrancaExiste();
 
-        ResponseEntity<Void> resposta = receber();
+        boolean aceita = receber();
 
-        assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(aceita).isTrue();
         assertThat(cobranca.getIdTransacao()).isEqualTo("TX-PRIMEIRA");
         verify(cobrancaRepo, never()).save(any());
         verifyNoInteractions(espacosService);
@@ -227,9 +225,9 @@ class WebhookPagamentoControllerTest {
         cobranca.confirmarPagamento(LocalDate.of(2026, 11, 9));
         cobrancaExiste();
 
-        ResponseEntity<Void> resposta = receber();
+        boolean aceita = receber();
 
-        assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(aceita).isTrue();
         assertThat(cobranca.getDataPagamento()).isEqualTo(LocalDate.of(2026, 11, 9)); // não regravou
         verify(cobrancaRepo, never()).save(any());
         verifyNoInteractions(espacosService);
