@@ -46,7 +46,7 @@ public class ManterEncomendasController {
     @PostMapping
     @Transactional
     @PreAuthorize("hasAnyRole('PORTEIRO','ADMINISTRADOR')")
-    public ResponseEntity<EncomendaResponseDTO> registar(@Valid @RequestBody EncomendaRequestDTO req) {
+    public ResponseEntity<EncomendaResponseDTO> registrar(@Valid @RequestBody EncomendaRequestDTO req) {
 
         UnidadeHabitacional unidadeDestino = espacosIntegrationService.buscarUnidadePorId(req.idUnidadeDestino());
 
