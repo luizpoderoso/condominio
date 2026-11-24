@@ -125,6 +125,29 @@ class UsuarioTest {
     }
 
     @Test
+    void naoAtualizaDadosCadastraisDeUsuarioInativo() {
+        Usuario usuario = inativo();
+
+        assertThatThrownBy(() -> usuario.atualizarDadosCadastrais("Outro Nome", "52998224725", LocalDate.of(1985, 1, 1), HOJE))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("Não é possível editar dados cadastrais de um usuário inativo.");
+        assertThat(usuario.getNomeCompleto()).isEqualTo("Usuário Anonimizado");
+        assertThat(usuario.getCpf()).isEqualTo("00000000000");
+        assertThat(usuario.getDataNascimento()).isEqualTo(LocalDate.MIN);
+    }
+
+    @Test
+    void naoAtualizaCredenciaisDeUsuarioInativo() {
+        Usuario usuario = inativo();
+
+        assertThatThrownBy(() -> usuario.atualizarCredenciais("novo@email.com", "hash-novo"))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("Não é possível editar dados cadastrais de um usuário inativo.");
+        assertThat(usuario.getEmail()).isEqualTo("anonimo@cond.com.br");
+        assertThat(usuario.getSenha()).isEqualTo("hash-antigo");
+    }
+
+    @Test
     void redefinirSenhaTrocaASenhaDoUsuarioAtivo() {
         Usuario usuario = ativo();
 

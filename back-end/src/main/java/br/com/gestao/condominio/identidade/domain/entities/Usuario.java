@@ -123,6 +123,7 @@ public class Usuario {
     }
 
     public void atualizarDadosCadastrais(String nomeCompleto, String cpf, LocalDate dataNascimento, LocalDate hoje) {
+        garantirQuePodeSerEditado();
 
         if (nomeCompleto != null && !nomeCompleto.isBlank()) {
             this.nomeCompleto = nomeCompleto.trim();
@@ -137,6 +138,8 @@ public class Usuario {
     }
 
     public void atualizarCredenciais(String email, String senha) {
+        garantirQuePodeSerEditado();
+
         if (email != null) {
             this.email = email;
         }

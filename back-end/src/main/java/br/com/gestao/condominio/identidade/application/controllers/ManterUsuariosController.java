@@ -154,28 +154,20 @@ public class ManterUsuariosController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Pelo menos um campo do usuário deve ser alterado.");
         }
 
-        // Alteração dos campos (se presentes e diferentes dos valores atuais)
-        if (requestDTO.nomeCompleto().isPresent() && !requestDTO.nomeCompleto().get().equals(usuario.getNomeCompleto()))
-            usuario.setNomeCompleto(requestDTO.nomeCompleto().get());
+        // Só são repassados os campos presentes e diferentes dos valores atuais
+        String nomeCompleto = requestDTO.nomeCompleto().filter(nome -> !nome.equals(usuario.getNomeCompleto())).orElse(null);
+        LocalDate dataNascimento = requestDTO.dataNascimento().filter(data -> !data.equals(usuario.getDataNascimento())).orElse(null);
+        String email = requestDTO.email().filter(novoEmail -> !novoEmail.equals(usuario.getEmail())).orElse(null);
+        String cpf = requestDTO.cpf().filter(novoCpf -> !novoCpf.equals(usuario.getCpf())).orElse(null);
 
-        if (requestDTO.dataNascimento().isPresent() && !requestDTO.dataNascimento().get().equals(usuario.getDataNascimento()))
-            usuario.setDataNascimento(requestDTO.dataNascimento().get(), LocalDate.now(clock));
+        if (email != null && usuarioRepository.existsByEmail(email))
+            throw new ConflitoException("Já existe um usuário com esse email.");
 
-        if (requestDTO.email().isPresent() && !requestDTO.email().get().equals(usuario.getEmail())) {
-            boolean exists = usuarioRepository.existsByEmail(requestDTO.email().get());
-            if (exists)
-                throw new ConflitoException("Já existe um usuário com esse email.");
+        if (cpf != null && usuarioRepository.existsByCpf(cpf))
+            throw new ConflitoException("Já existe um usuário com esse CPF.");
 
-            usuario.setEmail(requestDTO.email().get());
-        }
-
-        if (requestDTO.cpf().isPresent() && !requestDTO.cpf().get().equals(usuario.getCpf())) {
-            boolean exists = usuarioRepository.existsByCpf(requestDTO.cpf().get());
-            if (exists)
-                throw new ConflitoException("Já existe um usuário com esse CPF.");
-
-            usuario.setCpf(requestDTO.cpf().get());
-        }
+        usuario.atualizarDadosCadastrais(nomeCompleto, cpf, dataNascimento, LocalDate.now(clock));
+        usuario.atualizarCredenciais(email, null);
 
         usuarioRepository.save(usuario);
 
