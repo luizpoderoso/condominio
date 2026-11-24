@@ -2,63 +2,60 @@ package br.com.gestao.condominio.financas.application.controllers;
 
 import br.com.gestao.condominio.core.exception.ConflitoException;
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
-import br.com.gestao.condominio.core.interfaces.IEspacosIntegrationService;
 import br.com.gestao.condominio.core.interfaces.IIdentidadeIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioAutenticado;
 import br.com.gestao.condominio.core.security.UsuarioContext;
-import br.com.gestao.condominio.financas.application.dtos.CobrancaResponseDTO;
 import br.com.gestao.condominio.financas.application.dtos.PagamentoCobrancaResponseDTO;
-import br.com.gestao.condominio.financas.application.dtos.PagarCobrancaManualRequestDTO;
 import br.com.gestao.condominio.financas.application.gateway.DadosPagamento;
 import br.com.gestao.condominio.financas.application.gateway.GatewayPagamento;
 import br.com.gestao.condominio.financas.application.gateway.SolicitacaoPagamento;
 import br.com.gestao.condominio.financas.application.gateway.StatusPagamentoGateway;
+import br.com.gestao.condominio.financas.application.services.WebhookPagamentoService;
 import br.com.gestao.condominio.financas.domain.entities.Cobranca;
-import br.com.gestao.condominio.financas.domain.enums.StatusCobranca;
 import br.com.gestao.condominio.financas.infrastructure.repositories.CobrancaRepository;
-import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Clock;
-import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-/** Pagar Cobrança pelo Gateway - abertura de pagamento e geração do link de checkout */
+/** Pagar Cobrança pelo Gateway - abertura de pagamento e geração do link de checkout
+ * e recebimento da confirmação enviada pelo gateway repassada ao WebhookPagamentoService.
+ * A baixa manual do Administrador fica em ManterCobrancasController */
 @RestController
-@RequestMapping("/cobrancas")
 public class PagarCobrancaController {
 
     private final CobrancaRepository cobrancaRepository;
     private final GatewayPagamento gateway;
     private final IIdentidadeIntegrationService identidadeService;
-    private final IEspacosIntegrationService espacosService;
     private final UsuarioContext usuarioContext;
     private final Clock clock;
+    private final WebhookPagamentoService webhookService;
     private final long minutosParaExpirar;
 
     public PagarCobrancaController(CobrancaRepository cobrancaRepository,
                                    GatewayPagamento gateway,
                                    IIdentidadeIntegrationService identidadeService,
-                                   IEspacosIntegrationService espacosService,
                                    UsuarioContext usuarioContext,
                                    Clock clock,
+                                   WebhookPagamentoService webhookService,
                                    @Value("${app.pagamento.minutos-para-expirar:60}") long minutosParaExpirar) {
         this.cobrancaRepository = cobrancaRepository;
         this.gateway = gateway;
         this.identidadeService = identidadeService;
-        this.espacosService = espacosService;
         this.usuarioContext = usuarioContext;
         this.clock = clock;
+        this.webhookService = webhookService;
         this.minutosParaExpirar = minutosParaExpirar;
     }
 
-    @PostMapping("/{idCobranca}/pagamento")
+    @PostMapping("/cobrancas/{idCobranca}/pagamento")
     @PreAuthorize("hasRole('MORADOR')")
     public PagamentoCobrancaResponseDTO pagarCobranca(@PathVariable UUID idCobranca) {
 
@@ -92,26 +89,18 @@ public class PagarCobrancaController {
         return PagamentoCobrancaResponseDTO.de(cobranca.getId(), criado);
     }
 
-    @PostMapping("/{idCobranca}/pagamento-manual")
-    @PreAuthorize("hasRole('ADMINISTRADOR')")
-    @Transactional
-    public CobrancaResponseDTO pagarCobrancaManual(@PathVariable UUID idCobranca,
-                                                   @Valid @RequestBody PagarCobrancaManualRequestDTO req) {
-        LocalDate hoje = LocalDate.now(clock);
+    /** confirmação enviada pelo gateway: só recebe a notificação e repassa ao service. */
+    @PostMapping("/pagamentos/webhook")
+    public ResponseEntity<Void> receberNotificacao(
+            @RequestParam(name = "data.id", required = false) String idTransacao,
+            @RequestHeader(name = "x-signature", required = false) String assinatura,
+            @RequestHeader(name = "x-request-id", required = false) String idRequisicao) {
 
-        Cobranca cobranca = cobrancaRepository.buscarParaAtualizar(idCobranca)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Cobrança não encontrada"));
+        boolean aceita = webhookService.processarNotificacao(idTransacao, assinatura, idRequisicao);
 
-        cobranca.registrarBaixaManual(req.dataPagamento(), hoje);
-        cobrancaRepository.save(cobranca);
-
-        UUID idUnidade = cobranca.getUnidade().getId();
-        boolean restamVencidas = cobrancaRepository.existsByUnidadeIdAndStatusAndDataVencimentoBefore(
-                idUnidade, StatusCobranca.PENDENTE, hoje);
-        if (!restamVencidas)
-            espacosService.marcarUnidadeComoAdimplente(idUnidade);
-
-        return CobrancaResponseDTO.de(cobranca);
+        return aceita
+                ? ResponseEntity.ok().build()
+                : ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
     }
 
     private Optional<DadosPagamento> reaproveitarPagamentoAberto(Cobranca cobranca) {

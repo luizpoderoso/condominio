@@ -1,9 +1,7 @@
 package br.com.gestao.condominio.identidade.domain.entities;
 
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
-import br.com.gestao.condominio.core.interfaces.IFinancasIntegrationService;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
-import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -11,7 +9,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
 
 /** Regras da entidade Usuario sobre maioridade, edição e redefinição de senha. */
 class UsuarioTest {
@@ -81,7 +78,7 @@ class UsuarioTest {
 
     private Usuario inativo() {
         Usuario usuario = ativo();
-        usuario.setStatus(StatusUsuario.INATIVO, mock(IFinancasIntegrationService.class)); // sem pendências nem vínculos
+        usuario.inativar(false); // sem pendências nem vínculos
         return usuario;
     }
 
@@ -125,6 +122,29 @@ class UsuarioTest {
         assertThatThrownBy(inativo()::garantirQuePodeSerEditado)
                 .isInstanceOf(RegraDeNegocioException.class)
                 .hasMessage("Não é possível editar dados cadastrais de um usuário inativo.");
+    }
+
+    @Test
+    void naoAtualizaDadosCadastraisDeUsuarioInativo() {
+        Usuario usuario = inativo();
+
+        assertThatThrownBy(() -> usuario.atualizarDadosCadastrais("Outro Nome", "52998224725", LocalDate.of(1985, 1, 1), HOJE))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("Não é possível editar dados cadastrais de um usuário inativo.");
+        assertThat(usuario.getNomeCompleto()).isEqualTo("Usuário Anonimizado");
+        assertThat(usuario.getCpf()).isEqualTo("00000000000");
+        assertThat(usuario.getDataNascimento()).isEqualTo(LocalDate.MIN);
+    }
+
+    @Test
+    void naoAtualizaCredenciaisDeUsuarioInativo() {
+        Usuario usuario = inativo();
+
+        assertThatThrownBy(() -> usuario.atualizarCredenciais("novo@email.com", "hash-novo"))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("Não é possível editar dados cadastrais de um usuário inativo.");
+        assertThat(usuario.getEmail()).isEqualTo("anonimo@cond.com.br");
+        assertThat(usuario.getSenha()).isEqualTo("hash-antigo");
     }
 
     @Test

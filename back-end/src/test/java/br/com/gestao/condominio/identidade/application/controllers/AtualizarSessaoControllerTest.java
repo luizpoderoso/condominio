@@ -7,7 +7,6 @@ import br.com.gestao.condominio.identidade.domain.entities.PapelUsuario;
 import br.com.gestao.condominio.identidade.domain.entities.Sessao;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
-import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.SessaoRepository;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.UsuarioRepository;
 import io.jsonwebtoken.Claims;
@@ -151,7 +150,7 @@ class AtualizarSessaoControllerTest {
 
     @Test
     void usuarioInativoResponde401() {
-        usuario.setStatus(StatusUsuario.INATIVO, usuarioSemPendencias -> false);
+        usuario.inativar(false);
 
         assertThatThrownBy(this::atualizar)
                 .isInstanceOfSatisfying(ResponseStatusException.class,

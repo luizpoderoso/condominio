@@ -3,25 +3,21 @@ package br.com.gestao.condominio.financas.application.controllers;
 import br.com.gestao.condominio.core.exception.ConflitoException;
 import br.com.gestao.condominio.core.exception.GatewayIndisponivelException;
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
-import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
-import br.com.gestao.condominio.core.interfaces.IEspacosIntegrationService;
 import br.com.gestao.condominio.core.interfaces.IIdentidadeIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioAutenticado;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
-import br.com.gestao.condominio.financas.application.dtos.CobrancaResponseDTO;
 import br.com.gestao.condominio.financas.application.dtos.PagamentoCobrancaResponseDTO;
-import br.com.gestao.condominio.financas.application.dtos.PagarCobrancaManualRequestDTO;
 import br.com.gestao.condominio.financas.application.gateway.DadosPagamento;
 import br.com.gestao.condominio.financas.application.gateway.GatewayPagamento;
 import br.com.gestao.condominio.financas.application.gateway.SolicitacaoPagamento;
 import br.com.gestao.condominio.financas.application.gateway.StatusPagamentoGateway;
+import br.com.gestao.condominio.financas.application.services.WebhookPagamentoService;
 import br.com.gestao.condominio.financas.domain.entities.Cobranca;
 import br.com.gestao.condominio.financas.domain.enums.StatusCobranca;
 import br.com.gestao.condominio.financas.infrastructure.repositories.CobrancaRepository;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
-import jakarta.validation.Valid;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -29,9 +25,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.PostMapping;
 
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
@@ -41,7 +39,6 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
-import java.util.Arrays;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -51,10 +48,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/** Os dois endpoints do controller: abrir o pagamento no gateway e a baixa manual do Administrador */
+/** Endpoints do controller: abrir o pagamento no gateway e receber o webhook do gateway */
 @ExtendWith(MockitoExtension.class)
 class PagarCobrancaControllerTest {
 
@@ -66,8 +62,8 @@ class PagarCobrancaControllerTest {
     @Mock CobrancaRepository cobrancaRepo;
     @Mock GatewayPagamento gateway;
     @Mock IIdentidadeIntegrationService identidadeService;
-    @Mock IEspacosIntegrationService espacosService;
     @Mock UsuarioContext usuarioContext;
+    @Mock WebhookPagamentoService webhookService;
 
     PagarCobrancaController controller;
     UnidadeHabitacional unidade;
@@ -76,7 +72,7 @@ class PagarCobrancaControllerTest {
 
     @BeforeEach
     void preparar() {
-        controller = new PagarCobrancaController(cobrancaRepo, gateway, identidadeService, espacosService, usuarioContext, RELOGIO, 30);
+        controller = new PagarCobrancaController(cobrancaRepo, gateway, identidadeService, usuarioContext, RELOGIO, webhookService, 30);
 
         unidade = new UnidadeHabitacional();
         unidade.setId(UUID.randomUUID());
@@ -247,163 +243,48 @@ class PagarCobrancaControllerTest {
     }
 
     @Nested
-    class BaixaManual {
+    class ReceberNotificacao {
 
-        private void cobrancaExiste() {
-            when(cobrancaRepo.buscarParaAtualizar(idCobranca)).thenReturn(Optional.of(cobranca));
-        }
-
-        private void vencidasRestantes(boolean restam) {
-            when(cobrancaRepo.existsByUnidadeIdAndStatusAndDataVencimentoBefore(unidade.getId(), StatusCobranca.PENDENTE, HOJE))
-                    .thenReturn(restam);
-        }
-
-        private CobrancaResponseDTO darBaixa(LocalDate data) {
-            return controller.pagarCobrancaManual(idCobranca, new PagarCobrancaManualRequestDTO(data));
-        }
-
-        private void assertNadaMudou() {
-            assertThat(cobranca.getStatus()).isEqualTo(StatusCobranca.PENDENTE);
-            assertThat(cobranca.getDataPagamento()).isNull();
-            verify(cobrancaRepo, never()).save(any());
-            verifyNoInteractions(espacosService);
-        }
-
-        // ---- Baixa ----
+        private static final String TRANSACAO = "TX-1";
+        private static final String ASSINATURA = "assinatura";
+        private static final String REQUISICAO = "req-1";
 
         @Test
-        void daBaixaGravandoOStatusPagoEADataInformada() {
-            cobrancaExiste();
-            vencidasRestantes(false);
+        void notificacaoAceitaPeloServiceResponde200() {
+            when(webhookService.processarNotificacao(TRANSACAO, ASSINATURA, REQUISICAO)).thenReturn(true);
 
-            CobrancaResponseDTO resposta = darBaixa(LocalDate.of(2026, 11, 8));
+            ResponseEntity<Void> resposta = controller.receberNotificacao(TRANSACAO, ASSINATURA, REQUISICAO);
 
-            assertThat(cobranca.getStatus()).isEqualTo(StatusCobranca.PAGA);
-            assertThat(cobranca.getDataPagamento()).isEqualTo(LocalDate.of(2026, 11, 8));
-            assertThat(cobranca.getIdTransacao()).isNull(); // não passou pelo gateway
-            verify(cobrancaRepo).save(cobranca);
-            assertThat(resposta.status()).isEqualTo(StatusCobranca.PAGA);
-            assertThat(resposta.dataPagamento()).isEqualTo(LocalDate.of(2026, 11, 8));
+            assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.OK);
+            verify(webhookService).processarNotificacao(TRANSACAO, ASSINATURA, REQUISICAO);
         }
 
         @Test
-        void aceitaADataDeHoje() {
-            cobrancaExiste();
-            vencidasRestantes(false);
+        void assinaturaNaoReconhecidaResponde401() {
+            when(webhookService.processarNotificacao(TRANSACAO, ASSINATURA, REQUISICAO)).thenReturn(false);
 
-            darBaixa(HOJE);
-            assertThat(cobranca.getDataPagamento()).isEqualTo(HOJE);
+            ResponseEntity<Void> resposta = controller.receberNotificacao(TRANSACAO, ASSINATURA, REQUISICAO);
+
+            assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         }
 
         @Test
-        void aceitaOPrimeiroDiaDoMesDeReferencia() {
-            cobrancaExiste();
-            vencidasRestantes(false);
+        void aUrlDoWebhookCadastradaNoGatewayContinuaAMesma() throws NoSuchMethodException {
+            Method metodo = PagarCobrancaController.class
+                    .getMethod("receberNotificacao", String.class, String.class, String.class);
 
-            darBaixa(LocalDate.of(2026, 11, 1));
-
-            assertThat(cobranca.getStatus()).isEqualTo(StatusCobranca.PAGA);
+            assertThat(metodo.getAnnotation(PostMapping.class).value()).containsExactly("/pagamentos/webhook");
         }
+    }
+
+    @Nested
+    class Rotas {
 
         @Test
-        void naoApagaATransacaoDeUmPagamentoAbertoNoGateway() {
-            cobranca.registrarTransacao("ORD-ABERTA");
-            cobrancaExiste();
-            vencidasRestantes(false);
+        void oCaminhoDoPagamentoPeloGatewayFoiMantido() throws NoSuchMethodException {
+            Method pagar = PagarCobrancaController.class.getMethod("pagarCobranca", UUID.class);
 
-            darBaixa(HOJE);
-
-            assertThat(cobranca.getStatus()).isEqualTo(StatusCobranca.PAGA);
-            assertThat(cobranca.getIdTransacao()).isEqualTo("ORD-ABERTA");
-        }
-
-        // ---- Validações ----
-
-        @Test
-        void recusaDataFuturaSemGravarNada() {
-            cobrancaExiste();
-
-            assertThatThrownBy(() -> darBaixa(HOJE.plusDays(1)))
-                    .isInstanceOf(RegraDeNegocioException.class);
-
-            assertNadaMudou();
-        }
-
-        @Test
-        void recusaDataAnteriorAoMesDeReferencia() {
-            cobrancaExiste();
-
-            assertThatThrownBy(() -> darBaixa(LocalDate.of(2026, 10, 31)))
-                    .isInstanceOf(RegraDeNegocioException.class);
-
-            assertNadaMudou();
-        }
-
-        @Test
-        void cobrancaJaPagaResponde409SemRegravar() {
-            cobranca.confirmarPagamento(LocalDate.of(2026, 11, 5));
-            cobrancaExiste();
-
-            assertThatThrownBy(() -> darBaixa(HOJE)).isInstanceOf(ConflitoException.class);
-
-            assertThat(cobranca.getDataPagamento()).isEqualTo(LocalDate.of(2026, 11, 5)); // a data original continua
-            verify(cobrancaRepo, never()).save(any());
-            verifyNoInteractions(espacosService);
-        }
-
-        @Test
-        void cobrancaInexistenteResponde404() {
-            when(cobrancaRepo.buscarParaAtualizar(idCobranca)).thenReturn(Optional.empty());
-
-            assertThatThrownBy(() -> darBaixa(HOJE)).isInstanceOf(RecursoNaoEncontradoException.class);
-
-            verify(cobrancaRepo, never()).save(any());
-            verifyNoInteractions(espacosService);
-        }
-
-        // ---- Adimplência ----
-
-        @Test
-        void reverteAUnidadeParaAdimplenteQuandoNaoRestamCobrancasVencidas() {
-            cobrancaExiste();
-            vencidasRestantes(false);
-
-            darBaixa(HOJE);
-
-            verify(espacosService).marcarUnidadeComoAdimplente(unidade.getId());
-        }
-
-        @Test
-        void mantemAUnidadeInadimplenteEnquantoRestaCobrancaVencida() {
-            cobrancaExiste();
-            vencidasRestantes(true);
-
-            darBaixa(HOJE);
-
-            assertThat(cobranca.getStatus()).isEqualTo(StatusCobranca.PAGA);
-            verify(espacosService, never()).marcarUnidadeComoAdimplente(any());
-        }
-
-        // ---- Contrato do endpoint ----
-
-        private Method metodo() throws NoSuchMethodException {
-            return PagarCobrancaController.class.getMethod("pagarCobrancaManual", UUID.class, PagarCobrancaManualRequestDTO.class);
-        }
-
-        @Test
-        void soAdministradorPodeDarBaixa() throws NoSuchMethodException {
-            PreAuthorize regra = metodo().getAnnotation(PreAuthorize.class);
-
-            assertThat(regra).isNotNull();
-            assertThat(regra.value()).isEqualTo("hasRole('ADMINISTRADOR')");
-        }
-
-        @Test
-        void oCorpoEValidadoEATransacaoEAbertaParaATrava() throws NoSuchMethodException {
-            Method metodo = metodo();
-
-            assertThat(Arrays.stream(metodo.getParameterAnnotations()[1]).anyMatch(Valid.class::isInstance)).isTrue();
-            assertThat(metodo.getAnnotation(Transactional.class)).isNotNull(); // a trava de escrita exige transação
+            assertThat(pagar.getAnnotation(PostMapping.class).value()).containsExactly("/cobrancas/{idCobranca}/pagamento");
         }
     }
 }
