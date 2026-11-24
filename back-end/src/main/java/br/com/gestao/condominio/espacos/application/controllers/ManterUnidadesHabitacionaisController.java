@@ -1,14 +1,14 @@
-package br.com.gestao.condominio.espacos.application.controller;
+package br.com.gestao.condominio.espacos.application.controllers;
 
-import br.com.gestao.condominio.core.exception.ConflitoException;
-import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
+import br.com.gestao.condominio.core.exceptions.ConflitoException;
+import br.com.gestao.condominio.core.exceptions.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.espacos.application.dto.CadastrarUnidadeRequestDTO;
 import br.com.gestao.condominio.espacos.application.dto.UnidadeHabitacionalDetalheDTO;
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import br.com.gestao.condominio.espacos.domain.enums.StatusAtividade;
 import br.com.gestao.condominio.espacos.domain.enums.StatusReserva;
-import br.com.gestao.condominio.espacos.infrastructure.repository.ReservaRepository;
-import br.com.gestao.condominio.espacos.infrastructure.repository.UnidadeHabitacionalRepository;
+import br.com.gestao.condominio.espacos.infrastructure.repositories.ReservaRepository;
+import br.com.gestao.condominio.espacos.infrastructure.repositories.UnidadeHabitacionalRepository;
 import br.com.gestao.condominio.espacos.infrastructure.specifications.UnidadeHabitacionalSpecifications;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

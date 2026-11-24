@@ -1,6 +1,6 @@
 package br.com.gestao.condominio.portaria.application.controllers;
 
-import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
+import br.com.gestao.condominio.core.exceptions.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.interfaces.EspacosIntegrationService;
 import br.com.gestao.condominio.core.interfaces.IdentidadeIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioContext;

@@ -1,6 +1,6 @@
 package br.com.gestao.condominio.identidade.application.controllers;
 
-import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
+import br.com.gestao.condominio.core.exceptions.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.identidade.application.dtos.PapelUsuarioDTO;
 import br.com.gestao.condominio.identidade.application.dtos.UsuarioDTO;
 import br.com.gestao.condominio.identidade.domain.entities.PapelUsuario;

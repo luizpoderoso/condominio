@@ -1,6 +1,6 @@
 package br.com.gestao.condominio.identidade.application.services;
 
-import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
+import br.com.gestao.condominio.core.exceptions.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.interfaces.IdentidadeIntegrationService;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.UsuarioRepository;

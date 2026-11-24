@@ -1,4 +1,4 @@
-package br.com.gestao.condominio.espacos.infrastructure.repository;
+package br.com.gestao.condominio.espacos.infrastructure.repositories;
 
 import br.com.gestao.condominio.TestcontainersConfiguration;
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;

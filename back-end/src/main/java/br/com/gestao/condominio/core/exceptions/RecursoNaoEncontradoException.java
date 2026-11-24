@@ -1,4 +1,4 @@
-package br.com.gestao.condominio.core.exception;
+package br.com.gestao.condominio.core.exceptions;
 
 /** Recurso inexistente ou que não pertence ao usuário (vira HTTP 404). */
 public class RecursoNaoEncontradoException extends RuntimeException{

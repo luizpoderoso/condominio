@@ -1,6 +1,6 @@
 package br.com.gestao.condominio.portaria.domain.entities;
 
-import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
+import br.com.gestao.condominio.core.exceptions.RegraDeNegocioException;
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import br.com.gestao.condominio.portaria.domain.enums.PorteEncomenda;
 import br.com.gestao.condominio.portaria.domain.enums.StatusEncomenda;

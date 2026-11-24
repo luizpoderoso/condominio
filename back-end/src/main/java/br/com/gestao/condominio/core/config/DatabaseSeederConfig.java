@@ -4,7 +4,7 @@ import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import br.com.gestao.condominio.identidade.domain.entities.VinculoHabitacional;
 import br.com.gestao.condominio.espacos.domain.enums.StatusAtividade;
 import br.com.gestao.condominio.espacos.domain.enums.StatusInadimplencia;
-import br.com.gestao.condominio.espacos.infrastructure.repository.UnidadeHabitacionalRepository;
+import br.com.gestao.condominio.espacos.infrastructure.repositories.UnidadeHabitacionalRepository;
 import br.com.gestao.condominio.identidade.domain.entities.PapelUsuario;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;

@@ -1,4 +1,4 @@
-package br.com.gestao.condominio.core.exception;
+package br.com.gestao.condominio.core.exceptions;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;

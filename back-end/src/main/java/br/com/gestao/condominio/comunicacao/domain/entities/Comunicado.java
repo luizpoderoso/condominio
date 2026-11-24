@@ -1,7 +1,7 @@
 package br.com.gestao.condominio.comunicacao.domain.entities;
 
 import br.com.gestao.condominio.comunicacao.domain.enums.StatusComunicado;
-import br.com.gestao.condominio.core.exception.ConflitoException;
+import br.com.gestao.condominio.core.exceptions.ConflitoException;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import jakarta.persistence.*;
 import lombok.AccessLevel;

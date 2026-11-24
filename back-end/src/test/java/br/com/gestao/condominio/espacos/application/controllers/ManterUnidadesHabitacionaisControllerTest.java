@@ -1,4 +1,4 @@
-package br.com.gestao.condominio.espacos.application.controller;
+package br.com.gestao.condominio.espacos.application.controllers;
 
 import br.com.gestao.condominio.AutenticacaoDeTeste;
 import br.com.gestao.condominio.ContextPathMockMvcConfiguration;

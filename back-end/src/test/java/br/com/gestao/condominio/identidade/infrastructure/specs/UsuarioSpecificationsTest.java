@@ -1,4 +1,4 @@
-package br.com.gestao.condominio.identidade.infrastructure.specifications;
+package br.com.gestao.condominio.identidade.infrastructure.specs;
 
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;

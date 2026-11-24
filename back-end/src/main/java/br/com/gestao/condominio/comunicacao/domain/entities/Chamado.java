@@ -1,7 +1,7 @@
 package br.com.gestao.condominio.comunicacao.domain.entities;
 
 import br.com.gestao.condominio.comunicacao.domain.enums.StatusChamado;
-import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
+import br.com.gestao.condominio.core.exceptions.RegraDeNegocioException;
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import jakarta.persistence.*;
 import lombok.*;

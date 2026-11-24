@@ -1,10 +1,10 @@
 package br.com.gestao.condominio.espacos.application.services;
 
-import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
+import br.com.gestao.condominio.core.exceptions.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.interfaces.EspacosIntegrationService;
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import br.com.gestao.condominio.espacos.domain.enums.StatusAtividade;
-import br.com.gestao.condominio.espacos.infrastructure.repository.UnidadeHabitacionalRepository;
+import br.com.gestao.condominio.espacos.infrastructure.repositories.UnidadeHabitacionalRepository;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

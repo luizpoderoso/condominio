@@ -1,7 +1,7 @@
-package br.com.gestao.condominio.espacos.application.controller;
+package br.com.gestao.condominio.espacos.application.controllers;
 
-import br.com.gestao.condominio.core.exception.ConflitoException;
-import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
+import br.com.gestao.condominio.core.exceptions.ConflitoException;
+import br.com.gestao.condominio.core.exceptions.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.espacos.application.dto.EspacoDeLazerDetalheDTO;
 import br.com.gestao.condominio.espacos.application.dto.SalvarEspacoRequestDTO;
 import br.com.gestao.condominio.espacos.application.dto.TurnoDisponibilidadeDTO;
@@ -9,8 +9,8 @@ import br.com.gestao.condominio.espacos.domain.entities.EspacoDeLazer;
 import br.com.gestao.condominio.espacos.domain.entities.EspacoDeLazer.DadosTurno;
 import br.com.gestao.condominio.espacos.domain.enums.StatusAtividade;
 import br.com.gestao.condominio.espacos.domain.enums.StatusReserva;
-import br.com.gestao.condominio.espacos.infrastructure.repository.EspacoDeLazerRepository;
-import br.com.gestao.condominio.espacos.infrastructure.repository.ReservaRepository;
+import br.com.gestao.condominio.espacos.infrastructure.repositories.EspacoDeLazerRepository;
+import br.com.gestao.condominio.espacos.infrastructure.repositories.ReservaRepository;
 import br.com.gestao.condominio.espacos.infrastructure.specifications.EspacoDeLazerSpecifications;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
