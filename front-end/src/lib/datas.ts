@@ -61,17 +61,12 @@ export function formatarMes(mes: string): string {
     return new Date(ano, numero - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
 }
 
-/** Faixa de anos aceita nos campos de mês (evita anos de 5+ dígitos digitados por engano). */
-export const ANO_MINIMO = 2000;
-export const ANO_MAXIMO = 2100;
-export const MES_MINIMO = `${ANO_MINIMO}-01`;
-export const MES_MAXIMO = `${ANO_MAXIMO}-12`;
+/** Mês no formato `AAAA-MM`, com ano de 4 dígitos. */
 export const MES_VALIDO = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-/** `true` se for `AAAA-MM` com ano de 4 dígitos dentro da faixa aceita. */
+/** `true` se for um mês `AAAA-MM` válido. */
 export function mesValido(mes: string): boolean {
-    const correspondencia = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(mes);
-    return correspondencia !== null && Number(correspondencia[1]) >= ANO_MINIMO && Number(correspondencia[1]) <= ANO_MAXIMO;
+    return MES_VALIDO.test(mes);
 }
 
 /** `AAAA-MM-DD` → "25/11/2026" (sem passar por UTC, para não "virar o dia"). */
