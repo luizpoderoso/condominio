@@ -3,7 +3,7 @@ package br.com.gestao.condominio.identidade.application.controllers;
 import br.com.gestao.condominio.core.exception.ConflitoException;
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
-import br.com.gestao.condominio.core.interfaces.IFinancasIntegrationService;
+import br.com.gestao.condominio.core.interfaces.FinancasIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.identidade.application.dtos.AtualizarUsuarioRequestDTO;
 import br.com.gestao.condominio.identidade.application.dtos.CadastrarUsuarioRequestDTO;
@@ -46,7 +46,7 @@ public class ManterUsuariosController {
     private final UsuarioContext usuarioContext;
     private final UsuarioRepository usuarioRepository;
     private final SessaoRepository sessaoRepository;
-    private final IFinancasIntegrationService financasIntegrationService;
+    private final FinancasIntegrationService financasIntegrationService;
     private final PasswordEncoder encoder;
     private final Clock clock;
 

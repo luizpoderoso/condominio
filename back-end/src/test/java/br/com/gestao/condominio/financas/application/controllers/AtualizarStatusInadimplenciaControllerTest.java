@@ -1,6 +1,6 @@
 package br.com.gestao.condominio.financas.application.controllers;
 
-import br.com.gestao.condominio.core.interfaces.IEspacosIntegrationService;
+import br.com.gestao.condominio.core.interfaces.EspacosIntegrationService;
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import br.com.gestao.condominio.espacos.domain.enums.StatusInadimplencia;
 import br.com.gestao.condominio.financas.domain.entities.Cobranca;
@@ -33,13 +33,13 @@ class AtualizarStatusInadimplenciaControllerTest {
     private static final LocalDate HOJE = LocalDate.of(2026, 11, 20);
 
     private CobrancaRepository cobrancaRepository;
-    private IEspacosIntegrationService espacosIntegrationService;
+    private EspacosIntegrationService espacosIntegrationService;
     private AtualizarStatusInadimplenciaController job;
 
     @BeforeEach
     void setUp() {
         cobrancaRepository = mock(CobrancaRepository.class);
-        espacosIntegrationService = mock(IEspacosIntegrationService.class);
+        espacosIntegrationService = mock(EspacosIntegrationService.class);
 
         // Relógio fixo em 20/11/2026 às 03:00, horário em que a rotina roda
         Clock clock = Clock.fixed(HOJE.atTime(3, 0).atZone(FUSO).toInstant(), FUSO);

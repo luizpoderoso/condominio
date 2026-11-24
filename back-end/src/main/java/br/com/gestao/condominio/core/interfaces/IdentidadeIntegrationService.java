@@ -5,7 +5,7 @@ import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import java.util.Set;
 import java.util.UUID;
 
-public interface IIdentidadeIntegrationService {
+public interface IdentidadeIntegrationService {
     Usuario buscarUsuarioPorId(UUID idUsuario);
     Set<UUID> buscarIdsUnidadesDoUsuario(UUID idUsuario);
 }

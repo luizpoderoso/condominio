@@ -2,7 +2,7 @@ package br.com.gestao.condominio.identidade.application.controllers;
 
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
-import br.com.gestao.condominio.core.interfaces.IFinancasIntegrationService;
+import br.com.gestao.condominio.core.interfaces.FinancasIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
@@ -19,12 +19,12 @@ import java.time.Instant;
 @RestController
 @RequestMapping("/auth")
 public class InativarPropriaContaController {
-    private final IFinancasIntegrationService financasIntegrationService;
+    private final FinancasIntegrationService financasIntegrationService;
     private final SessaoRepository sessaoRepository;
     private final UsuarioRepository usuarioRepository;
     private final UsuarioContext usuarioContext;
 
-    public InativarPropriaContaController(SessaoRepository sessaoRepository, UsuarioRepository usuarioRepository, UsuarioContext usuarioContext, IFinancasIntegrationService financasIntegrationService) {
+    public InativarPropriaContaController(SessaoRepository sessaoRepository, UsuarioRepository usuarioRepository, UsuarioContext usuarioContext, FinancasIntegrationService financasIntegrationService) {
         this.sessaoRepository = sessaoRepository;
         this.usuarioRepository = usuarioRepository;
         this.usuarioContext = usuarioContext;

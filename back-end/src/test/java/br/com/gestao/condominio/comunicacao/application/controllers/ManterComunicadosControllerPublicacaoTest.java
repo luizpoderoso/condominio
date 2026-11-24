@@ -5,7 +5,7 @@ import br.com.gestao.condominio.comunicacao.application.dtos.ComunicadoResponseD
 import br.com.gestao.condominio.comunicacao.domain.entities.Comunicado;
 import br.com.gestao.condominio.comunicacao.domain.enums.StatusComunicado;
 import br.com.gestao.condominio.comunicacao.infrastructure.repositories.ComunicadoRepository;
-import br.com.gestao.condominio.core.interfaces.IIdentidadeIntegrationService;
+import br.com.gestao.condominio.core.interfaces.IdentidadeIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,7 +37,8 @@ class ManterComunicadosControllerPublicacaoTest {
     private static final Clock RELOGIO = Clock.fixed(AGORA, ZoneId.of("America/Fortaleza"));
 
     @Mock(answer = Answers.RETURNS_DEEP_STUBS) UsuarioContext usuarioContext;
-    @Mock IIdentidadeIntegrationService identidadeService;
+    @Mock
+    IdentidadeIntegrationService identidadeService;
     @Mock ComunicadoRepository comunicadoRepository;
     @Mock Usuario emissor;
 

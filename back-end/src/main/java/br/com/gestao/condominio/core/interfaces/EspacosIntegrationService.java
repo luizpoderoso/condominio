@@ -7,7 +7,7 @@ import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
 import java.util.List;
 import java.util.UUID;
 
-public interface IEspacosIntegrationService {
+public interface EspacosIntegrationService {
     UnidadeHabitacional buscarUnidadePorId(UUID idUnidade);
     int contarUnidadesAtivasEOcupadas(StatusAtividade statusAtividade, StatusUsuario statusUsuario);
     List<UnidadeHabitacional> buscarUnidadesAtivasEOcupadas(StatusAtividade statusAtividade, StatusUsuario statusUsuario);

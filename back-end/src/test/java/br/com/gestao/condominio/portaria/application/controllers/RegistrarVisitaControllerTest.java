@@ -2,7 +2,7 @@ package br.com.gestao.condominio.portaria.application.controllers;
 
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
-import br.com.gestao.condominio.core.interfaces.IEspacosIntegrationService;
+import br.com.gestao.condominio.core.interfaces.EspacosIntegrationService;
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import br.com.gestao.condominio.espacos.domain.enums.StatusAtividade;
 import br.com.gestao.condominio.portaria.application.controller.RegistrarVisitaController;
@@ -63,7 +63,8 @@ class RegistrarVisitaControllerTest {
     private static Validator validador;
 
     @Mock VisitanteRepository visitanteRepository;
-    @Mock IEspacosIntegrationService espacosIntegrationService;
+    @Mock
+    EspacosIntegrationService espacosIntegrationService;
 
     RegistrarVisitaController controller;
     Visitante visitante;

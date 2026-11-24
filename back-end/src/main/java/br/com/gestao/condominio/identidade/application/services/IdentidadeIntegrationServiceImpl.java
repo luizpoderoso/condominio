@@ -1,7 +1,7 @@
 package br.com.gestao.condominio.identidade.application.services;
 
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
-import br.com.gestao.condominio.core.interfaces.IIdentidadeIntegrationService;
+import br.com.gestao.condominio.core.interfaces.IdentidadeIntegrationService;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
-public class IdentidadeIntegrationService implements IIdentidadeIntegrationService {
+public class IdentidadeIntegrationServiceImpl implements IdentidadeIntegrationService {
 
     private final UsuarioRepository usuarioRepository;
 

@@ -1,6 +1,6 @@
 package br.com.gestao.condominio.financas.application.controllers;
 
-import br.com.gestao.condominio.core.interfaces.IEspacosIntegrationService;
+import br.com.gestao.condominio.core.interfaces.EspacosIntegrationService;
 import br.com.gestao.condominio.espacos.domain.enums.StatusInadimplencia;
 import br.com.gestao.condominio.financas.domain.enums.StatusCobranca;
 import br.com.gestao.condominio.financas.infrastructure.repositories.CobrancaRepository;
@@ -19,7 +19,7 @@ import java.util.UUID;
 public class AtualizarStatusInadimplenciaController {
 
     private final CobrancaRepository cobrancaRepository;
-    private final IEspacosIntegrationService espacosIntegrationService;
+    private final EspacosIntegrationService espacosIntegrationService;
     private final Clock clock;
 
     //Todo dia 3 da manhã

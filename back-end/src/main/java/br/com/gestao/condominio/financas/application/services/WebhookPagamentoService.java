@@ -1,6 +1,6 @@
 package br.com.gestao.condominio.financas.application.services;
 
-import br.com.gestao.condominio.core.interfaces.IEspacosIntegrationService;
+import br.com.gestao.condominio.core.interfaces.EspacosIntegrationService;
 import br.com.gestao.condominio.financas.application.gateway.DadosPagamento;
 import br.com.gestao.condominio.financas.application.gateway.GatewayPagamento;
 import br.com.gestao.condominio.financas.application.gateway.StatusPagamentoGateway;
@@ -25,7 +25,7 @@ public class WebhookPagamentoService {
 
     private final CobrancaRepository cobrancaRepository;
     private final GatewayPagamento gateway;
-    private final IEspacosIntegrationService espacosService;
+    private final EspacosIntegrationService espacosService;
     private final Clock clock;
 
     @Transactional

@@ -2,8 +2,8 @@ package br.com.gestao.condominio.financas.application.controllers;
 
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
-import br.com.gestao.condominio.core.interfaces.IEspacosIntegrationService;
-import br.com.gestao.condominio.core.interfaces.IIdentidadeIntegrationService;
+import br.com.gestao.condominio.core.interfaces.EspacosIntegrationService;
+import br.com.gestao.condominio.core.interfaces.IdentidadeIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioAutenticado;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
@@ -54,10 +54,10 @@ public class ManterCobrancasController {
 
     private final CobrancaRepository cobrancaRepo;
     private final DespesaRepository despesaRepo;
-    private final IEspacosIntegrationService espacoIntegrationService;
+    private final EspacosIntegrationService espacoIntegrationService;
     private final Clock clock;
     private final UsuarioContext usuarioContext;
-    private final IIdentidadeIntegrationService identidadeService;
+    private final IdentidadeIntegrationService identidadeService;
 
 
     // Listagem de cobranças com filtros

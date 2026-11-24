@@ -18,7 +18,7 @@ class EspacosIntegrationServiceTest {
     @Test
     void registrarInadimplenciaMarcaTodasAsUnidadesInformadas() {
         UnidadeHabitacionalRepository repository = mock(UnidadeHabitacionalRepository.class);
-        EspacosIntegrationService service = new EspacosIntegrationService(repository);
+        EspacosIntegrationServiceImpl service = new EspacosIntegrationServiceImpl(repository);
 
         UnidadeHabitacional unidade1 = UnidadeHabitacional.cadastrar("101", "A");
         UnidadeHabitacional unidade2 = UnidadeHabitacional.cadastrar("102", "A");

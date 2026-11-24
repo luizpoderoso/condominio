@@ -6,8 +6,8 @@ import br.com.gestao.condominio.comunicacao.domain.entities.Chamado;
 import br.com.gestao.condominio.comunicacao.infrastructure.repositories.ChamadoRepository;
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
-import br.com.gestao.condominio.core.interfaces.IEspacosIntegrationService;
-import br.com.gestao.condominio.core.interfaces.IIdentidadeIntegrationService;
+import br.com.gestao.condominio.core.interfaces.EspacosIntegrationService;
+import br.com.gestao.condominio.core.interfaces.IdentidadeIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import br.com.gestao.condominio.espacos.domain.enums.StatusAtividade;
@@ -27,8 +27,8 @@ import java.time.Clock;
 public class EmitirChamadoController {
 
     private final UsuarioContext usuarioContext;
-    private final IIdentidadeIntegrationService identidadeService;
-    private final IEspacosIntegrationService espacosService;
+    private final IdentidadeIntegrationService identidadeService;
+    private final EspacosIntegrationService espacosService;
     private final ChamadoRepository chamadoRepository;
     private final Clock clock;
 

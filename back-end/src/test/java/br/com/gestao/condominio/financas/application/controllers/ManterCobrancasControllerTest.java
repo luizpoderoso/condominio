@@ -3,8 +3,8 @@ package br.com.gestao.condominio.financas.application.controllers;
 import br.com.gestao.condominio.core.exception.ConflitoException;
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
-import br.com.gestao.condominio.core.interfaces.IEspacosIntegrationService;
-import br.com.gestao.condominio.core.interfaces.IIdentidadeIntegrationService;
+import br.com.gestao.condominio.core.interfaces.EspacosIntegrationService;
+import br.com.gestao.condominio.core.interfaces.IdentidadeIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioAutenticado;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
@@ -75,8 +75,10 @@ class ManterCobrancasControllerTest {
 
     @Mock CobrancaRepository cobrancaRepo;
     @Mock DespesaRepository despesaRepo;
-    @Mock IEspacosIntegrationService espacosService;
-    @Mock IIdentidadeIntegrationService identidadeService;
+    @Mock
+    EspacosIntegrationService espacosService;
+    @Mock
+    IdentidadeIntegrationService identidadeService;
     @Mock UsuarioContext usuarioContext;
 
     private static final LocalDate HOJE = LocalDate.of(2026, 11, 10); // hoje, no fuso do condomínio

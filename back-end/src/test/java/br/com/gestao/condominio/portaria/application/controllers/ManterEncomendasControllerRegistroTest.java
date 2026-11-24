@@ -1,8 +1,8 @@
 package br.com.gestao.condominio.portaria.application.controllers;
 
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
-import br.com.gestao.condominio.core.interfaces.IEspacosIntegrationService;
-import br.com.gestao.condominio.core.interfaces.IIdentidadeIntegrationService;
+import br.com.gestao.condominio.core.interfaces.EspacosIntegrationService;
+import br.com.gestao.condominio.core.interfaces.IdentidadeIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import br.com.gestao.condominio.portaria.application.controller.ManterEncomendasController;
@@ -57,8 +57,10 @@ class ManterEncomendasControllerRegistroTest {
     private static Validator validador;
 
     @Mock EncomendaRepositoy encomendaRepositoy;
-    @Mock IEspacosIntegrationService espacosIntegrationService;
-    @Mock IIdentidadeIntegrationService identidadeIntegrationService;
+    @Mock
+    EspacosIntegrationService espacosIntegrationService;
+    @Mock
+    IdentidadeIntegrationService identidadeIntegrationService;
     @Mock UsuarioContext usuarioContext;
 
     ManterEncomendasController controller;
