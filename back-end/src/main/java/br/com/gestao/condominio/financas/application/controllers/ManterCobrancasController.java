@@ -10,9 +10,11 @@ import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import br.com.gestao.condominio.espacos.domain.enums.StatusAtividade;
 import br.com.gestao.condominio.financas.application.dtos.CobrancaFiltroDTO;
 import br.com.gestao.condominio.financas.application.dtos.CobrancaResponseDTO;
+import br.com.gestao.condominio.financas.application.dtos.PagarCobrancaManualRequestDTO;
 import br.com.gestao.condominio.financas.application.dtos.RegistrarCobrancaRequestDTO;
 import br.com.gestao.condominio.financas.application.dtos.ValorBaseCobrancaResponseDTO;
 import br.com.gestao.condominio.financas.domain.entities.Cobranca;
+import br.com.gestao.condominio.financas.domain.enums.StatusCobranca;
 import br.com.gestao.condominio.financas.domain.enums.StatusDespesa;
 import br.com.gestao.condominio.financas.infrastructure.repositories.CobrancaRepository;
 import br.com.gestao.condominio.financas.infrastructure.repositories.DespesaRepository;
@@ -154,6 +156,32 @@ public class ManterCobrancasController {
                 List<Cobranca> cobrancasSalvas = cobrancaRepo.saveAll(novasCobrancas);
                 return cobrancasSalvas.stream().map(CobrancaResponseDTO::de).toList();
             }
+
+    /**
+     * Baixa manual: o Administrador registra o pagamento de uma cobrança pendente na data informada.
+     * Se a unidade ficar sem cobranças vencidas, ela volta a ser adimplente.
+     */
+    @PostMapping("/{idCobranca}/pagamento-manual")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    @Transactional
+    public CobrancaResponseDTO pagarCobrancaManual(@PathVariable UUID idCobranca,
+                                                   @Valid @RequestBody PagarCobrancaManualRequestDTO req) {
+        LocalDate hoje = LocalDate.now(clock);
+
+        Cobranca cobranca = cobrancaRepo.buscarParaAtualizar(idCobranca)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Cobrança não encontrada"));
+
+        cobranca.registrarBaixaManual(req.dataPagamento(), hoje);
+        cobrancaRepo.save(cobranca);
+
+        UUID idUnidade = cobranca.getUnidade().getId();
+        boolean restamVencidas = cobrancaRepo.existsByUnidadeIdAndStatusAndDataVencimentoBefore(
+                idUnidade, StatusCobranca.PENDENTE, hoje);
+        if (!restamVencidas)
+            espacoIntegrationService.marcarUnidadeComoAdimplente(idUnidade);
+
+        return CobrancaResponseDTO.de(cobranca);
+    }
 
         /**
          * Soma das despesas ativas do mês de referência. Sem despesas não há o que ratear, então a operação é recusada.

@@ -1,5 +1,6 @@
 package br.com.gestao.condominio.financas.application.controllers;
 
+import br.com.gestao.condominio.core.exception.ConflitoException;
 import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
 import br.com.gestao.condominio.core.interfaces.IEspacosIntegrationService;
@@ -10,6 +11,7 @@ import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import br.com.gestao.condominio.espacos.domain.enums.StatusAtividade;
 import br.com.gestao.condominio.financas.application.dtos.CobrancaFiltroDTO;
 import br.com.gestao.condominio.financas.application.dtos.CobrancaResponseDTO;
+import br.com.gestao.condominio.financas.application.dtos.PagarCobrancaManualRequestDTO;
 import br.com.gestao.condominio.financas.application.dtos.RegistrarCobrancaRequestDTO;
 import br.com.gestao.condominio.financas.application.dtos.ValorBaseCobrancaResponseDTO;
 import br.com.gestao.condominio.financas.domain.entities.Cobranca;
@@ -19,11 +21,15 @@ import br.com.gestao.condominio.financas.infrastructure.repositories.CobrancaRep
 import br.com.gestao.condominio.financas.infrastructure.repositories.DespesaRepository;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
+
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Root;
+import jakarta.validation.Valid;
+
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -35,6 +41,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
@@ -43,9 +51,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -73,11 +79,22 @@ class ManterCobrancasControllerTest {
     @Mock IIdentidadeIntegrationService identidadeService;
     @Mock UsuarioContext usuarioContext;
 
+    private static final LocalDate HOJE = LocalDate.of(2026, 11, 10); // hoje, no fuso do condomínio
+
     ManterCobrancasController controller;
+    UnidadeHabitacional unidadeDaCobranca;
+    UUID idCobranca;
+    Cobranca cobranca;
 
     @BeforeEach
     void preparar() {
         controller = new ManterCobrancasController(cobrancaRepo, despesaRepo, espacosService, RELOGIO, usuarioContext, identidadeService);
+
+        unidadeDaCobranca = unidade("101");
+        unidadeDaCobranca.setBloco("A");
+        idCobranca = UUID.randomUUID();
+        cobranca = Cobranca.emitir(unidadeDaCobranca, new BigDecimal("333.33"), VENCIMENTO, MES, LocalDate.of(2026, 11, 1));
+        ReflectionTestUtils.setField(cobranca, "id", idCobranca);
     }
 
     private void logadoComo(Papel papel, UUID usuarioId) {
@@ -251,5 +268,166 @@ class ManterCobrancasControllerTest {
         PreAuthorize regra = metodo.getAnnotation(PreAuthorize.class);
         assertThat(regra).as("%s sem @PreAuthorize", metodo.getName()).isNotNull();
         return regra.value();
+    }
+
+    @Nested
+    class BaixaManual {
+
+        private void cobrancaExiste() {
+            when(cobrancaRepo.buscarParaAtualizar(idCobranca)).thenReturn(Optional.of(cobranca));
+        }
+
+        private void vencidasRestantes(boolean restam) {
+            when(cobrancaRepo.existsByUnidadeIdAndStatusAndDataVencimentoBefore(unidadeDaCobranca.getId(), StatusCobranca.PENDENTE, HOJE))
+                    .thenReturn(restam);
+        }
+
+        private CobrancaResponseDTO darBaixa(LocalDate data) {
+            return controller.pagarCobrancaManual(idCobranca, new PagarCobrancaManualRequestDTO(data));
+        }
+
+        private void assertNadaMudou() {
+            assertThat(cobranca.getStatus()).isEqualTo(StatusCobranca.PENDENTE);
+            assertThat(cobranca.getDataPagamento()).isNull();
+            verify(cobrancaRepo, never()).save(any());
+            verifyNoInteractions(espacosService);
+        }
+
+        // ---- Baixa ----
+
+        @Test
+        void daBaixaGravandoOStatusPagoEADataInformada() {
+            cobrancaExiste();
+            vencidasRestantes(false);
+
+            CobrancaResponseDTO resposta = darBaixa(LocalDate.of(2026, 11, 8));
+
+            assertThat(cobranca.getStatus()).isEqualTo(StatusCobranca.PAGA);
+            assertThat(cobranca.getDataPagamento()).isEqualTo(LocalDate.of(2026, 11, 8));
+            assertThat(cobranca.getIdTransacao()).isNull(); // não passou pelo gateway
+            verify(cobrancaRepo).save(cobranca);
+            assertThat(resposta.status()).isEqualTo(StatusCobranca.PAGA);
+            assertThat(resposta.dataPagamento()).isEqualTo(LocalDate.of(2026, 11, 8));
+        }
+
+        @Test
+        void aceitaADataDeHoje() {
+            cobrancaExiste();
+            vencidasRestantes(false);
+
+            darBaixa(HOJE);
+            assertThat(cobranca.getDataPagamento()).isEqualTo(HOJE);
+        }
+
+        @Test
+        void aceitaOPrimeiroDiaDoMesDeReferencia() {
+            cobrancaExiste();
+            vencidasRestantes(false);
+
+            darBaixa(LocalDate.of(2026, 11, 1));
+
+            assertThat(cobranca.getStatus()).isEqualTo(StatusCobranca.PAGA);
+        }
+
+        @Test
+        void naoApagaATransacaoDeUmPagamentoAbertoNoGateway() {
+            cobranca.registrarTransacao("ORD-ABERTA");
+            cobrancaExiste();
+            vencidasRestantes(false);
+
+            darBaixa(HOJE);
+
+            assertThat(cobranca.getStatus()).isEqualTo(StatusCobranca.PAGA);
+            assertThat(cobranca.getIdTransacao()).isEqualTo("ORD-ABERTA");
+        }
+
+        // ---- Validações ----
+
+        @Test
+        void recusaDataFuturaSemGravarNada() {
+            cobrancaExiste();
+
+            assertThatThrownBy(() -> darBaixa(HOJE.plusDays(1)))
+                    .isInstanceOf(RegraDeNegocioException.class);
+
+            assertNadaMudou();
+        }
+
+        @Test
+        void recusaDataAnteriorAoMesDeReferencia() {
+            cobrancaExiste();
+
+            assertThatThrownBy(() -> darBaixa(LocalDate.of(2026, 10, 31)))
+                    .isInstanceOf(RegraDeNegocioException.class);
+
+            assertNadaMudou();
+        }
+
+        @Test
+        void cobrancaJaPagaResponde409SemRegravar() {
+            cobranca.confirmarPagamento(LocalDate.of(2026, 11, 5));
+            cobrancaExiste();
+
+            assertThatThrownBy(() -> darBaixa(HOJE)).isInstanceOf(ConflitoException.class);
+
+            assertThat(cobranca.getDataPagamento()).isEqualTo(LocalDate.of(2026, 11, 5)); // a data original continua
+            verify(cobrancaRepo, never()).save(any());
+            verifyNoInteractions(espacosService);
+        }
+
+        @Test
+        void cobrancaInexistenteResponde404() {
+            when(cobrancaRepo.buscarParaAtualizar(idCobranca)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> darBaixa(HOJE)).isInstanceOf(RecursoNaoEncontradoException.class);
+
+            verify(cobrancaRepo, never()).save(any());
+            verifyNoInteractions(espacosService);
+        }
+
+        // ---- Adimplência ----
+
+        @Test
+        void reverteAUnidadeParaAdimplenteQuandoNaoRestamCobrancasVencidas() {
+            cobrancaExiste();
+            vencidasRestantes(false);
+
+            darBaixa(HOJE);
+
+            verify(espacosService).marcarUnidadeComoAdimplente(unidadeDaCobranca.getId());
+        }
+
+        @Test
+        void mantemAUnidadeInadimplenteEnquantoRestaCobrancaVencida() {
+            cobrancaExiste();
+            vencidasRestantes(true);
+
+            darBaixa(HOJE);
+
+            assertThat(cobranca.getStatus()).isEqualTo(StatusCobranca.PAGA);
+            verify(espacosService, never()).marcarUnidadeComoAdimplente(any());
+        }
+
+        // ---- Contrato do endpoint ----
+
+        private Method metodo() throws NoSuchMethodException {
+            return ManterCobrancasController.class.getMethod("pagarCobrancaManual", UUID.class, PagarCobrancaManualRequestDTO.class);
+        }
+
+        @Test
+        void soAdministradorPodeDarBaixa() throws NoSuchMethodException {
+            PreAuthorize regra = metodo().getAnnotation(PreAuthorize.class);
+
+            assertThat(regra).isNotNull();
+            assertThat(regra.value()).isEqualTo("hasRole('ADMINISTRADOR')");
+        }
+
+        @Test
+        void oCorpoEValidadoEATransacaoEAbertaParaATrava() throws NoSuchMethodException {
+            Method metodo = metodo();
+
+            assertThat(Arrays.stream(metodo.getParameterAnnotations()[1]).anyMatch(Valid.class::isInstance)).isTrue();
+            assertThat(metodo.getAnnotation(Transactional.class)).isNotNull(); // a trava de escrita exige transação
+        }
     }
 }
