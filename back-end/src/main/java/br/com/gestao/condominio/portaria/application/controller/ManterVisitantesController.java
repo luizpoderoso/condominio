@@ -31,7 +31,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ManterVisitantesController {
 
-  // Ordem alfabética; o id desempata nomes iguais (ex.: visitantes anonimizados), deixando a paginação estável
+  // Ordem alfabética; o id desempata nomes iguais, deixando a paginação estável
   private static final Sort ORDEM_LISTAGEM = Sort.by("nome", "id");
 
   private final VisitanteRepository visitanteRepository;
