@@ -127,7 +127,7 @@ public class ManterUsuariosController {
         if (usuarioContext.obterUsuarioLogado().id().equals(usuario.getId()))
             throw new RegraDeNegocioException("O usuário não pode inativar a própria conta por essa rota.");
 
-        usuario.setStatus(StatusUsuario.INATIVO, financasIntegrationService);
+        usuario.inativar(financasIntegrationService.usuarioPossuiPendenciasFinanceiras(usuario));
 
         sessaoRepository.revogarSessoesAtivasDoUsuario(usuario.getId(), Instant.now());
 

@@ -10,7 +10,6 @@ import br.com.gestao.condominio.identidade.application.dtos.AtualizarUsuarioRequ
 import br.com.gestao.condominio.identidade.application.dtos.UsuarioDTO;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
-import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.SessaoRepository;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -205,7 +204,7 @@ class ManterUsuariosControllerAtualizacaoTest {
     @Test
     @DisplayName("Deve lançar RegraDeNegocioException ao tentar editar um usuário inativo")
     void deveFalharQuandoUsuarioInativo() {
-        usuarioAlvo.setStatus(StatusUsuario.INATIVO, usuarioSemPendencias -> false);
+        usuarioAlvo.inativar(false);
         usuarioAlvoExiste();
         String nomeAnonimizado = usuarioAlvo.getNomeCompleto();
 
