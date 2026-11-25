@@ -50,6 +50,10 @@ public class ManterEncomendasController {
 
         UnidadeHabitacional unidadeDestino = espacosIntegrationService.buscarUnidadePorId(req.idUnidadeDestino());
 
+        // Unidade inativa não recebe novos registros
+        if (!unidadeDestino.estaAtiva())
+            throw new RegraDeNegocioException("Não é possível registrar uma encomenda para uma unidade habitacional inativa.");
+
         Encomenda novaEncomenda = Encomenda.registrar(unidadeDestino, req.descricaoAdicional(), req.porte(), clock.instant());
 
         encomendaRepositoy.save(novaEncomenda);
