@@ -31,7 +31,7 @@ public class GerenciarPapelDoUsuarioController {
 
     @PostMapping
     @Transactional
-    @PreAuthorize("hasAnyRole('PORTEIRO','SINDICO','ADMINISTRADOR')")
+    @PreAuthorize("hasAnyRole('SINDICO','ADMINISTRADOR')")
     public void adicionarPapel(@Valid @RequestBody AdicionarPapelDTO requestDto) {
         assegurarAutorizacao(requestDto.papel());
 

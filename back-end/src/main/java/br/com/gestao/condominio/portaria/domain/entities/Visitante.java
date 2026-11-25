@@ -35,7 +35,7 @@ public class Visitante {
   private String nome;
 
   @JdbcTypeCode(SqlTypes.CHAR)
-  @Column(nullable = false, unique = true, length = 11)
+  @Column(nullable = false, length = 11)
   private String cpf;
 
   @Enumerated(EnumType.STRING)

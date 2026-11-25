@@ -19,13 +19,7 @@ import org.hibernate.annotations.UuidGenerator;
 import org.hibernate.type.SqlTypes;
 
 @Entity
-@Table(
-        name = "usuario",
-        uniqueConstraints = {
-                @UniqueConstraint(name = "uk_usuario_email", columnNames = {"email"}),
-                @UniqueConstraint(name = "uk_usuario_cpf", columnNames = {"cpf"})
-        }
-)
+@Table(name = "usuario")
 @Getter
 @Setter
 @NoArgsConstructor
