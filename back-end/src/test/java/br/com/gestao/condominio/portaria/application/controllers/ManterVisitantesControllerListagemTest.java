@@ -127,7 +127,7 @@ class ManterVisitantesControllerListagemTest {
   // ---------- ordenação e paginação ----------
 
   @Test
-  void mantemPaginaETamanhoEOrdenaPorNomeDecrescenteIgnorandoOSortDoCliente() {
+  void mantemPaginaETamanhoEOrdenaPorNomeCrescenteComIdDeDesempateIgnorandoOSortDoCliente() {
     repositorioDevolve(Page.empty());
 
     controller.listar(null, PageRequest.of(2, 20, Sort.by(Sort.Direction.ASC, "cpf")));
@@ -137,9 +137,8 @@ class ManterVisitantesControllerListagemTest {
     Pageable usado = pageableCaptor.getValue();
     assertThat(usado.getPageNumber()).isEqualTo(2);
     assertThat(usado.getPageSize()).isEqualTo(20);
-    assertThat(usado.getSort().getOrderFor("nome").getDirection()).isEqualTo(Sort.Direction.DESC);
+    assertThat(usado.getSort()).isEqualTo(Sort.by(Sort.Direction.ASC, "nome", "id"));
     assertThat(usado.getSort().getOrderFor("cpf")).isNull();
-    assertThat(usado.getSort().stream()).hasSize(1);
   }
 
   // ---------- resposta ----------

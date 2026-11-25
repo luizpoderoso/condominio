@@ -8,6 +8,7 @@ import br.com.gestao.condominio.identidade.application.dtos.AdicionarPapelDTO;
 import br.com.gestao.condominio.identidade.domain.entities.PapelUsuario;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
+import br.com.gestao.condominio.identidade.infrastructure.repositories.SessaoRepository;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -36,6 +37,9 @@ class GerenciarPapelDoUsuarioControllerTest {
 
     @Mock
     private UsuarioContext usuarioContext;
+
+    @Mock
+    private SessaoRepository sessaoRepository;
 
     @InjectMocks
     private GerenciarPapelDoUsuarioController controller;
@@ -209,6 +213,7 @@ class GerenciarPapelDoUsuarioControllerTest {
 
         assertFalse(usuarioAlvoPossuiPapelComId(papelAlvo.getId()));
         verify(usuarioRepository).save(usuarioAlvo);
+        verify(sessaoRepository).revogarSessoesAtivasDoUsuario(eq(idUsuarioAlvo), any());
     }
 
     private void assertRemocaoProibida(PapelUsuario papelAlvo) {

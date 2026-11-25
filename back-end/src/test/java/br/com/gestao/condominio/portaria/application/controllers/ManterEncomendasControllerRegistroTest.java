@@ -1,6 +1,7 @@
 package br.com.gestao.condominio.portaria.application.controllers;
 
 import br.com.gestao.condominio.core.exceptions.RecursoNaoEncontradoException;
+import br.com.gestao.condominio.core.exceptions.RegraDeNegocioException;
 import br.com.gestao.condominio.core.interfaces.EspacosIntegrationService;
 import br.com.gestao.condominio.core.interfaces.IdentidadeIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioContext;
@@ -57,10 +58,8 @@ class ManterEncomendasControllerRegistroTest {
     private static Validator validador;
 
     @Mock EncomendaRepositoy encomendaRepositoy;
-    @Mock
-    EspacosIntegrationService espacosIntegrationService;
-    @Mock
-    IdentidadeIntegrationService identidadeIntegrationService;
+    @Mock EspacosIntegrationService espacosIntegrationService;
+    @Mock IdentidadeIntegrationService identidadeIntegrationService;
     @Mock UsuarioContext usuarioContext;
 
     ManterEncomendasController controller;
@@ -146,6 +145,17 @@ class ManterEncomendasControllerRegistroTest {
         assertThatThrownBy(() -> controller.registrar(new EncomendaRequestDTO(ID_UNIDADE, PorteEncomenda.MEDIO, null)))
                 .isInstanceOf(RecursoNaoEncontradoException.class)
                 .hasMessage("Unidade Habitacional não encontrada");
+        verify(encomendaRepositoy, never()).save(any());
+    }
+
+    @Test
+    void unidadeInativaNaoRecebeEncomendaENaoSalvaNada() {
+        unidade.inativar(false);
+        unidadeExiste();
+
+        assertThatThrownBy(() -> controller.registrar(new EncomendaRequestDTO(ID_UNIDADE, PorteEncomenda.MEDIO, null)))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("Não é possível registrar uma encomenda para uma unidade habitacional inativa.");
         verify(encomendaRepositoy, never()).save(any());
     }
 

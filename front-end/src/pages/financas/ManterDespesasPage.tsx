@@ -8,10 +8,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CampoMes } from "@/components/ui/campo-mes";
 import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
 import { Paginacao } from "@/components/ui/paginacao";
 import { Textarea } from "@/components/ui/textarea";
-import { ANO_MAXIMO, ANO_MINIMO, MES_MAXIMO, MES_MINIMO, formatarMes, mesAtual, mesValido } from "@/lib/datas";
+import { formatarMes, mesAtual, mesValido } from "@/lib/datas";
 import { formatarMoeda } from "@/lib/moeda";
 import { mensagemDeErro as mensagem } from "@/services/api";
 import type { Pagina } from "@/services/comunicacao/tipos";
@@ -122,8 +123,6 @@ export default function ManterDespesasPage() {
 
   const podeSalvar = formulario.detalhes.trim() !== "" && Number(formulario.valor) > 0 && mesValido(formulario.mes) && !enviando;
   const despesas = pagina?.content ?? [];
-  const filtroMesInvalido = filtros.mes !== "" && !mesValido(filtros.mes);
-  const formularioMesInvalido = formulario.mes !== "" && !mesValido(formulario.mes);
 
   return (
     <div className="space-y-6">
@@ -137,9 +136,8 @@ export default function ManterDespesasPage() {
       </div>
 
       <Filtros>
-        <CampoDeFiltro id="filtro-mes" rotulo="Mês" className="sm:w-44">
-          <Input id="filtro-mes" type="month" min={MES_MINIMO} max={MES_MAXIMO} aria-invalid={filtroMesInvalido} value={filtros.mes} onChange={(e) => alterarFiltro({ mes: e.target.value })} />
-          {filtroMesInvalido && <p role="alert" className="text-xs text-destructive">Informe um ano entre {ANO_MINIMO} e {ANO_MAXIMO}.</p>}
+        <CampoDeFiltro id="filtro-mes" rotulo="Mês" className="sm:w-64">
+          <CampoMes id="filtro-mes" value={filtros.mes} onChange={(mes) => alterarFiltro({ mes })} />
         </CampoDeFiltro>
         <CampoDeFiltro id="filtro-status" rotulo="Status" className="sm:w-40">
           <NativeSelect id="filtro-status" value={filtros.status} onChange={(e) => alterarFiltro({ status: e.target.value as StatusDespesa | "" })}>
@@ -203,8 +201,7 @@ export default function ManterDespesasPage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="mes-despesa">Mês de referência</Label>
-                <Input id="mes-despesa" type="month" min={MES_MINIMO} max={MES_MAXIMO} aria-invalid={formularioMesInvalido} value={formulario.mes} onChange={(e) => setFormulario({ ...formulario, mes: e.target.value })} />
-                {formularioMesInvalido && <p role="alert" className="text-xs text-destructive">Informe um ano entre {ANO_MINIMO} e {ANO_MAXIMO}.</p>}
+                <CampoMes id="mes-despesa" value={formulario.mes} onChange={(mes) => setFormulario({ ...formulario, mes })} />
               </div>
             </div>
             {erroFormulario && <p role="alert" className="text-sm text-destructive">{erroFormulario}</p>}
