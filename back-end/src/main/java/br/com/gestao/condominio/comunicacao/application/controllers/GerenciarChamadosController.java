@@ -8,8 +8,8 @@ import br.com.gestao.condominio.comunicacao.application.specs.ChamadoSpecs;
 import br.com.gestao.condominio.comunicacao.domain.entities.Chamado;
 import br.com.gestao.condominio.comunicacao.domain.enums.StatusChamado;
 import br.com.gestao.condominio.comunicacao.infrastructure.repositories.ChamadoRepository;
-import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
-import br.com.gestao.condominio.core.interfaces.IIdentidadeIntegrationService;
+import br.com.gestao.condominio.core.exceptions.RecursoNaoEncontradoException;
+import br.com.gestao.condominio.core.interfaces.IdentidadeIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import jakarta.validation.Valid;
@@ -33,7 +33,7 @@ import java.util.UUID;
 public class GerenciarChamadosController {
 
     private final UsuarioContext usuarioContext;
-    private final IIdentidadeIntegrationService identidadeService;
+    private final IdentidadeIntegrationService identidadeService;
     private final ChamadoRepository chamadoRepository;
     private final Clock clock;
 

@@ -1,6 +1,6 @@
 package br.com.gestao.condominio.financas.infrastructure.gateway;
 
-import br.com.gestao.condominio.core.exception.GatewayIndisponivelException;
+import br.com.gestao.condominio.core.exceptions.GatewayIndisponivelException;
 import br.com.gestao.condominio.financas.application.gateway.DadosPagamento;
 import br.com.gestao.condominio.financas.application.gateway.GatewayPagamento;
 import br.com.gestao.condominio.financas.application.gateway.SolicitacaoPagamento;

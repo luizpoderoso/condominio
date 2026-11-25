@@ -6,9 +6,9 @@ import br.com.gestao.condominio.comunicacao.application.dtos.ChamadoResponseDTO;
 import br.com.gestao.condominio.comunicacao.domain.entities.Chamado;
 import br.com.gestao.condominio.comunicacao.domain.enums.StatusChamado;
 import br.com.gestao.condominio.comunicacao.infrastructure.repositories.ChamadoRepository;
-import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
-import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
-import br.com.gestao.condominio.core.interfaces.IIdentidadeIntegrationService;
+import br.com.gestao.condominio.core.exceptions.RecursoNaoEncontradoException;
+import br.com.gestao.condominio.core.exceptions.RegraDeNegocioException;
+import br.com.gestao.condominio.core.interfaces.IdentidadeIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,7 +40,8 @@ class GerenciarChamadosControllerAtualizacaoStatusTest {
     private static final UUID ID = UUID.randomUUID();
 
     @Mock UsuarioContext usuarioContext;
-    @Mock IIdentidadeIntegrationService identidadeService;
+    @Mock
+    IdentidadeIntegrationService identidadeService;
     @Mock ChamadoRepository chamadoRepository;
 
     GerenciarChamadosController controller;

@@ -1,6 +1,6 @@
 package br.com.gestao.condominio.identidade.domain.entities;
 
-import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
+import br.com.gestao.condominio.core.exceptions.RegraDeNegocioException;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import org.junit.jupiter.api.Test;
 

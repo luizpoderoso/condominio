@@ -1,7 +1,7 @@
 package br.com.gestao.condominio.espacos.domain.entities;
 
-import br.com.gestao.condominio.core.exception.ConflitoException;
-import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
+import br.com.gestao.condominio.core.exceptions.ConflitoException;
+import br.com.gestao.condominio.core.exceptions.RegraDeNegocioException;
 import br.com.gestao.condominio.espacos.domain.entities.EspacoDeLazer.DadosTurno;
 import br.com.gestao.condominio.espacos.domain.enums.StatusAtividade;
 import org.junit.jupiter.api.BeforeEach;

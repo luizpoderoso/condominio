@@ -1,7 +1,7 @@
 package br.com.gestao.condominio.espacos.domain.entities;
 
 import br.com.gestao.condominio.espacos.domain.enums.StatusReserva;
-import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
+import br.com.gestao.condominio.core.exceptions.RegraDeNegocioException;
 import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;

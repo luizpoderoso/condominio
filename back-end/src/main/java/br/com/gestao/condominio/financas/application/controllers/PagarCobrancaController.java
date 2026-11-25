@@ -1,8 +1,8 @@
 package br.com.gestao.condominio.financas.application.controllers;
 
-import br.com.gestao.condominio.core.exception.ConflitoException;
-import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
-import br.com.gestao.condominio.core.interfaces.IIdentidadeIntegrationService;
+import br.com.gestao.condominio.core.exceptions.ConflitoException;
+import br.com.gestao.condominio.core.exceptions.RecursoNaoEncontradoException;
+import br.com.gestao.condominio.core.interfaces.IdentidadeIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioAutenticado;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.financas.application.dtos.PagamentoCobrancaResponseDTO;
@@ -33,7 +33,7 @@ public class PagarCobrancaController {
 
     private final CobrancaRepository cobrancaRepository;
     private final GatewayPagamento gateway;
-    private final IIdentidadeIntegrationService identidadeService;
+    private final IdentidadeIntegrationService identidadeService;
     private final UsuarioContext usuarioContext;
     private final Clock clock;
     private final WebhookPagamentoService webhookService;
@@ -41,7 +41,7 @@ public class PagarCobrancaController {
 
     public PagarCobrancaController(CobrancaRepository cobrancaRepository,
                                    GatewayPagamento gateway,
-                                   IIdentidadeIntegrationService identidadeService,
+                                   IdentidadeIntegrationService identidadeService,
                                    UsuarioContext usuarioContext,
                                    Clock clock,
                                    WebhookPagamentoService webhookService,

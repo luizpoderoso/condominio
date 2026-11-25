@@ -6,10 +6,10 @@ import br.com.gestao.condominio.comunicacao.application.dtos.ChamadoResponseDTO;
 import br.com.gestao.condominio.comunicacao.domain.entities.Chamado;
 import br.com.gestao.condominio.comunicacao.domain.enums.StatusChamado;
 import br.com.gestao.condominio.comunicacao.infrastructure.repositories.ChamadoRepository;
-import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
-import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
-import br.com.gestao.condominio.core.interfaces.IEspacosIntegrationService;
-import br.com.gestao.condominio.core.interfaces.IIdentidadeIntegrationService;
+import br.com.gestao.condominio.core.exceptions.RecursoNaoEncontradoException;
+import br.com.gestao.condominio.core.exceptions.RegraDeNegocioException;
+import br.com.gestao.condominio.core.interfaces.EspacosIntegrationService;
+import br.com.gestao.condominio.core.interfaces.IdentidadeIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioAutenticado;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
@@ -48,8 +48,10 @@ class EmitirChamadoControllerTest {
     private static final Clock RELOGIO = Clock.fixed(AGORA, ZoneId.of("America/Fortaleza"));
 
     @Mock UsuarioContext usuarioContext;
-    @Mock IIdentidadeIntegrationService identidadeService;
-    @Mock IEspacosIntegrationService espacosService;
+    @Mock
+    IdentidadeIntegrationService identidadeService;
+    @Mock
+    EspacosIntegrationService espacosService;
     @Mock ChamadoRepository chamadoRepository;
 
     EmitirChamadoController controller;

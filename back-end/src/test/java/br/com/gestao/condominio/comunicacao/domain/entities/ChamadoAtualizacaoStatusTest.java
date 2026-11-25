@@ -2,7 +2,7 @@ package br.com.gestao.condominio.comunicacao.domain.entities;
 
 import br.com.gestao.condominio.comunicacao.ChamadoFabrica;
 import br.com.gestao.condominio.comunicacao.domain.enums.StatusChamado;
-import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
+import br.com.gestao.condominio.core.exceptions.RegraDeNegocioException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;

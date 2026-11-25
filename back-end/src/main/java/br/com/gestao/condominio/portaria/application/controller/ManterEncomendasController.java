@@ -1,9 +1,9 @@
 package br.com.gestao.condominio.portaria.application.controller;
 
-import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
-import br.com.gestao.condominio.core.exception.RegraDeNegocioException;
-import br.com.gestao.condominio.core.interfaces.IEspacosIntegrationService;
-import br.com.gestao.condominio.core.interfaces.IIdentidadeIntegrationService;
+import br.com.gestao.condominio.core.exceptions.RecursoNaoEncontradoException;
+import br.com.gestao.condominio.core.exceptions.RegraDeNegocioException;
+import br.com.gestao.condominio.core.interfaces.EspacosIntegrationService;
+import br.com.gestao.condominio.core.interfaces.IdentidadeIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioAutenticado;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
@@ -38,8 +38,8 @@ import java.util.UUID;
 public class ManterEncomendasController {
 
     private final EncomendaRepositoy encomendaRepositoy;
-    private final IEspacosIntegrationService espacosIntegrationService;
-    private final IIdentidadeIntegrationService identidadeIntegrationService;
+    private final EspacosIntegrationService espacosIntegrationService;
+    private final IdentidadeIntegrationService identidadeIntegrationService;
     private final UsuarioContext usuarioContext;
     private final Clock clock;
 

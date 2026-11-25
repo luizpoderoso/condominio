@@ -1,12 +1,12 @@
 package br.com.gestao.condominio.identidade.application.controllers;
 
-import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
+import br.com.gestao.condominio.core.exceptions.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.identidade.application.dtos.PapelUsuarioDTO;
 import br.com.gestao.condominio.identidade.application.dtos.UsuarioDTO;
 import br.com.gestao.condominio.identidade.domain.entities.PapelUsuario;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
-import br.com.gestao.condominio.core.interfaces.IFinancasIntegrationService;
+import br.com.gestao.condominio.core.interfaces.FinancasIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.core.security.UsuarioAutenticado;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.SessaoRepository;
@@ -41,7 +41,8 @@ class ManterUsuariosControllerConsultaTest {
     @Mock UsuarioRepository usuarioRepository;
     @Mock UsuarioContext usuarioContext;
     @Mock SessaoRepository sessaoRepository;
-    @Mock IFinancasIntegrationService financasIntegrationService;
+    @Mock
+    FinancasIntegrationService financasIntegrationService;
     @Mock PasswordEncoder encoder;
 
     ManterUsuariosController controller;

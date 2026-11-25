@@ -1,6 +1,6 @@
 package br.com.gestao.condominio.portaria.application.controller;
 
-import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
+import br.com.gestao.condominio.core.exceptions.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.portaria.application.dtos.VisitaResponseDTO;
 import br.com.gestao.condominio.portaria.application.dtos.VisitanteRequestDTO;
 import br.com.gestao.condominio.portaria.application.dtos.VisitanteResponseDTO;

@@ -2,7 +2,7 @@ package br.com.gestao.condominio.espacos.application.services;
 
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import br.com.gestao.condominio.espacos.domain.enums.StatusInadimplencia;
-import br.com.gestao.condominio.espacos.infrastructure.repository.UnidadeHabitacionalRepository;
+import br.com.gestao.condominio.espacos.infrastructure.repositories.UnidadeHabitacionalRepository;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,7 +18,7 @@ class EspacosIntegrationServiceTest {
     @Test
     void registrarInadimplenciaMarcaTodasAsUnidadesInformadas() {
         UnidadeHabitacionalRepository repository = mock(UnidadeHabitacionalRepository.class);
-        EspacosIntegrationService service = new EspacosIntegrationService(repository);
+        EspacosIntegrationServiceImpl service = new EspacosIntegrationServiceImpl(repository);
 
         UnidadeHabitacional unidade1 = UnidadeHabitacional.cadastrar("101", "A");
         UnidadeHabitacional unidade2 = UnidadeHabitacional.cadastrar("102", "A");

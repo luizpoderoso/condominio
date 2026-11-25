@@ -1,9 +1,9 @@
 package br.com.gestao.condominio.financas.application.controllers;
 
-import br.com.gestao.condominio.core.exception.ConflitoException;
-import br.com.gestao.condominio.core.exception.GatewayIndisponivelException;
-import br.com.gestao.condominio.core.exception.RecursoNaoEncontradoException;
-import br.com.gestao.condominio.core.interfaces.IIdentidadeIntegrationService;
+import br.com.gestao.condominio.core.exceptions.ConflitoException;
+import br.com.gestao.condominio.core.exceptions.GatewayIndisponivelException;
+import br.com.gestao.condominio.core.exceptions.RecursoNaoEncontradoException;
+import br.com.gestao.condominio.core.interfaces.IdentidadeIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioAutenticado;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
@@ -61,7 +61,8 @@ class PagarCobrancaControllerTest {
 
     @Mock CobrancaRepository cobrancaRepo;
     @Mock GatewayPagamento gateway;
-    @Mock IIdentidadeIntegrationService identidadeService;
+    @Mock
+    IdentidadeIntegrationService identidadeService;
     @Mock UsuarioContext usuarioContext;
     @Mock WebhookPagamentoService webhookService;
 
