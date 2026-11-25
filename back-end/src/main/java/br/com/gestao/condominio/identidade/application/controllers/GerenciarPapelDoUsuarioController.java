@@ -8,6 +8,7 @@ import br.com.gestao.condominio.identidade.domain.entities.PapelUsuario;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
+import br.com.gestao.condominio.identidade.infrastructure.repositories.SessaoRepository;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.UsuarioRepository;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
@@ -17,6 +18,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
 import java.util.UUID;
 
 @RestController
@@ -24,6 +26,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class GerenciarPapelDoUsuarioController {
     private final UsuarioRepository usuarioRepository;
+    private final SessaoRepository sessaoRepository;
     private  final UsuarioContext usuarioContext;
 
     @PostMapping
@@ -59,6 +62,9 @@ public class GerenciarPapelDoUsuarioController {
         }
 
         usuario.removerPapel(idPapel);
+
+        sessaoRepository.revogarSessoesAtivasDoUsuario(usuario.getId(), Instant.now());
+
         usuarioRepository.save(usuario);
     }
 
