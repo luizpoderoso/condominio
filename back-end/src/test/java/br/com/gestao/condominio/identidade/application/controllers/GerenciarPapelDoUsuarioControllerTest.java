@@ -75,22 +75,10 @@ class GerenciarPapelDoUsuarioControllerTest {
 
     // ---------- Porteiro ----------
 
-    @Test
-    @DisplayName("Porteiro deve conseguir adicionar papel de Morador")
-    void porteiroDeveAdicionarPapelMorador() {
-        logarComo(Papel.PORTEIRO);
-        when(usuarioRepository.findById(idUsuarioAlvo)).thenReturn(Optional.of(usuarioAlvo));
-
-        controller.adicionarPapel(new AdicionarPapelDTO(idUsuarioAlvo, Papel.MORADOR));
-
-        assertTrue(usuarioAlvoPossui(Papel.MORADOR));
-        assertEquals(1, usuarioAlvo.getPapeis().size());
-    }
-
     @ParameterizedTest(name = "Porteiro não pode adicionar papel {0}")
-    @EnumSource(value = Papel.class, names = {"PORTEIRO", "SINDICO", "ADMINISTRADOR"})
-    @DisplayName("Porteiro não deve adicionar papéis diferentes de Morador")
-    void porteiroNaoDeveAdicionarOutrosPapeis(Papel papel) {
+    @EnumSource(Papel.class)
+    @DisplayName("Porteiro não deve adicionar nenhum papel")
+    void porteiroNaoDeveAdicionarPapel(Papel papel) {
         logarComo(Papel.PORTEIRO);
 
         assertProibido(new AdicionarPapelDTO(idUsuarioAlvo, papel));
