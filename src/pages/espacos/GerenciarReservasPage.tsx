@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Ban, CalendarDays, CalendarPlus, CircleCheck, Clock, Home, TriangleAlert } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
@@ -33,12 +33,14 @@ export default function GerenciarReservasPage() {
 
   const [pagina, setPagina] = useState<Pagina<Reserva> | null>(null);
   const [numeroPagina, setNumeroPagina] = useState(0);
+  const [recarga, setRecarga] = useState(0); // muda a cada cancelamento para refazer a consulta
   const [unidades, setUnidades] = useState<Unidade[]>([]);
   const [filtros, setFiltros] = useState({ idUnidade: "", dataInicio: "", dataFim: "" });
   const [erroLista, setErroLista] = useState("");
   const [sucesso, setSucesso] = useState("");
   const [paraCancelar, setParaCancelar] = useState<Reserva | null>(null);
   const [erroCancelamento, setErroCancelamento] = useState("");
+  const [cancelando, setCancelando] = useState(false);
 
   // Opções do filtro de unidade: o morador escolhe entre as suas; os demais perfis, entre todas as do condomínio
   useEffect(() => {
@@ -46,18 +48,14 @@ export default function GerenciarReservasPage() {
     buscarUnidades.then(setUnidades).catch(() => setUnidades([]));
   }, [ehMorador]);
 
-  const carregar = useCallback(async () => {
-    try {
-      setErroLista("");
-      const resultado = await listarReservas({ ...filtros, page: numeroPagina, size: TAMANHO_PAGINA });
-      setPagina(resultado);
-    } catch (e) {
-      setPagina(null);
-      setErroLista(mensagem(e));
-    }
-  }, [filtros, numeroPagina]);
-
-  useEffect(() => { carregar(); }, [carregar]);
+  useEffect(() => {
+    let atual = true; // descarta respostas de consultas antigas
+    setErroLista("");
+    listarReservas({ ...filtros, page: numeroPagina, size: TAMANHO_PAGINA })
+      .then((resultado) => { if (atual) setPagina(resultado); })
+      .catch((e) => { if (atual) { setPagina(null); setErroLista(mensagem(e)); } });
+    return () => { atual = false; };
+  }, [filtros, numeroPagina, recarga]);
 
   function alterarFiltros(novos: typeof filtros) {
     setFiltros(novos);
@@ -66,13 +64,16 @@ export default function GerenciarReservasPage() {
 
   async function confirmarCancelamento() {
     if (!paraCancelar) return;
+    setCancelando(true);
     try {
       await cancelarReserva(paraCancelar.idReserva);
       setParaCancelar(null);
       setSucesso("Reserva cancelada. O horário foi liberado para novas reservas.");
-      await carregar();
+      setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroCancelamento(mensagem(e));
+    } finally {
+      setCancelando(false);
     }
   }
 
@@ -142,7 +143,7 @@ export default function GerenciarReservasPage() {
 
       {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
 
-      <Dialog open={Boolean(paraCancelar)} onOpenChange={(aberto) => { if (!aberto) setParaCancelar(null); }}>
+      <Dialog open={Boolean(paraCancelar)} onOpenChange={(aberto) => { if (!aberto && !cancelando) setParaCancelar(null); }}>
         <DialogContent>
           <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>
           <DialogTitle>Cancelar reserva?</DialogTitle>
@@ -151,8 +152,8 @@ export default function GerenciarReservasPage() {
           </DialogDescription>
           {erroCancelamento && <p role="alert" className="text-sm text-destructive">{erroCancelamento}</p>}
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setParaCancelar(null)}>Voltar</Button>
-            <Button variant="destructive" onClick={confirmarCancelamento}><Ban />Confirmar cancelamento</Button>
+            <Button variant="outline" onClick={() => setParaCancelar(null)} disabled={cancelando}>Voltar</Button>
+            <Button variant="destructive" onClick={confirmarCancelamento} disabled={cancelando}><Ban />Confirmar cancelamento</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

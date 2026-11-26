@@ -4,16 +4,16 @@ import type { Perfil } from './tipos';
 
 /**
  * Papéis que cada perfil pode adicionar ou remover (assegurarAutorizacao no back-end):
- * Porteiro não gerencia papéis pela interface; Síndico gerencia Morador e Porteiro; Administrador gerencia todos.
+ * Porteiro não gerencia papéis; Síndico gerencia Morador e Porteiro; Administrador gerencia todos.
  */
 export const PAPEIS_GERENCIAVEIS: Record<Perfil, Perfil[]> = {
     MORADOR: [],
-    PORTEIRO: [], // Porteiro não pode remover papéis, apenas criar.
+    PORTEIRO: [], // O Morador já vem no cadastro feito pelo Porteiro.
     SINDICO: ['MORADOR', 'PORTEIRO'],
     ADMINISTRADOR: ['MORADOR', 'PORTEIRO', 'SINDICO', 'ADMINISTRADOR'],
 };
 
-/** POST /papeis — Porteiro, Síndico e Administrador. 409 se o usuário já possuir o papel. */
+/** POST /papeis — Síndico e Administrador. 409 se o usuário já possuir o papel. */
 export function adicionarPapel(idUsuario: string, papel: Perfil): Promise<void> {
     return apiRequest('/papeis', {
         method: 'POST',

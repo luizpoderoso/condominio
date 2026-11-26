@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { CalendarDays, CircleCheck, Clock, ExternalLink, Plus, TriangleAlert } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CampoMes } from "@/components/ui/campo-mes";
 import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
 import { Paginacao } from "@/components/ui/paginacao";
 import { dataDeHoje, formatarDataNumerica, formatarMes, MES_VALIDO, mesAtual, somarDias } from "@/lib/datas";
@@ -71,27 +72,36 @@ export default function ManterCobrancasPage() {
   const [erroBaixa, setErroBaixa] = useState("");
   const [enviandoBaixa, setEnviandoBaixa] = useState(false);
 
-  const mesDoFiltroValido = filtros.mes === "" || MES_VALIDO.test(filtros.mes);
-
   // O morador escolhe entre as unidades dele; sem escolha, vê todas (a API restringe pelo token)
   useEffect(() => {
     if (!ehMorador) return;
     listarMinhasUnidades().then(setUnidades).catch(() => setUnidades([]));
   }, [ehMorador]);
 
+  // Não usa o `let atual` das outras telas: com o polling do pagamento, se a API demorasse mais que o
+  // intervalo toda resposta seria descartada. Aqui só cai a de outro filtro/página ou mais antiga que a exibida.
+  const consultas = useRef({ ultima: 0, minimaValida: 0 });
+  useEffect(() => { consultas.current.minimaValida = consultas.current.ultima + 1; }, [filtros, numeroPagina]);
+
   const carregar = useCallback(async () => {
     if (filtros.mes !== "" && !MES_VALIDO.test(filtros.mes)) return; // mês incompleto ou inválido: não consulta
+    const numero = ++consultas.current.ultima;
     try {
       setErroLista("");
-      setPagina(await listarCobrancas({
+      const resultado = await listarCobrancas({
         mesReferencia: filtros.mes,
         status: filtros.status,
         statusInadimplencia: filtros.situacao,
         idUnidade: filtros.unidade,
         page: numeroPagina,
         size: TAMANHO_PAGINA,
-      }));
+      });
+      if (numero < consultas.current.minimaValida) return;
+      consultas.current.minimaValida = numero;
+      setPagina(resultado);
     } catch (e) {
+      if (numero < consultas.current.minimaValida) return;
+      consultas.current.minimaValida = numero;
       setPagina(null);
       setErroLista(mensagem(e));
     }
@@ -222,9 +232,8 @@ export default function ManterCobrancasPage() {
       </div>
 
       <Filtros>
-        <CampoDeFiltro id="filtro-mes" rotulo="Mês" className="sm:w-44">
-          <Input id="filtro-mes" type="month" min="2000-01" max="2099-12" value={filtros.mes} onChange={(e) => alterarFiltro({ mes: e.target.value })} />
-          {!mesDoFiltroValido && <p className="text-xs text-destructive">Informe um mês e um ano válidos (4 dígitos).</p>}
+        <CampoDeFiltro id="filtro-mes" rotulo="Mês" className="sm:w-64">
+          <CampoMes id="filtro-mes" value={filtros.mes} onChange={(mes) => alterarFiltro({ mes })} />
         </CampoDeFiltro>
         <CampoDeFiltro id="filtro-status" rotulo="Status" className="sm:w-40">
           <NativeSelect id="filtro-status" value={filtros.status} onChange={(e) => alterarFiltro({ status: e.target.value as StatusCobranca | "" })}>
@@ -329,7 +338,7 @@ export default function ManterCobrancasPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={baixando !== null} onOpenChange={(aberto) => { if (!aberto) setBaixando(null); }}>
+      <Dialog open={baixando !== null} onOpenChange={(aberto) => { if (!aberto && !enviandoBaixa) setBaixando(null); }}>
         <DialogContent>
           <DialogTitle>Dar baixa na cobrança</DialogTitle>
           {baixando && (
@@ -344,7 +353,7 @@ export default function ManterCobrancasPage() {
               </div>
               {erroBaixa && <p role="alert" className="text-sm text-destructive">{erroBaixa}</p>}
               <DialogFooter className="gap-2">
-                <Button type="button" variant="outline" onClick={() => setBaixando(null)}>Cancelar</Button>
+                <Button type="button" variant="outline" onClick={() => setBaixando(null)} disabled={enviandoBaixa}>Cancelar</Button>
                 <Button type="submit" disabled={!podeConfirmarBaixa}>{enviandoBaixa ? "Registrando…" : "Confirmar baixa"}</Button>
               </DialogFooter>
             </form>
@@ -360,7 +369,7 @@ export default function ManterCobrancasPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="mes-cobranca">Mês de referência</Label>
-                <Input id="mes-cobranca" type="month" min="2000-01" max="2099-12" value={formulario.mes} onChange={(e) => setFormulario({ ...formulario, mes: e.target.value })} />
+                <CampoMes id="mes-cobranca" value={formulario.mes} onChange={(mes) => setFormulario({ ...formulario, mes })} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="vencimento-cobranca">Data de vencimento</Label>

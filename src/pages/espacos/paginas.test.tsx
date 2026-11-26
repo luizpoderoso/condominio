@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Reserva } from '@/services/espacos/tipos';
-import { iniciarSessaoDeTeste, paginaDeTeste, renderizarApp, simularApi } from '@/test/utils';
+import { adiarProximaResposta, iniciarSessaoDeTeste, paginaDeTeste, renderizarApp, simularApi } from '@/test/utils';
 
 const reserva = (id: string, unidade: string, status: Reserva['status'] = 'ATIVA'): Reserva => ({
     idReserva: id, idEspaco: 'salao', espacoNome: 'Salão de Festas', dataReserva: '2026-11-13',
@@ -125,5 +125,71 @@ describe('Gerenciar reservas', () => {
         await agir(() => fireEvent.click(screen.getByRole('button', { name: /Confirmar cancelamento/ })));
 
         expect((await screen.findByRole('alert')).textContent).toBe('O prazo para cancelamento expirou.');
+    });
+});
+
+describe('Gerenciar reservas — respostas fora de ordem', () => {
+    beforeEach(async () => {
+        iniciarSessaoDeTeste('MORADOR');
+        renderizarApp('/reservas');
+        const lista = await screen.findByRole('list', { name: 'Lista de reservas' });
+        await within(lista).findAllByText('Salão de Festas');
+    });
+
+    it.each([200, 500])('ignora a resposta %i de um filtro antigo', async (status) => {
+        const responderAntiga = adiarProximaResposta(fetchMock);
+        await agir(() => fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-11-12' } }));
+        rotas['GET /api/espacos/reservas'] = { status: 200, corpo: paginaDeTeste([{ ...reserva('r8', '101'), espacoNome: 'Resultado atual' }]) };
+        await agir(() => fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-11-13' } }));
+        await screen.findByText('Resultado atual');
+
+        await responderAntiga({ status, corpo: paginaDeTeste([reserva('r9', '204')]) });
+
+        expect(screen.getByText('Resultado atual')).toBeTruthy();
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('depois de cancelar, recarrega com o filtro que está valendo no momento', async () => {
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: /Cancelar/ })));
+        const responderCancelamento = adiarProximaResposta(fetchMock);
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: /Confirmar cancelamento/ })));
+        await agir(() => fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-11-13' } }));
+
+        await responderCancelamento({ status: 200, corpo: reserva('r1', '101', 'CANCELADA') });
+
+        const ultima = fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.startsWith('/api/espacos/reservas?')).at(-1);
+        expect(ultima).toContain('dataInicio=2026-11-13');
+    });
+});
+
+describe('Solicitar reserva — respostas fora de ordem', () => {
+    beforeEach(async () => {
+        iniciarSessaoDeTeste('MORADOR');
+        renderizarApp('/reservas/nova');
+        const salao = await screen.findByRole('button', { name: /Salão de Festas/ });
+        await agir(() => fireEvent.click(salao));
+    });
+
+    it.each([200, 500])('ignora os turnos (resposta %i) de uma data antiga', async (status) => {
+        const responderAntiga = adiarProximaResposta(fetchMock);
+        await agir(() => fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2026-11-12' } }));
+        await agir(() => fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2026-11-13' } }));
+        await screen.findByRole('button', { name: /19:00 – 23:00/ });
+
+        await responderAntiga({ status, corpo: [{ id: 'manha', horarioInicio: '08:00:00', horarioTermino: '12:00:00' }] });
+
+        expect(screen.getByRole('button', { name: /19:00 – 23:00/ })).toBeTruthy();
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('não deixa escolher os turnos da data anterior enquanto carrega os da nova', async () => {
+        await agir(() => fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2026-11-12' } }));
+        await screen.findByRole('button', { name: /19:00 – 23:00/ });
+
+        adiarProximaResposta(fetchMock);
+        await agir(() => fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2026-11-13' } }));
+
+        expect(screen.queryByRole('button', { name: /19:00 – 23:00/ })).toBeNull();
+        expect(screen.getByText('Carregando turnos…')).toBeTruthy();
     });
 });

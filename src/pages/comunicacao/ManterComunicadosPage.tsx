@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, Ban, CalendarDays, CircleCheck, Megaphone, Plus, TriangleAlert, User } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -51,24 +51,22 @@ export default function ManterComunicadosPage() {
   const [paraLer, setParaLer] = useState<Comunicado | null>(null);
   const [paraInativar, setParaInativar] = useState<Comunicado | null>(null);
   const [erroInativacao, setErroInativacao] = useState("");
+  const [enviandoInativacao, setEnviandoInativacao] = useState(false);
 
-  const carregar = useCallback(async () => {
-    try {
-      setErroLista("");
-      setPagina(await listarComunicados({
-        status: podeGerenciar ? filtros.status : undefined,
-        de: filtros.de,
-        ate: filtros.ate,
-        page: numeroPagina,
-        size: TAMANHO_PAGINA,
-      }));
-    } catch (e) {
-      setPagina(null);
-      setErroLista(mensagem(e));
-    }
-  }, [filtros, numeroPagina, podeGerenciar]);
-
-  useEffect(() => { carregar(); }, [carregar, recarga]);
+  useEffect(() => {
+    let atual = true; // descarta respostas de consultas antigas
+    setErroLista("");
+    listarComunicados({
+      status: podeGerenciar ? filtros.status : undefined,
+      de: filtros.de,
+      ate: filtros.ate,
+      page: numeroPagina,
+      size: TAMANHO_PAGINA,
+    })
+      .then((resultado) => { if (atual) setPagina(resultado); })
+      .catch((e) => { if (atual) { setPagina(null); setErroLista(mensagem(e)); } });
+    return () => { atual = false; };
+  }, [filtros, numeroPagina, podeGerenciar, recarga]);
 
   function alterarFiltro(alteracao: Partial<typeof filtros>) {
     setFiltros({ ...filtros, ...alteracao });
@@ -102,6 +100,7 @@ export default function ManterComunicadosPage() {
 
   async function confirmarInativacao() {
     if (!paraInativar) return;
+    setEnviandoInativacao(true);
     try {
       await inativarComunicado(paraInativar.id);
       setParaInativar(null);
@@ -109,6 +108,8 @@ export default function ManterComunicadosPage() {
       setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroInativacao(mensagem(e));
+    } finally {
+      setEnviandoInativacao(false);
     }
   }
 
@@ -283,7 +284,7 @@ export default function ManterComunicadosPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={Boolean(paraInativar)} onOpenChange={(aberto) => { if (!aberto) setParaInativar(null); }}>
+      <Dialog open={Boolean(paraInativar)} onOpenChange={(aberto) => { if (!aberto && !enviandoInativacao) setParaInativar(null); }}>
         <DialogContent>
           <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>
           <DialogTitle>Inativar comunicado?</DialogTitle>
@@ -292,8 +293,8 @@ export default function ManterComunicadosPage() {
           </DialogDescription>
           {erroInativacao && <p role="alert" className="text-sm text-destructive">{erroInativacao}</p>}
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setParaInativar(null)}>Voltar</Button>
-            <Button variant="destructive" onClick={confirmarInativacao}><Ban />Confirmar inativação</Button>
+            <Button variant="outline" onClick={() => setParaInativar(null)} disabled={enviandoInativacao}>Voltar</Button>
+            <Button variant="destructive" onClick={confirmarInativacao} disabled={enviandoInativacao}><Ban />Confirmar inativação</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

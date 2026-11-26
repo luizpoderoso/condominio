@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Ban, CalendarDays, CircleCheck, Pencil, Plus, TriangleAlert } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -8,10 +8,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CampoMes } from "@/components/ui/campo-mes";
 import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
 import { Paginacao } from "@/components/ui/paginacao";
 import { Textarea } from "@/components/ui/textarea";
-import { ANO_MAXIMO, ANO_MINIMO, MES_MAXIMO, MES_MINIMO, formatarMes, mesAtual, mesValido } from "@/lib/datas";
+import { formatarMes, mesAtual, mesValido } from "@/lib/datas";
 import { formatarMoeda } from "@/lib/moeda";
 import { mensagemDeErro as mensagem } from "@/services/api";
 import type { Pagina } from "@/services/comunicacao/tipos";
@@ -51,18 +52,16 @@ export default function ManterDespesasPage() {
 
   const [paraInativar, setParaInativar] = useState<Despesa | null>(null);
   const [erroInativacao, setErroInativacao] = useState("");
+  const [enviandoInativacao, setEnviandoInativacao] = useState(false);
 
-  const carregar = useCallback(async () => {
-    try {
-      setErroLista("");
-      setPagina(await listarDespesas({ status: filtros.status, mes: mesValido(filtros.mes) ? filtros.mes : "", page: numeroPagina, size: TAMANHO_PAGINA }));
-    } catch (e) {
-      setPagina(null);
-      setErroLista(mensagem(e));
-    }
-  }, [filtros, numeroPagina]);
-
-  useEffect(() => { carregar(); }, [carregar, recarga]);
+  useEffect(() => {
+    let atual = true; // descarta respostas de consultas antigas
+    setErroLista("");
+    listarDespesas({ status: filtros.status, mes: mesValido(filtros.mes) ? filtros.mes : "", page: numeroPagina, size: TAMANHO_PAGINA })
+      .then((resultado) => { if (atual) setPagina(resultado); })
+      .catch((e) => { if (atual) { setPagina(null); setErroLista(mensagem(e)); } });
+    return () => { atual = false; };
+  }, [filtros, numeroPagina, recarga]);
 
   function alterarFiltro(alteracao: Partial<typeof filtros>) {
     setFiltros({ ...filtros, ...alteracao });
@@ -109,6 +108,7 @@ export default function ManterDespesasPage() {
 
   async function confirmarInativacao() {
     if (!paraInativar) return;
+    setEnviandoInativacao(true);
     try {
       await inativarDespesa(paraInativar.id);
       setParaInativar(null);
@@ -116,13 +116,13 @@ export default function ManterDespesasPage() {
       setRecarga((contador) => contador + 1);
     } catch (e) {
       setErroInativacao(mensagem(e));
+    } finally {
+      setEnviandoInativacao(false);
     }
   }
 
   const podeSalvar = formulario.detalhes.trim() !== "" && Number(formulario.valor) > 0 && mesValido(formulario.mes) && !enviando;
   const despesas = pagina?.content ?? [];
-  const filtroMesInvalido = filtros.mes !== "" && !mesValido(filtros.mes);
-  const formularioMesInvalido = formulario.mes !== "" && !mesValido(formulario.mes);
 
   return (
     <div className="space-y-6">
@@ -136,9 +136,8 @@ export default function ManterDespesasPage() {
       </div>
 
       <Filtros>
-        <CampoDeFiltro id="filtro-mes" rotulo="Mês" className="sm:w-44">
-          <Input id="filtro-mes" type="month" min={MES_MINIMO} max={MES_MAXIMO} aria-invalid={filtroMesInvalido} value={filtros.mes} onChange={(e) => alterarFiltro({ mes: e.target.value })} />
-          {filtroMesInvalido && <p role="alert" className="text-xs text-destructive">Informe um ano entre {ANO_MINIMO} e {ANO_MAXIMO}.</p>}
+        <CampoDeFiltro id="filtro-mes" rotulo="Mês" className="sm:w-64">
+          <CampoMes id="filtro-mes" value={filtros.mes} onChange={(mes) => alterarFiltro({ mes })} />
         </CampoDeFiltro>
         <CampoDeFiltro id="filtro-status" rotulo="Status" className="sm:w-40">
           <NativeSelect id="filtro-status" value={filtros.status} onChange={(e) => alterarFiltro({ status: e.target.value as StatusDespesa | "" })}>
@@ -185,7 +184,7 @@ export default function ManterDespesasPage() {
 
       {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
 
-      <Dialog open={edicao !== null} onOpenChange={(aberto) => { if (!aberto) setEdicao(null); }}>
+      <Dialog open={edicao !== null} onOpenChange={(aberto) => { if (!aberto && !enviando) setEdicao(null); }}>
         <DialogContent>
           <DialogTitle>{edicao?.id ? "Editar despesa" : "Nova despesa"}</DialogTitle>
           <DialogDescription>Despesas ativas do mês de referência entram no cálculo da cota condominial.</DialogDescription>
@@ -202,13 +201,12 @@ export default function ManterDespesasPage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="mes-despesa">Mês de referência</Label>
-                <Input id="mes-despesa" type="month" min={MES_MINIMO} max={MES_MAXIMO} aria-invalid={formularioMesInvalido} value={formulario.mes} onChange={(e) => setFormulario({ ...formulario, mes: e.target.value })} />
-                {formularioMesInvalido && <p role="alert" className="text-xs text-destructive">Informe um ano entre {ANO_MINIMO} e {ANO_MAXIMO}.</p>}
+                <CampoMes id="mes-despesa" value={formulario.mes} onChange={(mes) => setFormulario({ ...formulario, mes })} />
               </div>
             </div>
             {erroFormulario && <p role="alert" className="text-sm text-destructive">{erroFormulario}</p>}
             <DialogFooter className="gap-2">
-              <Button type="button" variant="outline" onClick={() => setEdicao(null)}>Cancelar</Button>
+              <Button type="button" variant="outline" onClick={() => setEdicao(null)} disabled={enviando}>Cancelar</Button>
               <Button type="submit" disabled={!podeSalvar}>
                 {enviando ? "Salvando…" : edicao?.id ? "Salvar alterações" : "Registrar despesa"}
               </Button>
@@ -217,7 +215,7 @@ export default function ManterDespesasPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={Boolean(paraInativar)} onOpenChange={(aberto) => { if (!aberto) setParaInativar(null); }}>
+      <Dialog open={Boolean(paraInativar)} onOpenChange={(aberto) => { if (!aberto && !enviandoInativacao) setParaInativar(null); }}>
         <DialogContent>
           <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><TriangleAlert size={22} /></div>
           <DialogTitle>Inativar despesa?</DialogTitle>
@@ -226,8 +224,8 @@ export default function ManterDespesasPage() {
           </DialogDescription>
           {erroInativacao && <p role="alert" className="text-sm text-destructive">{erroInativacao}</p>}
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setParaInativar(null)}>Voltar</Button>
-            <Button variant="destructive" onClick={confirmarInativacao}><Ban />Confirmar inativação</Button>
+            <Button variant="outline" onClick={() => setParaInativar(null)} disabled={enviandoInativacao}>Voltar</Button>
+            <Button variant="destructive" onClick={confirmarInativacao} disabled={enviandoInativacao}><Ban />Confirmar inativação</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

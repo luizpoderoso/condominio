@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Comunicado, Pagina } from '@/services/comunicacao/tipos';
-import { iniciarSessaoDeTeste, renderizarApp, simularApi } from '@/test/utils';
+import { adiarProximaResposta, iniciarSessaoDeTeste, renderizarApp, simularApi } from '@/test/utils';
 
 const comunicado = (id: string, titulo: string, status: Comunicado['status'] = 'ATIVO'): Comunicado => ({
     id, titulo, conteudo: `Conteúdo do aviso ${titulo}`, dataPublicacao: '2026-03-22T15:00:00Z', status, nomeEmissor: 'Ricardo Martins',
@@ -147,5 +147,24 @@ describe('Comunicados — inativação', () => {
         await agir(() => fireEvent.click(screen.getByRole('button', { name: /Confirmar inativação/ })));
 
         expect((await screen.findByRole('alert')).textContent).toBe('Este comunicado já está inativo.');
+    });
+});
+
+describe('Comunicados — respostas fora de ordem', () => {
+    it.each([200, 500])('ignora a resposta %i de um filtro antigo', async (status) => {
+        iniciarSessaoDeTeste('SINDICO');
+        renderizarApp('/comunicados');
+        await screen.findByRole('button', { name: /Comunicado mais recente/ });
+
+        const responderAntiga = adiarProximaResposta(fetchMock);
+        await agir(() => fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-03-01' } }));
+        rotas['GET /api/comunicados'] = { status: 200, corpo: pagina([comunicado('c8', 'Aviso atual')]) };
+        await agir(() => fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-03-10' } }));
+        await screen.findByRole('button', { name: /Aviso atual/ });
+
+        await responderAntiga({ status, corpo: pagina([comunicado('c9', 'Aviso antigo')]) });
+
+        expect(screen.getByRole('button', { name: /Aviso atual/ })).toBeTruthy();
+        expect(screen.queryByRole('alert')).toBeNull();
     });
 });

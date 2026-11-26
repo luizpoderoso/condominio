@@ -124,7 +124,7 @@ export function FormularioUsuario(props: Props) {
       )}
       {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
       <DialogFooter className="gap-2">
-        <Button type="button" variant="outline" onClick={props.aoCancelar}>Cancelar</Button>
+        <Button type="button" variant="outline" onClick={props.aoCancelar} disabled={enviando}>Cancelar</Button>
         <Button type="submit" disabled={!podeEnviar}>{textoBotao}</Button>
       </DialogFooter>
     </form>

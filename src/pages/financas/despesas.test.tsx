@@ -2,7 +2,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Pagina } from '@/services/comunicacao/tipos';
 import type { Despesa } from '@/services/financas/tipos';
-import { iniciarSessaoDeTeste, renderizarApp, simularApi } from '@/test/utils';
+import { adiarProximaResposta, escolherMes, iniciarSessaoDeTeste, limparMes, renderizarApp, simularApi } from '@/test/utils';
 
 const despesa = (id: string, detalhes: string, valor: number, status: Despesa['status'] = 'ATIVA'): Despesa => ({
     id, detalhes, valor, mesReferencia: '2026-11', status,
@@ -68,7 +68,8 @@ describe('Despesas — síndico', () => {
         await abrirTela('SINDICO');
 
         await agir(() => fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'ATIVA' } }));
-        await agir(() => fireEvent.change(screen.getByLabelText('Mês'), { target: { value: '2026-11' } }));
+        escolherMes(screen.getByLabelText('Mês'), '2026-11');
+        await agir(() => {});
 
         const ultima = urlsChamadas().filter((url) => url.startsWith('/api/despesas?')).pop()!;
         const consulta = new URLSearchParams(ultima.split('?')[1]);
@@ -77,15 +78,17 @@ describe('Despesas — síndico', () => {
         expect(consulta.get('page')).toBe('0');
     });
 
-    it('não envia à API um mês com ano de 5 dígitos', async () => {
+    it('tira o filtro de mês ao limpar o campo', async () => {
         await abrirTela('SINDICO');
-        const antes = urlsChamadas().length;
+        escolherMes(screen.getByLabelText('Mês'), '2026-11');
+        await agir(() => {});
 
-        await agir(() => fireEvent.change(screen.getByLabelText('Mês'), { target: { value: '11111-04' } }));
+        limparMes(screen.getByLabelText('Mês'));
+        await agir(() => {});
 
-        const novas = urlsChamadas().slice(antes).filter((url) => url.startsWith('/api/despesas?'));
-        for (const url of novas) expect(new URLSearchParams(url.split('?')[1]).get('mes')).toBeFalsy();
-        expect(screen.getByText(/Informe um ano entre/)).toBeTruthy();
+        const ultima = urlsChamadas().filter((url) => url.startsWith('/api/despesas?')).pop()!;
+        expect(new URLSearchParams(ultima.split('?')[1]).get('mes')).toBeFalsy();
+        expect(screen.getByLabelText('Mês').textContent).toContain('Selecione o mês');
     });
 
     it('mostra a mensagem da API quando a listagem falha', async () => {
@@ -117,8 +120,9 @@ describe('Despesas — administrador', () => {
         await agir(() => {
             fireEvent.change(within(dialogo).getByLabelText('Detalhes da despesa'), { target: { value: '  Limpeza da caixa d’água  ' } });
             fireEvent.change(within(dialogo).getByLabelText('Valor (R$)'), { target: { value: '1500.50' } });
-            fireEvent.change(within(dialogo).getByLabelText('Mês de referência'), { target: { value: '2026-11' } });
         });
+        escolherMes(within(dialogo).getByLabelText('Mês de referência'), '2026-11');
+        await agir(() => {});
         await agir(() => fireEvent.click(within(dialogo).getByRole('button', { name: 'Registrar despesa' })));
 
         expect(await screen.findByText('Despesa registrada.')).toBeTruthy();
@@ -127,7 +131,7 @@ describe('Despesas — administrador', () => {
         expect(screen.queryByRole('dialog')).toBeNull();
     });
 
-    it('não deixa registrar com mês de ano com 5 dígitos', async () => {
+    it('não deixa registrar com o mês de referência limpo', async () => {
         await abrirTela('ADMINISTRADOR');
         await agir(() => fireEvent.click(screen.getByRole('button', { name: /Nova despesa/ })));
         const dialogo = await screen.findByRole('dialog');
@@ -135,8 +139,9 @@ describe('Despesas — administrador', () => {
         await agir(() => {
             fireEvent.change(within(dialogo).getByLabelText('Detalhes da despesa'), { target: { value: 'Conta de água' } });
             fireEvent.change(within(dialogo).getByLabelText('Valor (R$)'), { target: { value: '100' } });
-            fireEvent.change(within(dialogo).getByLabelText('Mês de referência'), { target: { value: '11111-04' } });
         });
+        limparMes(within(dialogo).getByLabelText('Mês de referência'));
+        await agir(() => {});
         expect((within(dialogo).getByRole('button', { name: 'Registrar despesa' }) as HTMLButtonElement).disabled).toBe(true);
     });
 
@@ -170,7 +175,7 @@ describe('Despesas — administrador', () => {
         const dialogo = await screen.findByRole('dialog');
 
         expect((within(dialogo).getByLabelText('Valor (R$)') as HTMLInputElement).value).toBe('1500');
-        expect((within(dialogo).getByLabelText('Mês de referência') as HTMLInputElement).value).toBe('2026-11');
+        expect(within(dialogo).getByLabelText('Mês de referência').textContent).toContain('Novembro de 2026');
         await agir(() => fireEvent.change(within(dialogo).getByLabelText('Valor (R$)'), { target: { value: '1800' } }));
         await agir(() => fireEvent.click(within(dialogo).getByRole('button', { name: 'Salvar alterações' })));
 
@@ -225,5 +230,22 @@ describe('Despesas — outros perfis', () => {
         expect(await screen.findByText('Acesso não permitido')).toBeTruthy();
         expect(screen.queryByRole('list', { name: 'Lista de despesas' })).toBeNull();
         expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith('/api/despesas'))).toBe(false);
+    });
+});
+
+describe('Despesas — respostas fora de ordem', () => {
+    it.each([200, 500])('ignora a resposta %i de um filtro antigo', async (status) => {
+        await abrirTela('SINDICO');
+
+        const responderAntiga = adiarProximaResposta(fetchMock);
+        await agir(() => fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'ATIVA' } }));
+        rotas['GET /api/despesas'] = { status: 200, corpo: pagina([despesa('d8', 'Resultado atual', 80, 'INATIVA')]) };
+        await agir(() => fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'INATIVA' } }));
+        await screen.findByText('Resultado atual');
+
+        await responderAntiga({ status, corpo: pagina([despesa('d9', 'Resultado antigo', 90)]) });
+
+        expect(screen.getByText('Resultado atual')).toBeTruthy();
+        expect(screen.queryByRole('alert')).toBeNull();
     });
 });

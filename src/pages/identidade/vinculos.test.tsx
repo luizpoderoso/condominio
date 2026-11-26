@@ -2,7 +2,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UnidadeHabitacionalDetalhe } from '@/services/espacos/tipos';
 import type { Usuario, VinculoHabitacional } from '@/services/identidade/tipos';
-import { iniciarSessaoDeTeste, paginaDeTeste, renderizarApp, simularApi } from '@/test/utils';
+import { adiarProximaResposta, iniciarSessaoDeTeste, paginaDeTeste, renderizarApp, simularApi } from '@/test/utils';
 
 const morador = (id: string, nomeCompleto: string, vinculos: VinculoHabitacional[] | null = null): Usuario => ({
     id, nomeCompleto, status: 'ATIVO', email: `${id}@condominio.com`, cpf: '12345678901',
@@ -156,5 +156,32 @@ describe('Gerenciar vínculos habitacionais', () => {
 
         expect(fetchMock).toHaveBeenCalledWith('/api/vinculos/v1', expect.objectContaining({ method: 'DELETE' }));
         expect(within(dialogo).getByText('Nenhum vínculo habitacional.')).toBeTruthy();
+    });
+});
+
+describe('Vínculos — respostas fora de ordem', () => {
+    it('grava o vínculo no morador do diálogo aberto, mesmo com a resposta atrasada de outro', async () => {
+        rotas['GET /api/usuarios/u3'] = { status: 200, corpo: morador('u3', 'Ana Reis', []) };
+        iniciarSessaoDeTeste('ADMINISTRADOR');
+        renderizarApp('/vinculos');
+        const lista = await screen.findByRole('list', { name: 'Lista de moradores' });
+
+        const responderJoao = adiarProximaResposta(fetchMock);
+        await agir(() => fireEvent.click(within(lista).getByRole('button', { name: 'Gerenciar vínculos de João Lima' })));
+        await agir(() => fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Fechar' })[0]));
+        await agir(() => fireEvent.click(within(lista).getByRole('button', { name: 'Gerenciar vínculos de Ana Reis' })));
+        const dialogo = screen.getByRole('dialog');
+        await within(dialogo).findByLabelText('Adicionar unidade');
+
+        await responderJoao({ status: 200, corpo: morador('u2', 'João Lima', [vinculo('v1', 'un101')]) });
+
+        expect(within(dialogo).getByText('Vínculos de Ana Reis')).toBeTruthy();
+        expect(within(dialogo).queryByRole('list', { name: 'Vínculos do morador' })).toBeNull();
+
+        await escolherUnidade(dialogo, '201', '201 – Bloco B');
+        await agir(() => fireEvent.click(within(dialogo).getByRole('button', { name: /Adicionar$/ })));
+
+        const post = fetchMock.mock.calls.find(([url, init]) => url === '/api/vinculos' && init?.method === 'POST')!;
+        expect(JSON.parse(String(post[1]!.body))).toEqual({ idUsuario: 'u3', idUnidade: 'un201' });
     });
 });
