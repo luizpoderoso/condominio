@@ -1,2 +1,15 @@
-/mvnw text eol=lf
+# Normaliza fim de linha: LF no repositório, em qualquer sistema operacional
+* text=auto eol=lf
+
+# Scripts específicos de plataforma
 *.cmd text eol=crlf
+*.bat text eol=crlf
+mvnw text eol=lf
+
+# Binários
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.jar binary

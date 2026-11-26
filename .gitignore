@@ -31,3 +31,19 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Ambiente local ###
+.env
+.env.local
+*.log
+wget-log*
+
+### Node / Front-end ###
+node_modules/
+front-end/dist/
+front-end/coverage/
+*.tsbuildinfo
+
+### Sistema operacional ###
+.DS_Store
+Thumbs.db

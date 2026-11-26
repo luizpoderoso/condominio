@@ -1,0 +1,178 @@
+package br.com.gestao.condominio.identidade.application.controllers;
+
+import br.com.gestao.condominio.core.exceptions.RecursoNaoEncontradoException;
+import br.com.gestao.condominio.core.exceptions.RegraDeNegocioException;
+import br.com.gestao.condominio.identidade.application.dtos.AtualizarDadosCadastraisRequestDTO;
+import br.com.gestao.condominio.identidade.application.dtos.UsuarioResponseDTO;
+import br.com.gestao.condominio.identidade.domain.entities.Usuario;
+import br.com.gestao.condominio.identidade.infrastructure.repositories.UsuarioRepository;
+import br.com.gestao.condominio.core.security.UsuarioAutenticado;
+import br.com.gestao.condominio.core.security.UsuarioContext;
+import br.com.gestao.condominio.identidade.domain.enums.Papel;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class AtualizarDadosCadastraisControllerTest {
+
+    private static final Clock RELOGIO = Clock.fixed(Instant.parse("2026-11-12T15:00:00Z"), ZoneId.of("America/Fortaleza"));
+
+    // Codificador de senha de verdade (custo 4 para ficar rápido), igual ao IniciarSessaoControllerTest
+    static final PasswordEncoder ENCODER = new BCryptPasswordEncoder(4);
+    static final String SENHA = "senha123";
+
+    UsuarioRepository usuarioRepository;
+    AtualizarDadosCadastraisController controller;
+    Usuario usuario;
+    UsuarioContext usuarioContext;
+
+    @BeforeEach
+    void preparar() {
+        // Repositório falso: não toca no banco, só responde o que mandarmos
+        usuarioRepository = mock(UsuarioRepository.class);
+        usuarioContext = mock(UsuarioContext.class);
+        controller = new AtualizarDadosCadastraisController(usuarioRepository, ENCODER, usuarioContext, RELOGIO);
+
+        // Usuário "salvo no banco" antes de cada teste
+        usuario = new Usuario("Maria Souza", "maria@cond.com.br", "12345678909",
+                LocalDate.of(1990, 1, 1), ENCODER.encode(SENHA), LocalDate.now(RELOGIO));
+        usuario.setId(UUID.randomUUID());
+
+        // Simula o usuário logado: o controller só lê o id do UsuarioContext
+        when(usuarioContext.obterUsuarioLogado())
+                .thenReturn(new UsuarioAutenticado(usuario.getId(), Papel.MORADOR));
+
+        when(usuarioRepository.findById(usuario.getId())).thenReturn(Optional.of(usuario));
+        // A simulação devolveria null no save; aqui ela devolve o próprio usuário recebido
+        when(usuarioRepository.save(any(Usuario.class))).thenAnswer(invocacao -> invocacao.getArgument(0));
+    }
+
+    // Mesma ordem dos campos do record AtualizarDadosCadastraisRequestDTO
+    private AtualizarDadosCadastraisRequestDTO pedido(String nomeCompleto, String cpf, LocalDate dataNascimento,
+                                                      String email, String novaSenha, String senhaAtual) {
+        return new AtualizarDadosCadastraisRequestDTO(nomeCompleto, cpf, dataNascimento, email, novaSenha, senhaAtual);
+    }
+
+    // ===================== /meu-perfil =====================
+
+    @Test
+    @DisplayName("Atualiza os dados e grava CPF e e-mail normalizados")
+    void atualizaDadosComSucesso() {
+        // Preparação
+        var dto = pedido("Maria S. Lima", "987.654.321-00", LocalDate.of(1991, 5, 20),
+                "  Maria.Nova@Cond.com.br ", null, SENHA);
+
+        // Execução
+        UsuarioResponseDTO resposta = controller.atualizarDadosPerfil(dto).getBody();
+
+        // Verificação
+        assertThat(resposta).isNotNull();
+        assertThat(resposta.nomeCompleto()).isEqualTo("Maria S. Lima");
+        assertThat(resposta.email()).isEqualTo("maria.nova@cond.com.br");
+        assertThat(resposta.cpf()).isEqualTo("98765432100");
+        assertThat(resposta.dataNascimento()).isEqualTo(LocalDate.of(1991, 5, 20));
+        verify(usuarioRepository).save(usuario);
+    }
+
+    @Test
+    @DisplayName("Troca a senha quando a nova senha é enviada")
+    void trocaASenha() {
+        controller.atualizarDadosPerfil(pedido(null, null, null, null, "novaSenha456", SENHA));
+
+        assertThat(ENCODER.matches("novaSenha456", usuario.getSenha())).isTrue();
+        assertThat(ENCODER.matches(SENHA, usuario.getSenha())).isFalse();
+    }
+
+    @Test
+    @DisplayName("Campos não enviados (null) não são alterados")
+    void camposNullNaoAlteramNada() {
+        String hashOriginal = usuario.getSenha();
+
+        controller.atualizarDadosPerfil(pedido("Maria Nova", null, null, null, null, SENHA));
+
+        assertThat(usuario.getNomeCompleto()).isEqualTo("Maria Nova");
+        assertThat(usuario.getCpf()).isEqualTo("12345678909");
+        assertThat(usuario.getDataNascimento()).isEqualTo(LocalDate.of(1990, 1, 1));
+        assertThat(usuario.getEmail()).isEqualTo("maria@cond.com.br");
+        assertThat(usuario.getSenha()).isEqualTo(hashOriginal);
+    }
+
+    @Test
+    @DisplayName("Rejeita quando a senha atual está errada e não altera nada")
+    void senhaAtualErrada() {
+        var dto = pedido("Outro Nome", null, null, null, null, "senhaErrada");
+
+        assertThatThrownBy(() -> controller.atualizarDadosPerfil(dto))
+                .isInstanceOf(RegraDeNegocioException.class);
+
+        assertThat(usuario.getNomeCompleto()).isEqualTo("Maria Souza");
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Rejeita e-mail de outro usuário (a checagem usa o e-mail já normalizado)")
+    void emailDuplicado() {
+        when(usuarioRepository.existsByEmailAndIdNot("joao@cond.com.br", usuario.getId())).thenReturn(true);
+
+        assertThatThrownBy(() -> controller.atualizarDadosPerfil(
+                pedido(null, null, null, "Joao@Cond.com.br", null, SENHA)))
+                .isInstanceOf(RegraDeNegocioException.class);
+
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Rejeita CPF de outro usuário (a checagem usa o CPF já normalizado)")
+    void cpfDuplicado() {
+        when(usuarioRepository.existsByCpfAndIdNot("98765432100", usuario.getId())).thenReturn(true);
+
+        assertThatThrownBy(() -> controller.atualizarDadosPerfil(
+                pedido(null, "987.654.321-00", null, null, null, SENHA)))
+                .isInstanceOf(RegraDeNegocioException.class);
+
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Rejeita data de nascimento de menor de 18 anos")
+    void menorDeIdade() {
+        var dataDeMenor = LocalDate.now(RELOGIO).minusYears(17);
+
+        assertThatThrownBy(() -> controller.atualizarDadosPerfil(
+                pedido(null, null, dataDeMenor, null, null, SENHA)))
+                .isInstanceOf(RegraDeNegocioException.class);
+
+        assertThat(usuario.getDataNascimento()).isEqualTo(LocalDate.of(1990, 1, 1));
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Rejeita quando o usuário do token não existe mais")
+    void usuarioNaoEncontrado() {
+        when(usuarioRepository.findById(usuario.getId())).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> controller.atualizarDadosPerfil(
+                pedido("Qualquer", null, null, null, null, SENHA)))
+                .isInstanceOf(RecursoNaoEncontradoException.class);
+
+        verify(usuarioRepository, never()).save(any());
+    }
+
+}
