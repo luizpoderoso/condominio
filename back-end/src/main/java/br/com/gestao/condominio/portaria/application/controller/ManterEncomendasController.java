@@ -99,7 +99,7 @@ public class ManterEncomendasController {
     }
 
     @Transactional
-    @PatchMapping("/{id}/atualizar-status")
+    @PatchMapping("/{id}/status")
     @PreAuthorize("hasAnyRole('PORTEIRO','ADMINISTRADOR')")
     public ResponseEntity<EncomendaResponseDTO> atualizarStatus(@PathVariable UUID id, @RequestBody StatusEncomenda status) {
 

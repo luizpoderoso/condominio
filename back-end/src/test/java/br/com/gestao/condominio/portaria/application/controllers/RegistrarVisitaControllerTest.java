@@ -212,7 +212,7 @@ class RegistrarVisitaControllerTest {
         assertThat(metodo.getAnnotation(PostMapping.class)).as("método sem @PostMapping").isNotNull();
         RequestMapping base = AnnotatedElementUtils.findMergedAnnotation(RegistrarVisitaController.class, RequestMapping.class);
         assertThat(base).isNotNull();
-        assertThat(Arrays.asList(base.path())).containsExactly("/visita");
+        assertThat(Arrays.asList(base.path())).containsExactly("/visitas");
         Transactional transacao = metodo.getAnnotation(Transactional.class);
         assertThat(transacao).as("método sem @Transactional").isNotNull();
         assertThat(transacao.readOnly()).isFalse();

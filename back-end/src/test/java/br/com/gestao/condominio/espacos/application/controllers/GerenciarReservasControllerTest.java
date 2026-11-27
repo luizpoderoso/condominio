@@ -26,7 +26,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -143,7 +143,7 @@ class GerenciarReservasControllerTest {
 
         @Test
         void paginaARespostaMantendoAOrdemDaMaisRecente() throws Exception {
-            mockMvc.perform(get("/api/espacos/reservas")
+            mockMvc.perform(get("/api/reservas")
                             .with(autenticacao.como(porteiroId, "PORTEIRO"))
                             .param("page", "1")
                             .param("size", "2")
@@ -163,7 +163,7 @@ class GerenciarReservasControllerTest {
 
         @Test
         void filtraPorPeriodoIncluindoOsLimites() throws Exception {
-            mockMvc.perform(get("/api/espacos/reservas")
+            mockMvc.perform(get("/api/reservas")
                             .with(autenticacao.como(porteiroId, "ADMINISTRADOR"))
                             .param("dataInicio", "2026-11-12")
                             .param("dataFim", "2026-11-15"))
@@ -181,7 +181,7 @@ class GerenciarReservasControllerTest {
 
         @Test
         void periodoInvalidoRetorna400() throws Exception {
-            mockMvc.perform(get("/api/espacos/reservas")
+            mockMvc.perform(get("/api/reservas")
                             .with(autenticacao.como(porteiroId, "PORTEIRO"))
                             .param("dataInicio", "2026-11-20")
                             .param("dataFim", "2026-11-10"))
@@ -190,17 +190,17 @@ class GerenciarReservasControllerTest {
 
         @Test
         void semTokenRetorna401() throws Exception {
-            mockMvc.perform(get("/api/espacos/reservas")).andExpect(status().isUnauthorized());
+            mockMvc.perform(get("/api/reservas")).andExpect(status().isUnauthorized());
         }
 
         @Test
         void tokenInvalidoRetorna401() throws Exception {
-            mockMvc.perform(get("/api/espacos/reservas").with(autenticacao.comToken("token-falso")))
+            mockMvc.perform(get("/api/reservas").with(autenticacao.comToken("token-falso")))
                     .andExpect(status().isUnauthorized());
         }
 
         private ResultActions listar(UUID idUsuario, String perfil, String... parametro) throws Exception {
-            var requisicao = get("/api/espacos/reservas")
+            var requisicao = get("/api/reservas")
                     .with(autenticacao.como(idUsuario, perfil));
             if (parametro.length == 2) requisicao.param(parametro[0], parametro[1]);
             return mockMvc.perform(requisicao);
@@ -220,7 +220,7 @@ class GerenciarReservasControllerTest {
             assertThat(statusNoBanco(reservaDoMoradorId)).isEqualTo("CANCELADA");
 
             // O turno volta a ficar disponível para novas reservas
-            mockMvc.perform(get("/api/espacos/{id}/turnos-disponiveis", salaoId).param("data", "2026-11-12").with(autenticacao.como(moradorId, "MORADOR")))
+            mockMvc.perform(get("/api/espacos-de-lazer/{id}/turnos-disponiveis", salaoId).param("data", "2026-11-12").with(autenticacao.como(moradorId, "MORADOR")))
                     .andExpect(jsonPath("$[*].id", hasItem(turnoManhaId.toString())));
         }
 
@@ -299,12 +299,12 @@ class GerenciarReservasControllerTest {
 
         @Test
         void semTokenRetorna401() throws Exception {
-            mockMvc.perform(patch("/api/espacos/reservas/{id}/cancelar", reservaDoMoradorId))
+            mockMvc.perform(post("/api/reservas/{id}/cancelamento", reservaDoMoradorId))
                     .andExpect(status().isUnauthorized());
         }
 
         private ResultActions cancelar(UUID idReserva, UUID idUsuario, String perfil) throws Exception {
-            return mockMvc.perform(patch("/api/espacos/reservas/{id}/cancelar", idReserva)
+            return mockMvc.perform(post("/api/reservas/{id}/cancelamento", idReserva)
                     .with(autenticacao.como(idUsuario, perfil)));
         }
 

@@ -12,26 +12,26 @@ import type {
 
 // ---------- Solicitar Reserva ----------
 
-/** GET /espacos */
+/** GET /espacos-de-lazer/ativos */
 export function listarEspacosAtivos(): Promise<EspacoDeLazer[]> {
-    return apiRequest('/espacos');
+    return apiRequest('/espacos-de-lazer/ativos');
 }
 
-/** GET /espacos/{idEspaco}/turnos-disponiveis?data= */
+/** GET /espacos-de-lazer/{idEspaco}/turnos-disponiveis?data= */
 export function buscarTurnosDisponiveis(idEspaco: string, data: string): Promise<Turno[]> {
-    return apiRequest(`/espacos/${encodeURIComponent(idEspaco)}/turnos-disponiveis?${new URLSearchParams({ data })}`, {
+    return apiRequest(`/espacos-de-lazer/${encodeURIComponent(idEspaco)}/turnos-disponiveis?${new URLSearchParams({ data })}`, {
         mensagens: { 404: 'Espaço de lazer não encontrado.' },
     });
 }
 
-/** GET /espacos/unidades-vinculadas — unidades habitacionais ativas do morador logado. */
+/** GET /unidades/vinculadas — unidades habitacionais ativas do morador logado. */
 export function listarMinhasUnidades(): Promise<Unidade[]> {
-    return apiRequest('/espacos/unidades-vinculadas');
+    return apiRequest('/unidades/vinculadas');
 }
 
-/** POST /espacos/{idEspaco}/reservas */
+/** POST /espacos-de-lazer/{idEspaco}/reservas */
 export function solicitarReserva(idEspaco: string, dados: SolicitarReservaRequest): Promise<Reserva> {
-    return apiRequest(`/espacos/${encodeURIComponent(idEspaco)}/reservas`, {
+    return apiRequest(`/espacos-de-lazer/${encodeURIComponent(idEspaco)}/reservas`, {
         method: 'POST',
         body: dados,
         mensagens: {
@@ -47,19 +47,19 @@ export function solicitarReserva(idEspaco: string, dados: SolicitarReservaReques
 // ---------- Gerenciar Reservas ----------
 
 /**
- * GET /espacos/reservas?idUnidade=&dataInicio=&dataFim=&page=&size= — da mais recente para a mais antiga.
+ * GET /reservas?idUnidade=&dataInicio=&dataFim=&page=&size= — da mais recente para a mais antiga.
  * Morador recebe apenas as reservas das suas unidades.
  */
 export function listarReservas(filtros: FiltrosReservas = {}): Promise<Pagina<Reserva>> {
-    return apiRequest(`/espacos/reservas${montarConsulta(filtros)}`, {
+    return apiRequest(`/reservas${montarConsulta(filtros)}`, {
         mensagens: { 400: 'Período inválido: a data inicial deve ser anterior ou igual à data final.' },
     });
 }
 
-/** PATCH /espacos/reservas/{idReserva}/cancelar */
+/** POST /reservas/{idReserva}/cancelamento */
 export function cancelarReserva(idReserva: string): Promise<Reserva> {
-    return apiRequest(`/espacos/reservas/${encodeURIComponent(idReserva)}/cancelar`, {
-        method: 'PATCH',
+    return apiRequest(`/reservas/${encodeURIComponent(idReserva)}/cancelamento`, {
+        method: 'POST',
         mensagens: { 403: 'O Morador não pode cancelar uma reserva de terceiros.' },
     });
 }

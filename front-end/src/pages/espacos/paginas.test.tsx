@@ -19,22 +19,22 @@ beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 10, 11, 10, 0)); // 11/11/2026 às 10:00
     rotas = {
-        'GET /api/espacos': { status: 200, corpo: [{ id: 'salao', nome: 'Salão de Festas', capacidadeMaxima: 80 }] },
-        'GET /api/espacos/unidades-vinculadas': {
+        'GET /api/espacos-de-lazer/ativos': { status: 200, corpo: [{ id: 'salao', nome: 'Salão de Festas', capacidadeMaxima: 80 }] },
+        'GET /api/unidades/vinculadas': {
             status: 200,
             corpo: [{ id: 'unidade-101', nome: '101', bloco: 'A' }, { id: 'unidade-204', nome: '204', bloco: 'B' }],
         },
-        'GET /api/espacos/salao/turnos-disponiveis': { status: 200, corpo: [{ id: 'noite', horarioInicio: '19:00:00', horarioTermino: '23:00:00' }] },
-        'POST /api/espacos/salao/reservas': { status: 201, corpo: reserva('nova', '101') },
-        'GET /api/espacos/reservas': { status: 200, corpo: paginaDeTeste([reserva('r2', '101', 'CANCELADA'), reserva('r1', '101')]) },
-        'GET /api/espacos/unidades/opcoes': {
+        'GET /api/espacos-de-lazer/salao/turnos-disponiveis': { status: 200, corpo: [{ id: 'noite', horarioInicio: '19:00:00', horarioTermino: '23:00:00' }] },
+        'POST /api/espacos-de-lazer/salao/reservas': { status: 201, corpo: reserva('nova', '101') },
+        'GET /api/reservas': { status: 200, corpo: paginaDeTeste([reserva('r2', '101', 'CANCELADA'), reserva('r1', '101')]) },
+        'GET /api/unidades/opcoes': {
             status: 200,
             corpo: [
                 { id: 'unidade-101', nome: '101', bloco: 'A', statusAtividade: 'ATIVO', statusInadimplencia: 'ADIMPLENTE' },
                 { id: 'unidade-305', nome: '305', bloco: 'C', statusAtividade: 'INATIVO', statusInadimplencia: 'ADIMPLENTE' },
             ],
         },
-        'PATCH /api/espacos/reservas/r1/cancelar': { status: 200, corpo: reserva('r1', '101', 'CANCELADA') },
+        'POST /api/reservas/r1/cancelamento': { status: 200, corpo: reserva('r1', '101', 'CANCELADA') },
     };
     fetchMock = simularApi(rotas);
 });
@@ -66,7 +66,7 @@ describe('Solicitar reserva', () => {
     });
 
     it('mostra a mensagem da API quando a reserva é recusada', async () => {
-        rotas['POST /api/espacos/salao/reservas'] = { status: 409 };
+        rotas['POST /api/espacos-de-lazer/salao/reservas'] = { status: 409 };
         iniciarSessaoDeTeste('MORADOR');
         renderizarApp('/reservas/nova');
         await preencher();
@@ -75,7 +75,7 @@ describe('Solicitar reserva', () => {
     });
 
     it('avisa quando não consegue carregar as unidades do morador', async () => {
-        rotas['GET /api/espacos/unidades-vinculadas'] = { status: 500 };
+        rotas['GET /api/unidades/vinculadas'] = { status: 500 };
         iniciarSessaoDeTeste('MORADOR');
         renderizarApp('/reservas/nova');
 
@@ -92,7 +92,7 @@ describe('Gerenciar reservas', () => {
         expect(within(lista).getAllByRole('listitem')).toHaveLength(2);
 
         // Depois do cancelamento, a API devolve as duas reservas canceladas
-        rotas['GET /api/espacos/reservas'] = { status: 200, corpo: paginaDeTeste([reserva('r2', '101', 'CANCELADA'), reserva('r1', '101', 'CANCELADA')]) };
+        rotas['GET /api/reservas'] = { status: 200, corpo: paginaDeTeste([reserva('r2', '101', 'CANCELADA'), reserva('r1', '101', 'CANCELADA')]) };
         await agir(() => fireEvent.click(within(lista).getByRole('button', { name: /Cancelar/ })));
         await agir(() => fireEvent.click(screen.getByRole('button', { name: /Confirmar cancelamento/ })));
 
@@ -115,7 +115,7 @@ describe('Gerenciar reservas', () => {
     });
 
     it('mostra o erro da API dentro do diálogo de cancelamento', async () => {
-        rotas['PATCH /api/espacos/reservas/r1/cancelar'] = { status: 422, corpo: { detail: 'O prazo para cancelamento expirou.' } };
+        rotas['POST /api/reservas/r1/cancelamento'] = { status: 422, corpo: { detail: 'O prazo para cancelamento expirou.' } };
         iniciarSessaoDeTeste('SINDICO');
         renderizarApp('/reservas');
         const lista = await screen.findByRole('list', { name: 'Lista de reservas' });
@@ -139,7 +139,7 @@ describe('Gerenciar reservas — respostas fora de ordem', () => {
     it.each([200, 500])('ignora a resposta %i de um filtro antigo', async (status) => {
         const responderAntiga = adiarProximaResposta(fetchMock);
         await agir(() => fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-11-12' } }));
-        rotas['GET /api/espacos/reservas'] = { status: 200, corpo: paginaDeTeste([{ ...reserva('r8', '101'), espacoNome: 'Resultado atual' }]) };
+        rotas['GET /api/reservas'] = { status: 200, corpo: paginaDeTeste([{ ...reserva('r8', '101'), espacoNome: 'Resultado atual' }]) };
         await agir(() => fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-11-13' } }));
         await screen.findByText('Resultado atual');
 
@@ -157,7 +157,7 @@ describe('Gerenciar reservas — respostas fora de ordem', () => {
 
         await responderCancelamento({ status: 200, corpo: reserva('r1', '101', 'CANCELADA') });
 
-        const ultima = fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.startsWith('/api/espacos/reservas?')).at(-1);
+        const ultima = fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.startsWith('/api/reservas?')).at(-1);
         expect(ultima).toContain('dataInicio=2026-11-13');
     });
 });

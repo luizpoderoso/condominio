@@ -38,12 +38,12 @@ export function atualizarUsuario(id: string, dados: AtualizarUsuarioRequest): Pr
 }
 
 /**
- * DELETE /usuarios/{id} — só Administrador. Soft delete: revoga as sessões ativas do usuário.
+ * POST /usuarios/{id}/inativacao — só Administrador. Soft delete: revoga as sessões ativas do usuário.
  * Falha se for a própria conta ou se houver pendências financeiras (regra de negócio).
  */
 export function inativarUsuario(id: string): Promise<void> {
-    return apiRequest(`/usuarios/${encodeURIComponent(id)}`, {
-        method: 'DELETE',
+    return apiRequest(`/usuarios/${encodeURIComponent(id)}/inativacao`, {
+        method: 'POST',
         mensagens: { 404: 'Usuário não encontrado.', 409: 'O usuário já está inativo.' },
     });
 }

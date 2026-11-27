@@ -26,7 +26,6 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/espacos")
 @RequiredArgsConstructor
 public class SolicitarReservaController {
 
@@ -37,7 +36,7 @@ public class SolicitarReservaController {
     private final Clock clock;
 
     // Carregamento de Espaços
-    @GetMapping
+    @GetMapping("/espacos-de-lazer/ativos")
     public List<EspacoDeLazerDTO> listarEspacosAtivos() {
         List<EspacoDeLazer> espacos = espacoRepo.findByStatus(StatusAtividade.ATIVO);
         
@@ -47,7 +46,7 @@ public class SolicitarReservaController {
     }
 
     // Verificação de Turnos Disponíveis
-    @GetMapping("/{idEspaco}/turnos-disponiveis")
+    @GetMapping("/espacos-de-lazer/{idEspaco}/turnos-disponiveis")
     @Transactional(readOnly = true) // mantém a sessão aberta para carregar espaco.getTurnos()
     public List<TurnoDTO> buscarTurnosDisponiveis(
             @PathVariable UUID idEspaco,
@@ -69,7 +68,7 @@ public class SolicitarReservaController {
     }
 
     // Unidades habitacionais ativas do morador logado, para a escolha da unidade da reserva
-    @GetMapping("/unidades-vinculadas")
+    @GetMapping("/unidades/vinculadas")
     @PreAuthorize("hasRole('MORADOR')")
     public List<UnidadeHabitacionalDTO> listarUnidadesVinculadas() {
         UUID idRequisitante = usuarioContext.obterUsuarioLogado().id();
@@ -80,7 +79,7 @@ public class SolicitarReservaController {
     }
 
     // Efetivação da Reserva (somente Morador)
-    @PostMapping("/{idEspaco}/reservas")
+    @PostMapping("/espacos-de-lazer/{idEspaco}/reservas")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('MORADOR')")
     @Transactional

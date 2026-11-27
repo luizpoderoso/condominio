@@ -10,7 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 /**
  * O MockMvc não sobe um servidor de verdade, então ignora o server.servlet.context-path.
  * Esta configuração aplica o mesmo context-path (/api) a todas as requisições de teste,
- * para que os testes usem exatamente as URLs reais da API (ex.: /api/espacos).
+ * para que os testes usem exatamente as URLs reais da API (ex.: /api/reservas).
  */
 @TestConfiguration(proxyBeanMethods = false)
 public class ContextPathMockMvcConfiguration {

@@ -24,7 +24,7 @@ const lista = () => screen.findByRole('list', { name: 'Lista de usuários' });
 beforeEach(() => {
     rotas = {
         'GET /api/usuarios': { status: 200, corpo: paginaDeTeste([eu, joao, ana]) },
-        'DELETE /api/usuarios/u2': { status: 200 },
+        'POST /api/usuarios/u2/inativacao': { status: 200 },
         'POST /api/usuarios/u2/redefinir-senha': { status: 200, corpo: { novaSenha: 'Abcd2345Efgh' } },
         'POST /api/usuarios/usuario-1/redefinir-senha': { status: 200, corpo: { novaSenha: 'Zxcv6789Qwer' } },
         'GET /api/usuarios/u2': {
@@ -251,7 +251,7 @@ describe('Ver detalhes do usuário', () => {
         expect(screen.getByText('Inativar usuário?')).toBeTruthy();
         await agir(() => fireEvent.click(screen.getByRole('button', { name: /Confirmar inativação/ })));
 
-        expect(fetchMock.mock.calls.some(([url, init]) => url === '/api/usuarios/u2' && init?.method === 'DELETE')).toBe(true);
+        expect(fetchMock.mock.calls.some(([url, init]) => url === '/api/usuarios/u2/inativacao' && init?.method === 'POST')).toBe(true);
         expect(await screen.findByText(/João Lima foi inativado\(a\)/)).toBeTruthy();
     });
 });
@@ -277,12 +277,12 @@ describe('Inativar usuário', () => {
         expect(screen.getByText('Inativar usuário?')).toBeTruthy();
         await agir(() => fireEvent.click(screen.getByRole('button', { name: /Confirmar inativação/ })));
 
-        expect(fetchMock.mock.calls.some(([url, init]) => url === '/api/usuarios/u2' && init?.method === 'DELETE')).toBe(true);
+        expect(fetchMock.mock.calls.some(([url, init]) => url === '/api/usuarios/u2/inativacao' && init?.method === 'POST')).toBe(true);
         expect(await screen.findByText(/João Lima foi inativado\(a\)/)).toBeTruthy();
     });
 
     it('mostra o erro do servidor (ex.: pendências financeiras) no diálogo', async () => {
-        rotas['DELETE /api/usuarios/u2'] = {
+        rotas['POST /api/usuarios/u2/inativacao'] = {
             status: 422,
             corpo: { detail: 'O usuário não pode ser inativado se possuir pendências financeiras.' },
         };

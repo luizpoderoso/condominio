@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.Clock;
 
 @RestController
-@RequestMapping("/visita")
+@RequestMapping("/visitas")
 @RequiredArgsConstructor
 public class RegistrarVisitaController {
 

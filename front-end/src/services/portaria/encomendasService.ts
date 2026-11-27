@@ -30,12 +30,12 @@ export function registrarEncomenda(dados: RegistrarEncomendaRequest): Promise<En
 }
 
 /**
- * PATCH /encomendas/{id}/atualizar-status — Porteiro e Administrador.
+ * PATCH /encomendas/{id}/status — Porteiro e Administrador.
  * O corpo é o próprio status, como string JSON (`"ENTREGUE"`), e só uma encomenda PENDENTE pode mudar:
  * ENTREGUE e CANCELADA são estados finais (422).
  */
 export function atualizarStatusEncomenda(id: string, status: StatusEncomenda): Promise<Encomenda> {
-    return apiRequest(`/encomendas/${encodeURIComponent(id)}/atualizar-status`, {
+    return apiRequest(`/encomendas/${encodeURIComponent(id)}/status`, {
         method: 'PATCH',
         body: status,
         mensagens: {

@@ -62,7 +62,7 @@ public class ManterVisitantesController {
     return ResponseEntity.status(HttpStatus.CREATED).body(VisitanteResponseDTO.de(novoVisitante));
   }
 
-  @PatchMapping("/{id}/inativar")
+  @PostMapping("/{id}/inativacao")
   @Transactional
   @PreAuthorize("hasAnyRole('PORTEIRO','ADMINISTRADOR')")
   public ResponseEntity<VisitanteResponseDTO> inativar(@PathVariable UUID id) {
@@ -77,7 +77,7 @@ public class ManterVisitantesController {
     return ResponseEntity.status(HttpStatus.OK).body(VisitanteResponseDTO.de(visitante));
   }
 
-  @GetMapping(value = {"/{id}/visita", "/{id}/visitas"})
+  @GetMapping("/{id}/visitas")
   @Transactional(readOnly = true)
   @PreAuthorize("hasAnyRole('PORTEIRO','ADMINISTRADOR')")
   public Page<VisitaResponseDTO> listarVisitas(@PathVariable UUID id, Pageable pageable) {

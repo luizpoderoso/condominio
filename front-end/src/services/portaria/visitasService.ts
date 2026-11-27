@@ -13,11 +13,11 @@ export function listarVisitasDoVisitante(idVisitante: string, filtros: FiltrosVi
 }
 
 /**
- * POST /visita — Porteiro e Administrador. A data e a hora da visita são as do servidor.
+ * POST /visitas — Porteiro e Administrador. A data e a hora da visita são as do servidor.
  * Falha (422) se o visitante ou a unidade estiverem inativos.
  */
 export function registrarVisita(dados: RegistrarVisitaRequest): Promise<Visita> {
-    return apiRequest('/visita', {
+    return apiRequest('/visitas', {
         method: 'POST',
         body: dados,
         mensagens: {

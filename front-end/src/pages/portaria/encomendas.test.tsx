@@ -53,9 +53,9 @@ const ultimosParametros = () => {
 beforeEach(() => {
     rotas = {
         'GET /api/encomendas': { status: 200, corpo: pagina([a101, b202, c303]) },
-        'GET /api/espacos/unidades/opcoes': { status: 200, corpo: [unidade('u1', '101', 'A'), unidade('u2', '202', 'B')] },
+        'GET /api/unidades/opcoes': { status: 200, corpo: [unidade('u1', '101', 'A'), unidade('u2', '202', 'B')] },
         'POST /api/encomendas': { status: 201, corpo: encomenda('e4', '101', 'A') },
-        'PATCH /api/encomendas/e1/atualizar-status': { status: 200, corpo: { ...a101, status: 'ENTREGUE' } },
+        'PATCH /api/encomendas/e1/status': { status: 200, corpo: { ...a101, status: 'ENTREGUE' } },
     };
     fetchMock = simularApi(rotas);
 });
@@ -291,7 +291,7 @@ describe('Encomendas — registro', () => {
         await lista();
         await abrirRegistro();
 
-        expect(String(chamadas('GET', '/api/espacos/unidades/opcoes')[0][0])).toContain('status=ATIVO');
+        expect(String(chamadas('GET', '/api/unidades/opcoes')[0][0])).toContain('status=ATIVO');
         expect((screen.getByRole('button', { name: 'Registrar encomenda' }) as HTMLButtonElement).disabled).toBe(true);
         await escolherUnidade(screen.getByLabelText('Unidade habitacional'), '101 a', '101 – Bloco A');
         expect((screen.getByRole('button', { name: 'Registrar encomenda' }) as HTMLButtonElement).disabled).toBe(false);
@@ -340,7 +340,7 @@ describe('Encomendas — registro', () => {
     });
 
     it('avisa quando as unidades não carregam', async () => {
-        rotas['GET /api/espacos/unidades/opcoes'] = { status: 500 };
+        rotas['GET /api/unidades/opcoes'] = { status: 500 };
         iniciarSessaoDeTeste('PORTEIRO');
         renderizarApp('/encomendas');
         await lista();
@@ -364,7 +364,7 @@ describe('Encomendas — atualização de status', () => {
         const dialogo = await screen.findByRole('dialog');
         expect(within(dialogo).getByText('Confirmar entrega?')).toBeTruthy();
         expect(within(dialogo).getByText(/não pode ser desfeita/)).toBeTruthy();
-        expect(chamadas('PATCH', '/api/encomendas/e1/atualizar-status')).toHaveLength(0);
+        expect(chamadas('PATCH', '/api/encomendas/e1/status')).toHaveLength(0);
     });
 
     it('marca como entregue: envia o status como string JSON, avisa e recarrega a lista', async () => {
@@ -375,13 +375,13 @@ describe('Encomendas — atualização de status', () => {
         await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Confirmar entrega' })));
 
         expect(await screen.findByText('Encomenda da unidade 101 – Bloco A marcada como entregue.')).toBeTruthy();
-        const [, init] = chamadas('PATCH', '/api/encomendas/e1/atualizar-status')[0];
+        const [, init] = chamadas('PATCH', '/api/encomendas/e1/status')[0];
         expect(init!.body).toBe('"ENTREGUE"');
         expect(chamadas('GET', '/api/encomendas').length).toBeGreaterThan(antes);
     });
 
     it('cancela a encomenda depois da confirmação', async () => {
-        rotas['PATCH /api/encomendas/e1/atualizar-status'] = { status: 200, corpo: { ...a101, status: 'CANCELADA' } };
+        rotas['PATCH /api/encomendas/e1/status'] = { status: 200, corpo: { ...a101, status: 'CANCELADA' } };
         iniciarSessaoDeTeste('ADMINISTRADOR');
         renderizarApp('/encomendas');
         await abrirAcao(/Cancelar a encomenda/);
@@ -391,7 +391,7 @@ describe('Encomendas — atualização de status', () => {
         await agir(() => fireEvent.click(within(dialogo).getByRole('button', { name: 'Confirmar cancelamento' })));
 
         expect(await screen.findByText('Encomenda da unidade 101 – Bloco A cancelada.')).toBeTruthy();
-        const [, init] = chamadas('PATCH', '/api/encomendas/e1/atualizar-status')[0];
+        const [, init] = chamadas('PATCH', '/api/encomendas/e1/status')[0];
         expect(init!.body).toBe('"CANCELADA"');
     });
 
@@ -401,12 +401,12 @@ describe('Encomendas — atualização de status', () => {
         await abrirAcao(/Marcar como entregue/);
         await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Voltar' })));
 
-        expect(chamadas('PATCH', '/api/encomendas/e1/atualizar-status')).toHaveLength(0);
+        expect(chamadas('PATCH', '/api/encomendas/e1/status')).toHaveLength(0);
         expect(screen.queryByRole('dialog')).toBeNull();
     });
 
     it('mostra o aviso da API quando a encomenda já não está pendente', async () => {
-        rotas['PATCH /api/encomendas/e1/atualizar-status'] = { status: 422 };
+        rotas['PATCH /api/encomendas/e1/status'] = { status: 422 };
         iniciarSessaoDeTeste('PORTEIRO');
         renderizarApp('/encomendas');
         await abrirAcao(/Marcar como entregue/);
@@ -417,7 +417,7 @@ describe('Encomendas — atualização de status', () => {
     });
 
     it('mostra o aviso da API quando a encomenda não existe mais', async () => {
-        rotas['PATCH /api/encomendas/e1/atualizar-status'] = { status: 404 };
+        rotas['PATCH /api/encomendas/e1/status'] = { status: 404 };
         iniciarSessaoDeTeste('PORTEIRO');
         renderizarApp('/encomendas');
         await abrirAcao(/Cancelar a encomenda/);
