@@ -23,7 +23,7 @@ beforeEach(() => {
             corpo: pagina([visitante('v1', 'Carlos Andrade', '12345678909'), visitante('v2', 'Beatriz Lima', '98765432100')]),
         },
         'POST /api/visitantes': { status: 201, corpo: visitante('v3', 'Daniela Rocha', '11122233344') },
-        'PATCH /api/visitantes/v1/inativar': { status: 200, corpo: visitante('v1', 'XXXXXXXXXXXX', '00000000000') },
+        'POST /api/visitantes/v1/inativacao': { status: 200, corpo: visitante('v1', 'XXXXXXXXXXXX', '00000000000') },
     };
     fetchMock = simularApi(rotas);
 });
@@ -170,7 +170,7 @@ describe('Visitantes — inativação', () => {
         await agir(() => fireEvent.click(screen.getByRole('button', { name: /Confirmar inativação/ })));
 
         expect(await screen.findByText(/Visitante Carlos Andrade inativado/)).toBeTruthy();
-        expect(fetchMock.mock.calls.some(([url, init]) => String(url) === '/api/visitantes/v1/inativar' && init?.method === 'PATCH')).toBe(true);
+        expect(fetchMock.mock.calls.some(([url, init]) => String(url) === '/api/visitantes/v1/inativacao' && init?.method === 'POST')).toBe(true);
     });
 
     it('não chama a API se o usuário voltar', async () => {
@@ -179,11 +179,11 @@ describe('Visitantes — inativação', () => {
         await abrirConfirmacao();
         await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Voltar' })));
 
-        expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(false);
+        expect(fetchMock.mock.calls.some(([url, init]) => String(url).includes('/inativacao') && init?.method === 'POST')).toBe(false);
     });
 
     it('mostra o aviso da API quando o visitante já estava inativo', async () => {
-        rotas['PATCH /api/visitantes/v1/inativar'] = { status: 409 };
+        rotas['POST /api/visitantes/v1/inativacao'] = { status: 409 };
         iniciarSessaoDeTeste('PORTEIRO');
         renderizarApp('/visitantes');
         await abrirConfirmacao();

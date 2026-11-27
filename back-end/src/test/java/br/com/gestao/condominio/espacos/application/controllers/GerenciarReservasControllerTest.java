@@ -26,7 +26,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -299,12 +299,12 @@ class GerenciarReservasControllerTest {
 
         @Test
         void semTokenRetorna401() throws Exception {
-            mockMvc.perform(patch("/api/reservas/{id}/cancelar", reservaDoMoradorId))
+            mockMvc.perform(post("/api/reservas/{id}/cancelamento", reservaDoMoradorId))
                     .andExpect(status().isUnauthorized());
         }
 
         private ResultActions cancelar(UUID idReserva, UUID idUsuario, String perfil) throws Exception {
-            return mockMvc.perform(patch("/api/reservas/{id}/cancelar", idReserva)
+            return mockMvc.perform(post("/api/reservas/{id}/cancelamento", idReserva)
                     .with(autenticacao.como(idUsuario, perfil)));
         }
 

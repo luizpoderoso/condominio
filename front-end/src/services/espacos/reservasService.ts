@@ -56,10 +56,10 @@ export function listarReservas(filtros: FiltrosReservas = {}): Promise<Pagina<Re
     });
 }
 
-/** PATCH /reservas/{idReserva}/cancelar */
+/** POST /reservas/{idReserva}/cancelamento */
 export function cancelarReserva(idReserva: string): Promise<Reserva> {
-    return apiRequest(`/reservas/${encodeURIComponent(idReserva)}/cancelar`, {
-        method: 'PATCH',
+    return apiRequest(`/reservas/${encodeURIComponent(idReserva)}/cancelamento`, {
+        method: 'POST',
         mensagens: { 403: 'O Morador não pode cancelar uma reserva de terceiros.' },
     });
 }

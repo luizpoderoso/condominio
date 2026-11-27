@@ -69,7 +69,7 @@ public class GerenciarReservasController {
     }
 
     // Solicitação de Cancelamento de Reserva
-    @PatchMapping("/{idReserva}/cancelar")
+    @PostMapping("/{idReserva}/cancelamento")
     @Transactional
     public ReservaResponseDTO cancelarReserva(
             @PathVariable UUID idReserva) {

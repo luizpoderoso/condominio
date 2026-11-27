@@ -38,7 +38,7 @@ beforeEach(() => {
         },
         'POST /api/despesas': { status: 201, corpo: despesa('d3', 'Limpeza da caixa d’água', 1500.5) },
         'PUT /api/despesas/d1': { status: 200, corpo: despesa('d1', 'Conta de energia das áreas comuns', 1800) },
-        'POST /api/despesas/d1/inativar': { status: 200, corpo: despesa('d1', 'Conta de energia das áreas comuns', 1500, 'INATIVA') },
+        'POST /api/despesas/d1/inativacao': { status: 200, corpo: despesa('d1', 'Conta de energia das áreas comuns', 1500, 'INATIVA') },
     };
     fetchMock = simularApi(rotas);
 });
@@ -202,15 +202,15 @@ describe('Despesas — administrador', () => {
         await agir(() => fireEvent.click(within(ativa).getByRole('button', { name: /Inativar/ })));
         const dialogo = await screen.findByRole('dialog');
 
-        expect(fetchMock.mock.calls.some(([url, init]) => String(url).includes('/inativar') && init?.method === 'POST')).toBe(false);
+        expect(fetchMock.mock.calls.some(([url, init]) => String(url).includes('/inativacao') && init?.method === 'POST')).toBe(false);
         await agir(() => fireEvent.click(within(dialogo).getByRole('button', { name: /Confirmar inativação/ })));
 
         expect(await screen.findByText(/Despesa inativada/)).toBeTruthy();
-        expect(fetchMock.mock.calls.some(([url, init]) => String(url) === '/api/despesas/d1/inativar' && init?.method === 'POST')).toBe(true);
+        expect(fetchMock.mock.calls.some(([url, init]) => String(url) === '/api/despesas/d1/inativacao' && init?.method === 'POST')).toBe(true);
     });
 
     it('mostra a mensagem da API quando a despesa já estava inativa', async () => {
-        rotas['POST /api/despesas/d1/inativar'] = { status: 409, corpo: { detail: 'A despesa já está inativa' } };
+        rotas['POST /api/despesas/d1/inativacao'] = { status: 409, corpo: { detail: 'A despesa já está inativa' } };
         const lista = await abrirTela('ADMINISTRADOR');
         const ativa = within(lista).getByText('Conta de energia das áreas comuns').closest('li')!;
         await agir(() => fireEvent.click(within(ativa).getByRole('button', { name: /Inativar/ })));

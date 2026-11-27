@@ -62,7 +62,7 @@ public class ManterVisitantesController {
     return ResponseEntity.status(HttpStatus.CREATED).body(VisitanteResponseDTO.de(novoVisitante));
   }
 
-  @PatchMapping("/{id}/inativar")
+  @PostMapping("/{id}/inativacao")
   @Transactional
   @PreAuthorize("hasAnyRole('PORTEIRO','ADMINISTRADOR')")
   public ResponseEntity<VisitanteResponseDTO> inativar(@PathVariable UUID id) {

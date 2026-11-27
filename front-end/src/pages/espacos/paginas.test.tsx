@@ -34,7 +34,7 @@ beforeEach(() => {
                 { id: 'unidade-305', nome: '305', bloco: 'C', statusAtividade: 'INATIVO', statusInadimplencia: 'ADIMPLENTE' },
             ],
         },
-        'PATCH /api/reservas/r1/cancelar': { status: 200, corpo: reserva('r1', '101', 'CANCELADA') },
+        'POST /api/reservas/r1/cancelamento': { status: 200, corpo: reserva('r1', '101', 'CANCELADA') },
     };
     fetchMock = simularApi(rotas);
 });
@@ -115,7 +115,7 @@ describe('Gerenciar reservas', () => {
     });
 
     it('mostra o erro da API dentro do diálogo de cancelamento', async () => {
-        rotas['PATCH /api/reservas/r1/cancelar'] = { status: 422, corpo: { detail: 'O prazo para cancelamento expirou.' } };
+        rotas['POST /api/reservas/r1/cancelamento'] = { status: 422, corpo: { detail: 'O prazo para cancelamento expirou.' } };
         iniciarSessaoDeTeste('SINDICO');
         renderizarApp('/reservas');
         const lista = await screen.findByRole('list', { name: 'Lista de reservas' });

@@ -118,7 +118,7 @@ public class ManterUsuariosController {
         return UsuarioDTO.de(usuario, usuario.getPapeis(), usuario.getVinculos());
     }
 
-    @DeleteMapping("/{id}")
+    @PostMapping("/{id}/inativacao")
     @Transactional
     @PreAuthorize("hasAnyRole('ADMINISTRADOR')")
     public void inativarUsuario(@PathVariable UUID id) {
