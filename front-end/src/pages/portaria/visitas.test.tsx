@@ -54,8 +54,8 @@ beforeEach(() => {
         'GET /api/visitantes': { status: 200, corpo: pagina([carlos, beatriz], { size: 12 }) },
         'GET /api/visitantes/v1/visitas': { status: 200, corpo: pagina([recente, antiga]) },
         'GET /api/visitantes/v2/visitas': { status: 200, corpo: pagina([visita('vi3', '303', 'C', '2026-11-11T10:00:00Z')]) },
-        'GET /api/espacos/unidades/opcoes': { status: 200, corpo: [unidade('u1', '101', 'A'), unidade('u2', '202', 'B')] },
-        'POST /api/visita': { status: 201, corpo: visita('vi9', '101', 'A', '2026-11-15T12:00:00Z') },
+        'GET /api/unidades/opcoes': { status: 200, corpo: [unidade('u1', '101', 'A'), unidade('u2', '202', 'B')] },
+        'POST /api/visitas': { status: 201, corpo: visita('vi9', '101', 'A', '2026-11-15T12:00:00Z') },
     };
     fetchMock = simularApi(rotas);
 });
@@ -148,7 +148,7 @@ describe('Visitantes — adicionar visita', () => {
         renderizarApp('/visitantes');
         const dialogo = await abrirFormulario();
 
-        expect(String(chamadas('GET', '/api/espacos/unidades/opcoes')[0][0])).toContain('status=ATIVO');
+        expect(String(chamadas('GET', '/api/unidades/opcoes')[0][0])).toContain('status=ATIVO');
         const registrar = within(dialogo).getByRole('button', { name: 'Registrar visita' }) as HTMLButtonElement;
         expect(registrar.disabled).toBe(true);
         await escolherUnidade(within(dialogo).getByLabelText('Unidade visitada'), '101 a', '101 – Bloco A');
@@ -164,7 +164,7 @@ describe('Visitantes — adicionar visita', () => {
         await agir(() => fireEvent.click(within(dialogo).getByRole('button', { name: 'Registrar visita' })));
 
         expect(await within(dialogo).findByText('Visita registrada na unidade 101 – Bloco A.')).toBeTruthy();
-        const [, init] = chamadas('POST', '/api/visita')[0];
+        const [, init] = chamadas('POST', '/api/visitas')[0];
         expect(JSON.parse(String(init!.body))).toEqual({ idUnidadeDestino: 'u1', idVisitante: 'v1' });
         expect(chamadas('GET', '/api/visitantes/v1/visitas').length).toBeGreaterThan(antes);
         expect(ultimosParametros('/api/visitantes/v1/visitas').get('page')).toBe('0');
@@ -172,7 +172,7 @@ describe('Visitantes — adicionar visita', () => {
     });
 
     it('mostra o erro da API dentro do pop-up e mantém o formulário aberto', async () => {
-        rotas['POST /api/visita'] = { status: 422 };
+        rotas['POST /api/visitas'] = { status: 422 };
         iniciarSessaoDeTeste('PORTEIRO');
         renderizarApp('/visitantes');
         const dialogo = await abrirFormulario();
@@ -192,11 +192,11 @@ describe('Visitantes — adicionar visita', () => {
 
         expect(within(dialogo).queryByLabelText('Unidade visitada')).toBeNull();
         expect(within(dialogo).getByRole('button', { name: /Adicionar visita/ })).toBeTruthy();
-        expect(chamadas('POST', '/api/visita')).toHaveLength(0);
+        expect(chamadas('POST', '/api/visitas')).toHaveLength(0);
     });
 
     it('avisa quando as unidades não carregam', async () => {
-        rotas['GET /api/espacos/unidades/opcoes'] = { status: 500 };
+        rotas['GET /api/unidades/opcoes'] = { status: 500 };
         iniciarSessaoDeTeste('PORTEIRO');
         renderizarApp('/visitantes');
         const dialogo = await abrirDetalhes();
@@ -206,7 +206,7 @@ describe('Visitantes — adicionar visita', () => {
     });
 
     it('avisa quando não há unidades ativas', async () => {
-        rotas['GET /api/espacos/unidades/opcoes'] = { status: 200, corpo: [] };
+        rotas['GET /api/unidades/opcoes'] = { status: 200, corpo: [] };
         iniciarSessaoDeTeste('PORTEIRO');
         renderizarApp('/visitantes');
         const dialogo = await abrirDetalhes();

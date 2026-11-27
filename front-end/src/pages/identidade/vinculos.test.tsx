@@ -45,7 +45,7 @@ beforeEach(() => {
     rotas = {
         'GET /api/usuarios': { status: 200, corpo: paginaDeTeste([joao, ana]) },
         'GET /api/usuarios/u2': { status: 200, corpo: morador('u2', 'João Lima', [vinculo('v1', 'un101')]) },
-        'GET /api/espacos/unidades/opcoes': {
+        'GET /api/unidades/opcoes': {
             status: 200,
             corpo: [
                 unidade('un101', '101'),

@@ -37,7 +37,7 @@ beforeEach(() => {
         'GET /api/chamados/c1': { status: 200, corpo: detalhe() },
         'GET /api/chamados/c1/status-disponiveis': { status: 200, corpo: ['EM_ANDAMENTO', 'CANCELADO'] },
         'PATCH /api/chamados/c1/status': { status: 200, corpo: detalhe('EM_ANDAMENTO') },
-        'GET /api/espacos/unidades-vinculadas': { status: 200, corpo: [{ id: 'unidade-101', nome: '101', bloco: 'A' }] },
+        'GET /api/unidades/vinculadas': { status: 200, corpo: [{ id: 'unidade-101', nome: '101', bloco: 'A' }] },
         'POST /api/chamados': { status: 201, corpo: detalhe() },
     };
     fetchMock = simularApi(rotas);
@@ -226,7 +226,7 @@ describe('Chamados — abertura pelo morador', () => {
     });
 
     it('pede a unidade quando o morador tem mais de uma', async () => {
-        rotas['GET /api/espacos/unidades-vinculadas'] = {
+        rotas['GET /api/unidades/vinculadas'] = {
             status: 200,
             corpo: [{ id: 'unidade-101', nome: '101', bloco: 'A' }, { id: 'unidade-204', nome: '204', bloco: 'B' }],
         };
@@ -258,7 +258,7 @@ describe('Chamados — abertura pelo morador', () => {
     });
 
     it('avisa quando o morador não tem unidade vinculada', async () => {
-        rotas['GET /api/espacos/unidades-vinculadas'] = { status: 200, corpo: [] };
+        rotas['GET /api/unidades/vinculadas'] = { status: 200, corpo: [] };
         iniciarSessaoDeTeste('MORADOR');
         renderizarApp('/chamados');
         {

@@ -46,7 +46,7 @@ beforeEach(() => {
                 cobranca('c2', '101', 300, '2026-10-25', 'PAGA', '2026-10', '2026-10-20'),
             ]),
         },
-        'GET /api/espacos/unidades-vinculadas': {
+        'GET /api/unidades/vinculadas': {
             status: 200,
             corpo: [{ id: 'unidade-101', nome: '101', bloco: 'A' }, { id: 'unidade-204', nome: '204', bloco: 'B' }],
         },

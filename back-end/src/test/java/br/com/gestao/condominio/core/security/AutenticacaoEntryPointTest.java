@@ -26,7 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({TestcontainersConfiguration.class, ContextPathMockMvcConfiguration.class, AutenticacaoDeTeste.class})
 class AutenticacaoEntryPointTest {
 
-    private static final String ROTA_PROTEGIDA = "/api/espacos";
+    private static final String ROTA_PROTEGIDA = "/api/espacos-de-lazer/ativos";
 
     @Autowired
     private MockMvc mockMvc;

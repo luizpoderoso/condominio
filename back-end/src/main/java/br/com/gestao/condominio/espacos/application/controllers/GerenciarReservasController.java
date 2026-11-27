@@ -29,7 +29,7 @@ import java.util.UUID;
 
 /** Gerenciar Reservas (listagem e cancelamento). */
 @RestController
-@RequestMapping("/espacos/reservas")
+@RequestMapping("/reservas")
 @RequiredArgsConstructor
 public class GerenciarReservasController {
 

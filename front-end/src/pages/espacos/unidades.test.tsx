@@ -22,10 +22,10 @@ const lista = () => screen.findByRole('list', { name: 'Lista de unidades habitac
 
 beforeEach(() => {
     rotas = {
-        'GET /api/espacos/unidades': { status: 200, corpo: paginaDeTeste([a101, a102]) },
-        'POST /api/espacos/unidades': { status: 201, corpo: unidade('u3', '201', 'B') },
-        'POST /api/espacos/unidades/u1/inativacao': { status: 200, corpo: { ...a101, statusAtividade: 'INATIVO' } },
-        'POST /api/espacos/unidades/u2/ativacao': { status: 200, corpo: { ...a102, statusAtividade: 'ATIVO' } },
+        'GET /api/unidades': { status: 200, corpo: paginaDeTeste([a101, a102]) },
+        'POST /api/unidades': { status: 201, corpo: unidade('u3', '201', 'B') },
+        'POST /api/unidades/u1/inativacao': { status: 200, corpo: { ...a101, statusAtividade: 'INATIVO' } },
+        'POST /api/unidades/u2/ativacao': { status: 200, corpo: { ...a102, statusAtividade: 'ATIVO' } },
     };
     fetchMock = simularApi(rotas);
 });
@@ -63,13 +63,13 @@ describe('Visualizar Unidades Habitacionais', () => {
     });
 
     it('navega entre as páginas e volta para a primeira ao mudar o filtro', async () => {
-        rotas['GET /api/espacos/unidades'] = { status: 200, corpo: paginaDeTeste([a101, a102], { totalPages: 2 }) };
+        rotas['GET /api/unidades'] = { status: 200, corpo: paginaDeTeste([a101, a102], { totalPages: 2 }) };
         iniciarSessaoDeTeste('SINDICO');
         renderizarApp('/unidades');
         await lista();
         expect(screen.getByText('Página 1 de 2')).toBeTruthy();
 
-        rotas['GET /api/espacos/unidades'] = { status: 200, corpo: paginaDeTeste([unidade('u3', '201', 'B')], { totalPages: 2, number: 1 }) };
+        rotas['GET /api/unidades'] = { status: 200, corpo: paginaDeTeste([unidade('u3', '201', 'B')], { totalPages: 2, number: 1 }) };
         await agir(() => fireEvent.click(screen.getByRole('button', { name: 'Próxima' })));
 
         expect(String(fetchMock.mock.calls.at(-1)![0])).toContain('page=1');
@@ -83,7 +83,7 @@ describe('Visualizar Unidades Habitacionais', () => {
     });
 
     it('informa quando nenhuma unidade é encontrada', async () => {
-        rotas['GET /api/espacos/unidades'] = { status: 200, corpo: paginaDeTeste([]) };
+        rotas['GET /api/unidades'] = { status: 200, corpo: paginaDeTeste([]) };
         iniciarSessaoDeTeste('ADMINISTRADOR');
         renderizarApp('/unidades');
 
@@ -130,7 +130,7 @@ describe('Manter Unidades Habitacionais', () => {
     });
 
     it('mostra no diálogo o conflito de unidade duplicada', async () => {
-        rotas['POST /api/espacos/unidades'] = { status: 409, corpo: { detail: 'Já existe uma unidade habitacional com este nome neste bloco' } };
+        rotas['POST /api/unidades'] = { status: 409, corpo: { detail: 'Já existe uma unidade habitacional com este nome neste bloco' } };
         const dialogo = await abrirCadastro();
 
         fireEvent.change(within(dialogo).getByLabelText('Nome da unidade'), { target: { value: '101' } });
@@ -150,7 +150,7 @@ describe('Manter Unidades Habitacionais', () => {
         expect(within(dialogo).getByText(/não poderá solicitar novas reservas/)).toBeTruthy();
         await agir(() => fireEvent.click(within(dialogo).getByRole('button', { name: /Confirmar inativação/ })));
 
-        expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/espacos/unidades/u1/inativacao'))).toBe(true);
+        expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/unidades/u1/inativacao'))).toBe(true);
         expect(await screen.findByText(/Unidade 101 do bloco A inativada/)).toBeTruthy();
     });
 
@@ -166,7 +166,7 @@ describe('Manter Unidades Habitacionais', () => {
     });
 
     it('mostra no diálogo o erro ao alterar o status', async () => {
-        rotas['POST /api/espacos/unidades/u1/inativacao'] = { status: 409, corpo: { detail: 'A unidade habitacional já está inativa' } };
+        rotas['POST /api/unidades/u1/inativacao'] = { status: 409, corpo: { detail: 'A unidade habitacional já está inativa' } };
         iniciarSessaoDeTeste('SINDICO');
         renderizarApp('/unidades');
         await lista();

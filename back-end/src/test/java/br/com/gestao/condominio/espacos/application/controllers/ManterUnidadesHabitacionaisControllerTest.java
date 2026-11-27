@@ -77,7 +77,7 @@ class ManterUnidadesHabitacionaisControllerTest {
 
         @Test
         void devolveTodasAsUnidadesSemPaginacaoOrdenadasPorBlocoENome() throws Exception {
-            mockMvc.perform(get("/api/espacos/unidades/opcoes").with(autenticacao.como(usuarioId, "PORTEIRO")))
+            mockMvc.perform(get("/api/unidades/opcoes").with(autenticacao.como(usuarioId, "PORTEIRO")))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$[*].id", contains(
                             unidadeA101.toString(), unidadeA102.toString(), unidadeB101.toString())))
@@ -87,7 +87,7 @@ class ManterUnidadesHabitacionaisControllerTest {
 
         @Test
         void filtraPorStatus() throws Exception {
-            mockMvc.perform(get("/api/espacos/unidades/opcoes").param("status", "ATIVO")
+            mockMvc.perform(get("/api/unidades/opcoes").param("status", "ATIVO")
                             .with(autenticacao.como(usuarioId, "SINDICO")))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$[*].id", contains(unidadeA101.toString(), unidadeB101.toString())));
@@ -95,7 +95,7 @@ class ManterUnidadesHabitacionaisControllerTest {
 
         @Test
         void moradorRecebe403() throws Exception {
-            mockMvc.perform(get("/api/espacos/unidades/opcoes").with(autenticacao.como(usuarioId, "MORADOR")))
+            mockMvc.perform(get("/api/unidades/opcoes").with(autenticacao.como(usuarioId, "MORADOR")))
                     .andExpect(status().isForbidden());
         }
     }
@@ -156,19 +156,19 @@ class ManterUnidadesHabitacionaisControllerTest {
         @ParameterizedTest
         @ValueSource(strings = {"PORTEIRO", "SINDICO", "ADMINISTRADOR"})
         void perfisAutorizadosConsultam(String papel) throws Exception {
-            mockMvc.perform(get("/api/espacos/unidades").with(autenticacao.como(usuarioId, papel)))
+            mockMvc.perform(get("/api/unidades").with(autenticacao.como(usuarioId, papel)))
                     .andExpect(status().isOk());
         }
 
         @Test
         void moradorRecebe403() throws Exception {
-            mockMvc.perform(get("/api/espacos/unidades").with(autenticacao.como(usuarioId, "MORADOR")))
+            mockMvc.perform(get("/api/unidades").with(autenticacao.como(usuarioId, "MORADOR")))
                     .andExpect(status().isForbidden());
         }
 
         @Test
         void semTokenRetorna401() throws Exception {
-            mockMvc.perform(get("/api/espacos/unidades")).andExpect(status().isUnauthorized());
+            mockMvc.perform(get("/api/unidades")).andExpect(status().isUnauthorized());
         }
     }
 
@@ -277,7 +277,7 @@ class ManterUnidadesHabitacionaisControllerTest {
 
         @Test
         void semTokenRetorna401() throws Exception {
-            mockMvc.perform(post("/api/espacos/unidades")
+            mockMvc.perform(post("/api/unidades")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"nome\":\"201\",\"bloco\":\"B\"}"))
                     .andExpect(status().isUnauthorized());
@@ -370,22 +370,22 @@ class ManterUnidadesHabitacionaisControllerTest {
     // ---------------------------------------------------------------- auxiliares
 
     private ResultActions listar(String consulta) throws Exception {
-        return mockMvc.perform(get("/api/espacos/unidades" + consulta).with(autenticacao.como(usuarioId, "PORTEIRO")));
+        return mockMvc.perform(get("/api/unidades" + consulta).with(autenticacao.como(usuarioId, "PORTEIRO")));
     }
 
     private ResultActions detalhar(UUID idUnidade, String papel) throws Exception {
-        return mockMvc.perform(get("/api/espacos/unidades/{id}", idUnidade).with(autenticacao.como(usuarioId, papel)));
+        return mockMvc.perform(get("/api/unidades/{id}", idUnidade).with(autenticacao.como(usuarioId, papel)));
     }
 
     private ResultActions cadastrar(String papel, String nome, String bloco) throws Exception {
-        return mockMvc.perform(post("/api/espacos/unidades")
+        return mockMvc.perform(post("/api/unidades")
                 .with(autenticacao.como(usuarioId, papel))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"nome\":\"%s\",\"bloco\":\"%s\"}".formatted(nome, bloco)));
     }
 
     private ResultActions alterar(UUID idUnidade, String operacao, String papel) throws Exception {
-        return mockMvc.perform(post("/api/espacos/unidades/{id}/" + operacao, idUnidade)
+        return mockMvc.perform(post("/api/unidades/{id}/" + operacao, idUnidade)
                 .with(autenticacao.como(usuarioId, papel)));
     }
 

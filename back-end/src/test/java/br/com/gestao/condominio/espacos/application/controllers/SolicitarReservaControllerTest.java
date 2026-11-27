@@ -98,7 +98,7 @@ class SolicitarReservaControllerTest {
 
         @Test
         void retornaApenasEspacosAtivos() throws Exception {
-            mockMvc.perform(get("/api/espacos").with(autenticacao.como(moradorId, "MORADOR")))
+            mockMvc.perform(get("/api/espacos-de-lazer/ativos").with(autenticacao.como(moradorId, "MORADOR")))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$", hasSize(1)))
                     .andExpect(jsonPath("$[0].id").value(salaoId.toString()))
@@ -151,12 +151,12 @@ class SolicitarReservaControllerTest {
 
         @Test
         void idQueNaoEUuidRetorna400() throws Exception {
-            mockMvc.perform(get("/api/espacos/abc/turnos-disponiveis").param("data", AMANHA.toString()).with(autenticacao.como(moradorId, "MORADOR")))
+            mockMvc.perform(get("/api/espacos-de-lazer/abc/turnos-disponiveis").param("data", AMANHA.toString()).with(autenticacao.como(moradorId, "MORADOR")))
                     .andExpect(status().isBadRequest());
         }
 
         private ResultActions buscarTurnos(UUID idEspaco) throws Exception {
-            return mockMvc.perform(get("/api/espacos/{id}/turnos-disponiveis", idEspaco)
+            return mockMvc.perform(get("/api/espacos-de-lazer/{id}/turnos-disponiveis", idEspaco)
                     .param("data", AMANHA.toString())
                     .with(autenticacao.como(moradorId, "MORADOR")));
         }
@@ -169,7 +169,7 @@ class SolicitarReservaControllerTest {
         void retornaAsUnidadesAtivasDoMoradorLogado() throws Exception {
             inserirUnidadeInativaVinculadaAoMorador();
 
-            mockMvc.perform(get("/api/espacos/unidades-vinculadas").with(autenticacao.como(moradorId, "MORADOR")))
+            mockMvc.perform(get("/api/unidades/vinculadas").with(autenticacao.como(moradorId, "MORADOR")))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$[*].id", containsInAnyOrder(unidadeAdimplenteId.toString(), unidadeInadimplenteId.toString())))
                     .andExpect(jsonPath("$[0].nome").value("101"))
@@ -178,14 +178,14 @@ class SolicitarReservaControllerTest {
 
         @Test
         void usuarioSemVinculoRecebeListaVazia() throws Exception {
-            mockMvc.perform(get("/api/espacos/unidades-vinculadas").with(autenticacao.como(usuarioSemVinculoId, "MORADOR")))
+            mockMvc.perform(get("/api/unidades/vinculadas").with(autenticacao.como(usuarioSemVinculoId, "MORADOR")))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$", hasSize(0)));
         }
 
         @Test
         void perfilQueNaoEMoradorRetorna403() throws Exception {
-            mockMvc.perform(get("/api/espacos/unidades-vinculadas").with(autenticacao.como(moradorId, "SINDICO")))
+            mockMvc.perform(get("/api/unidades/vinculadas").with(autenticacao.como(moradorId, "SINDICO")))
                     .andExpect(status().isForbidden());
         }
 
@@ -329,7 +329,7 @@ class SolicitarReservaControllerTest {
 
         @Test
         void semTokenRetorna401() throws Exception {
-            mockMvc.perform(post("/api/espacos/{id}/reservas", salaoId)
+            mockMvc.perform(post("/api/espacos-de-lazer/{id}/reservas", salaoId)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(corpo(AMANHA, turnoManhaId, unidadeAdimplenteId)))
                     .andExpect(status().isUnauthorized());
@@ -337,7 +337,7 @@ class SolicitarReservaControllerTest {
 
         @Test
         void perfilQueNaoEMoradorRetorna403() throws Exception {
-            mockMvc.perform(post("/api/espacos/{id}/reservas", salaoId)
+            mockMvc.perform(post("/api/espacos-de-lazer/{id}/reservas", salaoId)
                             .with(autenticacao.como(moradorId, "PORTEIRO"))
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(corpo(AMANHA, turnoManhaId, unidadeAdimplenteId)))
@@ -346,7 +346,7 @@ class SolicitarReservaControllerTest {
         }
 
         private ResultActions solicitar(UUID idEspaco, UUID idUsuario, String corpo) throws Exception {
-            return mockMvc.perform(post("/api/espacos/{id}/reservas", idEspaco)
+            return mockMvc.perform(post("/api/espacos-de-lazer/{id}/reservas", idEspaco)
                     .with(autenticacao.como(idUsuario, "MORADOR"))
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(corpo));

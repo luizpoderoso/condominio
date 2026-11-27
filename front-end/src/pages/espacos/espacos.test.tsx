@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EspacoDeLazerDetalhe } from '@/services/espacos/tipos';
 import { iniciarSessaoDeTeste, paginaDeTeste, renderizarApp, simularApi } from '@/test/utils';
 
-const BASE = '/api/espacos/espacos-de-lazer';
+const BASE = '/api/espacos-de-lazer';
 
 const salao: EspacoDeLazerDetalhe = {
     id: 'e1', nome: 'Salão de Festas', capacidadeMaxima: 80, status: 'ATIVO',

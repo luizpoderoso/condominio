@@ -38,7 +38,7 @@ import java.util.stream.Collectors;
  * Morador e Porteiro apenas consultam; Síndico e Administrador também gerenciam.
  */
 @RestController
-@RequestMapping("/espacos/espacos-de-lazer")
+@RequestMapping("/espacos-de-lazer")
 @RequiredArgsConstructor
 public class ManterEspacosDeLazerController {
 
