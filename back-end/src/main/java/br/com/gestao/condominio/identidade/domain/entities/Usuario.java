@@ -190,12 +190,15 @@ public class Usuario {
         vinculos.add(vinculo);
     }
 
-    public void removerVinculo(UUID idVinculo) {
+    public void removerVinculo(UUID idVinculo, boolean unidadePossuiPendenciasFinanceiras) {
         if (status == StatusUsuario.INATIVO)
             throw new RegraDeNegocioException("Não é possível gerenciar vínculos habitacionais de um usuário inativo.");
 
         if (vinculos.stream().noneMatch(vinculo -> vinculo.getId().equals(idVinculo)))
             throw new RecursoNaoEncontradoException("O vínculo não foi encontrado.");
+
+        if (unidadePossuiPendenciasFinanceiras)
+            throw new RegraDeNegocioException("Não é possível remover o vínculo de uma unidade habitacional com pendências financeiras.");
 
         vinculos.removeIf(vinculo -> vinculo.getId().equals(idVinculo));
     }

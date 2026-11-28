@@ -102,11 +102,15 @@ public class UnidadeHabitacional {
     public void garantirQuePodeReservar() {
         if (!estaAtiva())
             throw new RegraDeNegocioException("É necessário possuir vínculo com uma unidade habitacional ativa. Procure a administração.");
-        if (statusInadimplencia == StatusInadimplencia.INADIMPLENTE)
+        if (estaInadimplente())
             throw new RegraDeNegocioException("Unidade com pendências financeiras");
     }
 
     public boolean estaAtiva() {
         return this.statusAtividade == StatusAtividade.ATIVO;
+    }
+
+    public boolean estaInadimplente() {
+        return this.statusInadimplencia == StatusInadimplencia.INADIMPLENTE;
     }
 }

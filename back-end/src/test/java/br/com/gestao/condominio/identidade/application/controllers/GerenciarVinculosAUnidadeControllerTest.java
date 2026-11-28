@@ -297,6 +297,35 @@ class GerenciarVinculosAUnidadeControllerTest {
     }
 
     @Test
+    @DisplayName("Deve retornar 422 ao remover vínculo de unidade inadimplente")
+    void deveRetornar422AoRemoverVinculoDeUnidadeInadimplente() throws Exception {
+        UUID idVinculo = vincular(idMorador, idUnidadeA101);
+        jdbc.update("UPDATE unidade_habitacional SET status_inadimplencia = 'INADIMPLENTE'::status_inadimplencia WHERE id_unidade = ?",
+                idUnidadeA101);
+
+        remover(idVinculo.toString(), "SINDICO")
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.detail", containsString("pendências financeiras")));
+
+        assertThat(vinculoExiste(idVinculo)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Inadimplência de outra unidade não deve impedir a remoção do vínculo")
+    void inadimplenciaDeOutraUnidadeNaoDeveImpedirRemocao() throws Exception {
+        UUID idVinculoA101 = vincular(idMorador, idUnidadeA101);
+        UUID idVinculoA102 = vincular(idMorador, idUnidadeA102);
+        jdbc.update("UPDATE unidade_habitacional SET status_inadimplencia = 'INADIMPLENTE'::status_inadimplencia WHERE id_unidade = ?",
+                idUnidadeA102);
+
+        remover(idVinculoA101.toString(), "SINDICO")
+                .andExpect(status().isOk());
+
+        assertThat(vinculoExiste(idVinculoA101)).isFalse();
+        assertThat(vinculoExiste(idVinculoA102)).isTrue();
+    }
+
+    @Test
     @DisplayName("Deve retornar 400 quando o id do vínculo não for um UUID")
     void deveRetornar400QuandoIdNaoForUuid() throws Exception {
         remover("nao-e-uuid", "SINDICO")
