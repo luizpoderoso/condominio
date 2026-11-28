@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '@/auth/AuthProvider';
-import LoginPage from './LoginPage';
+import TelaIniciarSessao from './TelaIniciarSessao';
 import { simularApi } from '@/test/utils';
 
 const agir = (interacao: () => void) => act(async () => interacao());
@@ -20,7 +20,7 @@ function renderizarLogin() {
         <AuthProvider>
             <MemoryRouter initialEntries={['/login']}>
                 <Routes>
-                    <Route path="/login" element={<LoginPage />} />
+                    <Route path="/login" element={<TelaIniciarSessao />} />
                     <Route path="/" element={<div>Painel Inicial</div>} />
                 </Routes>
             </MemoryRouter>
@@ -43,7 +43,7 @@ const loginComDoisPapeis = {
     },
 };
 
-describe('LoginPage', () => {
+describe('TelaIniciarSessao', () => {
     afterEach(() => {
         vi.unstubAllGlobals();
         localStorage.clear();

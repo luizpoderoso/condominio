@@ -7,7 +7,7 @@ import type { Perfil } from '@/services/identidade/tipos';
  * - os cartões da página inicial;
  * - a checagem de permissão de cada rota, em App.tsx.
  *
- * Para adicionar uma tela nova: crie a página em pages/<modulo>/, registre-a aqui
+ * Para adicionar uma tela nova: crie a Tela<NomeDoCasoDeUso>.tsx em pages/<modulo>/, registre-a aqui
  * e adicione a <Route> correspondente em App.tsx.
  */
 /** Grupos do menu lateral, na ordem em que aparecem (o menu e a página inicial seguem esta ordem). */

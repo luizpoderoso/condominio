@@ -45,7 +45,7 @@ function Opcao({ selecionada, onClick, children }: { selecionada: boolean; onCli
 }
 
 /** Solicitar Reserva. */
-export default function SolicitarReservaPage() {
+export default function TelaSolicitarReserva() {
   const navigate = useNavigate();
   const hoje = dataDeHoje();
 

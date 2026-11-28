@@ -15,7 +15,7 @@ import { ROTULO_PERFIL, type Perfil, type PreAutenticacao } from "@/services/ide
  * 1. e-mail e senha → o back-end devolve um token de pré-autenticação e os papéis do usuário;
  * 2. escolha do papel → o back-end devolve o token de acesso.
  */
-export default function LoginPage() {
+export default function TelaIniciarSessao() {
   const { sessao, autenticar, selecionarPerfil, avisoLogin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();

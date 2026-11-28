@@ -26,7 +26,7 @@ const TAMANHO_CPF = 11;
  * Porteiro e Administrador consultam os visitantes ativos, registram novos e inativam.
  * A inativação anonimiza nome e CPF e não pode ser desfeita.
  */
-export default function ManterVisitantesPage() {
+export default function TelaManterVisitantes() {
   const [pagina, setPagina] = useState<Pagina<Visitante> | null>(null);
   const [numeroPagina, setNumeroPagina] = useState(0);
   const [busca, setBusca] = useState("");

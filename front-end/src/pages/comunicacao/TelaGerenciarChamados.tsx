@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { CalendarDays, CircleCheck, Home, Plus, TriangleAlert } from "lucide-react";
+import { useEffect, useState } from "react";
+import { CalendarDays, CircleCheck, Home, TriangleAlert } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -10,23 +10,17 @@ import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
 import { Paginacao } from "@/components/ui/paginacao";
-import { Textarea } from "@/components/ui/textarea";
 import { formatarDataHora } from "@/lib/datas";
 import { useRequisicaoAtual } from "@/lib/useRequisicaoAtual";
 import { mensagemDeErro as mensagem } from "@/services/api";
 import {
-  abrirChamado, atualizarStatusChamado, buscarChamado, listarChamados, listarStatusDisponiveis,
+  atualizarStatusChamado, buscarChamado, listarChamados, listarStatusDisponiveis,
 } from "@/services/comunicacao/chamadosService";
 import { ROTULO_STATUS_CHAMADO } from "@/services/comunicacao/tipos";
-import { listarMinhasUnidades } from "@/services/espacos/reservasService";
-import type { Unidade } from "@/services/espacos/tipos";
 import type { Chamado, ChamadoResumo, Pagina, StatusChamado } from "@/services/comunicacao/tipos";
+import { TelaEmitirChamado } from "./TelaEmitirChamado";
 
 const TAMANHO_PAGINA = 10;
-
-const MAX_TITULO = 100;
-
-const rotuloUnidade = (u: { nome: string; bloco: string }) => `${u.nome} – Bloco ${u.bloco}`;
 
 const FILTROS_VAZIOS = { titulo: "", de: "", ate: "" };
 
@@ -40,7 +34,7 @@ function StatusBadge({ status }: { status: StatusChamado }) {
  * O Morador vê só os chamados das suas unidades, consulta e abre chamados novos.
  * Porteiro, Síndico e Administrador veem todos e alteram o status.
  */
-export default function GerenciarChamadosPage() {
+export default function TelaGerenciarChamados() {
   const { perfilAtivo } = useAuth();
   const ehEquipe = perfilAtivo !== "MORADOR";
 
@@ -61,14 +55,6 @@ export default function GerenciarChamadosPage() {
   const [atualizando, setAtualizando] = useState(false);
   const novaRequisicaoDeDetalhe = useRequisicaoAtual();
 
-  // Abertura de chamado (só Morador)
-  const [emitindo, setEmitindo] = useState(false);
-  const [unidades, setUnidades] = useState<Unidade[] | null>(null); // null: ainda carregando
-  const [erroUnidades, setErroUnidades] = useState("");
-  const [novo, setNovo] = useState({ unidadeId: "", titulo: "", descricao: "" });
-  const [erroEmissao, setErroEmissao] = useState("");
-  const [enviando, setEnviando] = useState(false);
-
   useEffect(() => {
     let atual = true; // descarta respostas de consultas antigas enquanto o usuário digita
     setErroLista("");
@@ -87,36 +73,6 @@ export default function GerenciarChamadosPage() {
   function alterarFiltro(alteracao: Partial<typeof filtros>) {
     setFiltros({ ...filtros, ...alteracao });
     setNumeroPagina(0); // outro filtro, outra lista: volta para a primeira página
-  }
-
-  function abrirEmissao() {
-    setNovo({ unidadeId: "", titulo: "", descricao: "" });
-    setErroEmissao("");
-    setErroUnidades("");
-    setUnidades(null);
-    setEmitindo(true);
-    listarMinhasUnidades()
-      .then((lista) => {
-        setUnidades(lista);
-        if (lista.length === 1) setNovo((atual) => ({ ...atual, unidadeId: lista[0].id }));
-      })
-      .catch((e) => setErroUnidades(mensagem(e)));
-  }
-
-  async function emitir(evento: FormEvent) {
-    evento.preventDefault();
-    setErroEmissao("");
-    setEnviando(true);
-    try {
-      const aberto = await abrirChamado({ unidadeId: novo.unidadeId, titulo: novo.titulo.trim(), descricao: novo.descricao.trim() });
-      setEmitindo(false);
-      setSucesso(`Chamado “${aberto.titulo}” aberto para ${rotuloUnidade({ nome: aberto.nomeUnidade, bloco: aberto.blocoUnidade })}. A equipe vai acompanhar por aqui.`);
-      setRecarga((contador) => contador + 1);
-    } catch (e) {
-      setErroEmissao(mensagem(e));
-    } finally {
-      setEnviando(false);
-    }
   }
 
   /** As opções têm erro próprio: falhar aqui não pode parecer que o chamado não carregou. */
@@ -188,7 +144,7 @@ export default function GerenciarChamadosPage() {
             {ehEquipe ? "Acompanhe e atualize os chamados abertos pelos moradores." : "Acompanhe os chamados das suas unidades."}
           </p>
         </div>
-        {!ehEquipe && <Button onClick={abrirEmissao}><Plus />Novo chamado</Button>}
+        {!ehEquipe && <TelaEmitirChamado aoEmitir={(mensagemDeSucesso) => { setSucesso(mensagemDeSucesso); setRecarga((contador) => contador + 1); }} />}
       </div>
 
       <Filtros>
@@ -302,53 +258,6 @@ export default function GerenciarChamadosPage() {
           )}
 
           <DialogFooter><Button variant="outline" onClick={fecharDetalhe} disabled={atualizando}>Fechar</Button></DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={emitindo} onOpenChange={setEmitindo}>
-        <DialogContent>
-          <DialogTitle>Novo chamado</DialogTitle>
-          <DialogDescription>Descreva o problema de manutenção para a equipe do condomínio.</DialogDescription>
-
-          {erroUnidades && <p role="alert" className="text-sm text-destructive">Não foi possível carregar suas unidades: {erroUnidades}</p>}
-          {!unidades && !erroUnidades && <p className="text-sm text-muted-foreground">Carregando…</p>}
-          {unidades?.length === 0 && (
-            <p role="alert" className="text-sm text-destructive">
-              Sem unidade vinculada: é necessário ter vínculo com uma unidade habitacional ativa para abrir um chamado. Procure a administração.
-            </p>
-          )}
-
-          {unidades && unidades.length > 0 && (
-            <form onSubmit={emitir} className="space-y-4">
-              {unidades.length > 1 ? (
-                <div className="space-y-2">
-                  <Label htmlFor="unidade-chamado">Unidade habitacional</Label>
-                  <NativeSelect id="unidade-chamado" value={novo.unidadeId} onChange={(e) => setNovo({ ...novo, unidadeId: e.target.value })}>
-                    <option value="">Selecione…</option>
-                    {unidades.map((unidade) => <option key={unidade.id} value={unidade.id}>{rotuloUnidade(unidade)}</option>)}
-                  </NativeSelect>
-                </div>
-              ) : (
-                <p className="text-sm">Chamado para a unidade <strong>{rotuloUnidade(unidades[0])}</strong>.</p>
-              )}
-              <div className="space-y-2">
-                <Label htmlFor="titulo-chamado">Título do chamado</Label>
-                <Input id="titulo-chamado" maxLength={MAX_TITULO} value={novo.titulo} onChange={(e) => setNovo({ ...novo, titulo: e.target.value })} />
-                <p className="text-right text-xs text-muted-foreground">{novo.titulo.length}/{MAX_TITULO}</p>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="descricao-chamado">Descrição do chamado</Label>
-                <Textarea id="descricao-chamado" rows={5} value={novo.descricao} onChange={(e) => setNovo({ ...novo, descricao: e.target.value })} />
-              </div>
-              {erroEmissao && <p role="alert" className="text-sm text-destructive">{erroEmissao}</p>}
-              <DialogFooter className="gap-2">
-                <Button type="button" variant="outline" onClick={() => setEmitindo(false)}>Cancelar</Button>
-                <Button type="submit" disabled={!(novo.unidadeId && novo.titulo.trim() && novo.descricao.trim()) || enviando}>
-                  {enviando ? "Enviando…" : "Abrir chamado"}
-                </Button>
-              </DialogFooter>
-            </form>
-          )}
         </DialogContent>
       </Dialog>
     </div>

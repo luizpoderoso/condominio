@@ -54,7 +54,7 @@ function StatusBadge({ status }: { status: StatusEncomenda }) {
  * Porteiro e Administrador registram e marcam a encomenda como entregue ou cancelada.
  * Entregue e cancelada são estados finais: só uma encomenda pendente pode mudar.
  */
-export default function ManterEncomendasPage() {
+export default function TelaManterEncomendas() {
   const { perfilAtivo } = useAuth();
   const podeGerir = perfilAtivo === "PORTEIRO" || perfilAtivo === "ADMINISTRADOR";
 

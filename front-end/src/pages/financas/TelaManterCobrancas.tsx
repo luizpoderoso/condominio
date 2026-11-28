@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { CalendarDays, CircleCheck, Clock, ExternalLink, Plus, TriangleAlert } from "lucide-react";
+import { CalendarDays, CircleCheck, Clock, Plus, TriangleAlert } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -18,11 +18,11 @@ import type { Pagina } from "@/services/comunicacao/tipos";
 import { listarMinhasUnidades } from "@/services/espacos/reservasService";
 import type { Unidade } from "@/services/espacos/tipos";
 import { consultarValorBase, darBaixaCobranca, emitirCobrancas, listarCobrancas, pagarCobranca } from "@/services/financas/cobrancasService";
-import type { Cobranca, PagamentoCobranca, StatusCobranca, StatusInadimplencia, ValorBaseCobranca } from "@/services/financas/tipos";
+import type { Cobranca, StatusCobranca, StatusInadimplencia, ValorBaseCobranca } from "@/services/financas/tipos";
+import { TelaPagarCobranca, type PagamentoAberto } from "./TelaPagarCobranca";
 
 const TAMANHO_PAGINA = 10;
 const PRAZO_PADRAO_EM_DIAS = 10;
-const INTERVALO_CONSULTA_PAGAMENTO_MS = 5000;
 
 type PreviaValorBase =
   | { estado: "carregando" }
@@ -37,14 +37,12 @@ function StatusBadge({ cobranca }: { cobranca: Cobranca }) {
     : <Badge variant="muted"><Clock />Pendente</Badge>;
 }
 
-type PagamentoAberto = { cobranca: Cobranca; pagamento: PagamentoCobranca };
-
 /**
- * Manter Cobranças e Pagar Cobrança pelo Gateway.
+ * Manter Cobranças.
  * Morador vê as cobranças das suas unidades; Síndico e Administrador veem todas; só o Administrador emite.
  * O valor de cada cobrança é calculado pelo sistema (despesas ativas do mês ÷ unidades ativas e ocupadas).
  */
-export default function ManterCobrancasPage() {
+export default function TelaManterCobrancas() {
   const { perfilAtivo } = useAuth();
   const ehAdministrador = perfilAtivo === "ADMINISTRADOR";
   const ehMorador = perfilAtivo === "MORADOR";
@@ -109,22 +107,13 @@ export default function ManterCobrancasPage() {
 
   useEffect(() => { carregar(); }, [carregar, recarga]);
 
-  // Com o pagamento aberto, reconsulta a listagem até o gateway confirmar
-  useEffect(() => {
-    if (!pagando) return;
-    const intervalo = setInterval(() => setRecarga((contador) => contador + 1), INTERVALO_CONSULTA_PAGAMENTO_MS);
-    return () => clearInterval(intervalo);
-  }, [pagando]);
+  const recarregar = useCallback(() => setRecarga((contador) => contador + 1), []);
+  const fecharPagamento = useCallback(() => setPagando(null), []);
+  const confirmarPagamento = useCallback((paga: Cobranca) => {
+    setPagando(null);
+    setSucesso(`Pagamento de ${formatarMoeda(paga.valorBase)} (${formatarMes(paga.mesReferencia)}) confirmado.`);
+  }, []);
 
-  // Confirmado pelo gateway: a listagem traz a cobrança como paga e o pagamento se encerra
-  useEffect(() => {
-    if (!pagando || !pagina) return;
-    const atual = pagina.content.find((candidata) => candidata.idCobranca === pagando.cobranca.idCobranca);
-    if (atual?.status === "PAGA") {
-      setPagando(null);
-      setSucesso(`Pagamento de ${formatarMoeda(atual.valorBase)} (${formatarMes(atual.mesReferencia)}) confirmado.`);
-    }
-  }, [pagina, pagando]);
 
   // Prévia da cota: refeita a cada mês escolhido no formulário de emissão
   useEffect(() => {
@@ -306,37 +295,8 @@ export default function ManterCobrancasPage() {
 
       {pagina && <Paginacao pagina={pagina.number} totalPaginas={pagina.totalPages} onMudar={setNumeroPagina} />}
 
-      <Dialog open={pagando !== null} onOpenChange={(aberto) => { if (!aberto) setPagando(null); }}>
-        <DialogContent>
-          <DialogTitle>Pagar cobrança</DialogTitle>
-          {pagando && (
-            <div className="space-y-4">
-              <DialogDescription>
-                {formatarMoeda(pagando.pagamento.valor)} · {formatarMes(pagando.cobranca.mesReferencia)} · Unidade {pagando.cobranca.unidadeNome}
-              </DialogDescription>
-
-              <Button asChild>
-                <a href={pagando.pagamento.linkPagamento} target="_blank" rel="noopener noreferrer"><ExternalLink />Ir para o pagamento</a>
-              </Button>
-
-              {pagando.pagamento.expiraEm && (
-                <p className="text-sm text-muted-foreground">
-                  Válido até {new Date(pagando.pagamento.expiraEm).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}. Passado o prazo, abra o pagamento de novo para receber um novo link.
-                </p>
-              )}
-
-              <p className="rounded-lg bg-muted p-3 text-sm">
-                A cobrança só passa a Paga quando o banco confirmar o pagamento. Esta tela se atualiza sozinha.
-              </p>
-
-              <DialogFooter className="gap-2">
-                <Button type="button" variant="outline" onClick={() => setRecarga((contador) => contador + 1)}>Atualizar situação</Button>
-                <Button type="button" onClick={() => setPagando(null)}>Fechar</Button>
-              </DialogFooter>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <TelaPagarCobranca pagamentoAberto={pagando} cobrancas={pagina?.content} aoAtualizarSituacao={recarregar}
+        aoFechar={fecharPagamento} aoConfirmar={confirmarPagamento} />
 
       <Dialog open={baixando !== null} onOpenChange={(aberto) => { if (!aberto && !enviandoBaixa) setBaixando(null); }}>
         <DialogContent>

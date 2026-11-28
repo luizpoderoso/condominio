@@ -6,7 +6,7 @@ const secoes = () => screen.getAllByRole('region');
 const titulosDaSecao = (secao: HTMLElement) =>
     within(secao).getAllByRole('heading', { level: 3 }).map((titulo) => titulo.textContent);
 
-describe('InicioPage', () => {
+describe('TelaInicio', () => {
     afterEach(() => {
         vi.unstubAllGlobals();
         localStorage.clear();

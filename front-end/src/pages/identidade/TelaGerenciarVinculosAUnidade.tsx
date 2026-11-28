@@ -25,7 +25,7 @@ const TAMANHO_PAGINA = 10;
 
 
 /** Gerenciar Vínculos a Unidade Habitacional: lista os moradores ativos e adiciona ou remove seus vínculos. */
-export default function VinculosHabitacionaisPage() {
+export default function TelaGerenciarVinculosAUnidade() {
   const [pagina, setPagina] = useState<Pagina<Usuario> | null>(null);
   const [numeroPagina, setNumeroPagina] = useState(0);
   const [busca, setBusca] = useState("");

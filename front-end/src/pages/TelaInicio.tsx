@@ -5,7 +5,7 @@ import { agruparFuncionalidades, funcionalidadesDoPerfil } from "@/routes/funcio
 import { ROTULO_PERFIL } from "@/services/identidade/tipos";
 
 /** Painel inicial: as funcionalidades do perfil ativo, agrupadas por módulo na mesma ordem do menu lateral. */
-export default function InicioPage() {
+export default function TelaInicio() {
   const { sessao, perfilAtivo } = useAuth();
   const grupos = agruparFuncionalidades(funcionalidadesDoPerfil(perfilAtivo));
 

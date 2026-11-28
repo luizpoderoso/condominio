@@ -27,7 +27,7 @@ function StatusBadge({ status }: { status: Reserva["status"] }) {
 }
 
 /** Gerenciar Reservas (listagem e cancelamento). */
-export default function GerenciarReservasPage() {
+export default function TelaGerenciarReservas() {
   const { perfilAtivo } = useAuth();
   const ehMorador = perfilAtivo === "MORADOR";
 

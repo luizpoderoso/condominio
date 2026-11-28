@@ -33,7 +33,7 @@ function StatusBadge({ status }: { status: StatusDespesa }) {
  * Síndico e Administrador consultam a listagem; só o Administrador registra, atualiza e inativa.
  * Despesa inativa não pode mais ser alterada nem inativada de novo.
  */
-export default function ManterDespesasPage() {
+export default function TelaManterDespesas() {
   const { perfilAtivo } = useAuth();
   const ehAdministrador = perfilAtivo === "ADMINISTRADOR";
 
