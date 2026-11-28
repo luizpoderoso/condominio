@@ -75,15 +75,12 @@ public class Usuario {
     @OneToMany(fetch = FetchType.LAZY, mappedBy = "usuario", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<VinculoHabitacional> vinculos = new ArrayList<>();
 
-    public void inativar(boolean possuiPendenciasFinanceiras) {
+    public void inativar() {
         if (status == StatusUsuario.INATIVO)
             throw new ConflitoException("O usuário já está inativo.");
 
         if (!vinculos.isEmpty())
             throw new RegraDeNegocioException("Não é possível inativar um usuário que possui vínculo a uma unidade habitacional.");
-
-        if (possuiPendenciasFinanceiras)
-            throw new RegraDeNegocioException("O usuário não pode ser inativado se possuir pendências financeiras.");
 
         nomeCompleto = "Usuário Anonimizado";
         email = "anonimo@cond.com.br";

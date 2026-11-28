@@ -5,7 +5,6 @@ import br.com.gestao.condominio.financas.domain.entities.Cobranca;
 import br.com.gestao.condominio.financas.domain.enums.StatusCobranca;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.Lock;
-import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -25,14 +24,6 @@ import java.util.UUID;
 public interface CobrancaRepository extends JpaRepository<Cobranca, UUID>, JpaSpecificationExecutor<Cobranca> {
 
     boolean existsByUnidadeIdAndMesReferencia(UUID idUnidade, LocalDate mesReferencia);
-
-    /** Cobranças não pagas das unidades às quais o usuário está vinculado (usado na inativação de conta). */
-    @Query("SELECT DISTINCT COUNT(cobranca.id) FROM Cobranca cobranca " +
-            "JOIN UnidadeHabitacional unidade ON cobranca.unidade = unidade " +
-            "JOIN VinculoHabitacional vinculo ON unidade = vinculo.unidade " +
-            "WHERE cobranca.status != 'PAGA' " +
-            "AND vinculo.usuario = :usuario")
-    Integer contarCobrancasPendentesPorIdUsuario(@Param("usuario") Usuario usuario);
 
     /** cobranças pendentes da unidade já vencidas na data informada */
     boolean existsByUnidadeIdAndStatusAndDataVencimentoBefore(UUID idUnidade, StatusCobranca status, LocalDate data);

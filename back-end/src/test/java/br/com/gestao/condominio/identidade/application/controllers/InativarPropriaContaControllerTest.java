@@ -3,7 +3,6 @@ package br.com.gestao.condominio.identidade.application.controllers;
 import br.com.gestao.condominio.core.exceptions.ConflitoException;
 import br.com.gestao.condominio.core.exceptions.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exceptions.RegraDeNegocioException;
-import br.com.gestao.condominio.core.interfaces.FinancasIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioAutenticado;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
@@ -40,9 +39,6 @@ class InativarPropriaContaControllerTest {
     @Mock
     private UsuarioContext usuarioContext;
 
-    @Mock
-    private FinancasIntegrationService financasIntegrationService;
-
     @InjectMocks
     private InativarPropriaContaController controller;
 
@@ -68,7 +64,6 @@ class InativarPropriaContaControllerTest {
         // Preparação
         when(usuarioContext.obterUsuarioLogado()).thenReturn(usuarioAutenticado);
         when(usuarioRepository.findById(usuarioId)).thenReturn(Optional.of(usuario));
-        when(financasIntegrationService.usuarioPossuiPendenciasFinanceiras(usuario)).thenReturn(false);
 
         // Execução
         controller.inativarConta();
@@ -91,7 +86,7 @@ class InativarPropriaContaControllerTest {
         assertThrows(RecursoNaoEncontradoException.class, () -> controller.inativarConta());
 
         // Garante que não executou as ações seguintes
-        verifyNoInteractions(financasIntegrationService, sessaoRepository);
+        verifyNoInteractions(sessaoRepository);
         verify(usuarioRepository, never()).save(any());
     }
 
@@ -99,28 +94,13 @@ class InativarPropriaContaControllerTest {
     @DisplayName("Deve lançar ConflitoException quando o usuário já estiver inativo")
     void deveLancarExcecaoQuandoUsuarioJaEstiverInativo() {
         // Preparação
-        usuario.inativar(false);
+        usuario.inativar();
 
         when(usuarioContext.obterUsuarioLogado()).thenReturn(usuarioAutenticado);
         when(usuarioRepository.findById(usuarioId)).thenReturn(Optional.of(usuario));
 
         // Execução e verificação
         assertThrows(ConflitoException.class, () -> controller.inativarConta());
-
-        verifyNoInteractions(sessaoRepository);
-        verify(usuarioRepository, never()).save(any());
-    }
-
-    @Test
-    @DisplayName("Deve lançar RegraDeNegocioException quando o usuário possuir pendências financeiras")
-    void deveLancarExcecaoQuandoUsuarioTiverPendenciasFinanceiras() {
-        // Preparação
-        when(usuarioContext.obterUsuarioLogado()).thenReturn(usuarioAutenticado);
-        when(usuarioRepository.findById(usuarioId)).thenReturn(Optional.of(usuario));
-        when(financasIntegrationService.usuarioPossuiPendenciasFinanceiras(usuario)).thenReturn(true); // Retorna true para pendências
-
-        // Execução e verificação
-        assertThrows(RegraDeNegocioException.class, () -> controller.inativarConta());
 
         verifyNoInteractions(sessaoRepository);
         verify(usuarioRepository, never()).save(any());
@@ -135,13 +115,11 @@ class InativarPropriaContaControllerTest {
 
         when(usuarioContext.obterUsuarioLogado()).thenReturn(usuarioAutenticado);
         when(usuarioRepository.findById(usuarioId)).thenReturn(Optional.of(usuario));
-        when(financasIntegrationService.usuarioPossuiPendenciasFinanceiras(usuario)).thenReturn(true);
 
         // Execução e verificação
         RegraDeNegocioException excecao = assertThrows(RegraDeNegocioException.class, () -> controller.inativarConta());
         assertTrue(excecao.getMessage().contains("vínculo"));
 
-        // O vínculo é checado antes das finanças, e as sessões não são revogadas
         assertEquals(StatusUsuario.ATIVO, usuario.getStatus());
         verifyNoInteractions(sessaoRepository);
         verify(usuarioRepository, never()).save(any());
@@ -162,7 +140,7 @@ class InativarPropriaContaControllerTest {
         assertTrue(excecao.getMessage().contains("administrador"));
 
         assertEquals(StatusUsuario.ATIVO, usuario.getStatus());
-        verifyNoInteractions(financasIntegrationService, sessaoRepository);
+        verifyNoInteractions(sessaoRepository);
         verify(usuarioRepository, never()).save(any());
     }
 
@@ -175,7 +153,6 @@ class InativarPropriaContaControllerTest {
         when(usuarioContext.obterUsuarioLogado()).thenReturn(usuarioAutenticado);
         when(usuarioRepository.findById(usuarioId)).thenReturn(Optional.of(usuario));
         when(usuarioRepository.countByPapeisPapelAndStatus(Papel.ADMINISTRADOR, StatusUsuario.ATIVO)).thenReturn(2);
-        when(financasIntegrationService.usuarioPossuiPendenciasFinanceiras(usuario)).thenReturn(false);
 
         // Execução
         controller.inativarConta();

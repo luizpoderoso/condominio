@@ -3,7 +3,6 @@ package br.com.gestao.condominio.identidade.application.controllers;
 import br.com.gestao.condominio.core.exceptions.ConflitoException;
 import br.com.gestao.condominio.core.exceptions.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exceptions.RegraDeNegocioException;
-import br.com.gestao.condominio.core.interfaces.FinancasIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioAutenticado;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.identidade.application.dtos.AtualizarUsuarioRequestDTO;
@@ -58,8 +57,6 @@ class ManterUsuariosControllerAtualizacaoTest {
     @Mock UsuarioContext usuarioContext;
     @Mock UsuarioRepository usuarioRepository;
     @Mock SessaoRepository sessaoRepository;
-    @Mock
-    FinancasIntegrationService financasIntegrationService;
     @Mock PasswordEncoder encoder;
 
     ManterUsuariosController controller;
@@ -68,7 +65,7 @@ class ManterUsuariosControllerAtualizacaoTest {
     @BeforeEach
     void preparar() {
         controller = new ManterUsuariosController(usuarioContext, usuarioRepository, sessaoRepository,
-                financasIntegrationService, encoder, RELOGIO);
+                encoder, RELOGIO);
 
         usuarioAlvo = new Usuario(NOME, EMAIL, CPF, NASCIMENTO, "hash", LocalDate.now(RELOGIO));
         usuarioAlvo.setId(ID_ALVO);
@@ -205,7 +202,7 @@ class ManterUsuariosControllerAtualizacaoTest {
     @Test
     @DisplayName("Deve lançar RegraDeNegocioException ao tentar editar um usuário inativo")
     void deveFalharQuandoUsuarioInativo() {
-        usuarioAlvo.inativar(false);
+        usuarioAlvo.inativar();
         usuarioAlvoExiste();
         String nomeAnonimizado = usuarioAlvo.getNomeCompleto();
 

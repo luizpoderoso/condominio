@@ -6,7 +6,6 @@ import br.com.gestao.condominio.identidade.application.dtos.UsuarioDTO;
 import br.com.gestao.condominio.identidade.domain.entities.PapelUsuario;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
-import br.com.gestao.condominio.core.interfaces.FinancasIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.core.security.UsuarioAutenticado;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.SessaoRepository;
@@ -41,8 +40,6 @@ class ManterUsuariosControllerConsultaTest {
     @Mock UsuarioRepository usuarioRepository;
     @Mock UsuarioContext usuarioContext;
     @Mock SessaoRepository sessaoRepository;
-    @Mock
-    FinancasIntegrationService financasIntegrationService;
     @Mock PasswordEncoder encoder;
 
     ManterUsuariosController controller;
@@ -50,7 +47,7 @@ class ManterUsuariosControllerConsultaTest {
 
     @BeforeEach
     void preparar() {
-        controller = new ManterUsuariosController(usuarioContext, usuarioRepository, sessaoRepository, financasIntegrationService, encoder, RELOGIO);
+        controller = new ManterUsuariosController(usuarioContext, usuarioRepository, sessaoRepository, encoder, RELOGIO);
         lenient().when(usuarioContext.obterUsuarioLogado())
                 .thenReturn(new UsuarioAutenticado(UUID.randomUUID(), Papel.SINDICO));
 

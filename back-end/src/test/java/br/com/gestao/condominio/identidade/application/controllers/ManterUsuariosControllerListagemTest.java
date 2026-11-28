@@ -4,7 +4,6 @@ import br.com.gestao.condominio.identidade.application.dtos.UsuarioDTO;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
 import br.com.gestao.condominio.identidade.domain.enums.StatusUsuario;
-import br.com.gestao.condominio.core.interfaces.FinancasIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioAutenticado;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.SessaoRepository;
@@ -57,8 +56,6 @@ class ManterUsuariosControllerListagemTest {
     @Mock UsuarioRepository usuarioRepository;
     @Mock UsuarioContext usuarioContext;
     @Mock SessaoRepository sessaoRepository;
-    @Mock
-    FinancasIntegrationService financasIntegrationService;
     @Mock PasswordEncoder encoder;
     @Captor ArgumentCaptor<Specification<Usuario>> specCaptor;
     @Captor ArgumentCaptor<Pageable> pageableCaptor;
@@ -77,7 +74,7 @@ class ManterUsuariosControllerListagemTest {
 
     @BeforeEach
     void preparar() {
-        controller = new ManterUsuariosController(usuarioContext, usuarioRepository, sessaoRepository, financasIntegrationService, encoder, RELOGIO);
+        controller = new ManterUsuariosController(usuarioContext, usuarioRepository, sessaoRepository, encoder, RELOGIO);
         lenient().when(usuarioContext.obterUsuarioLogado())
                 .thenReturn(new UsuarioAutenticado(UUID.randomUUID(), Papel.SINDICO));
         lenient().when(usuarioRepository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(Page.empty());
