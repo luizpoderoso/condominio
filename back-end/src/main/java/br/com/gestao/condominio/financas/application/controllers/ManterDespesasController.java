@@ -75,7 +75,7 @@ public class ManterDespesasController {
         return DespesaResponseDTO.de(despesa);
     }
 
-    @PostMapping("/{id}/inativar")
+    @PostMapping("/{id}/inativacao")
     @PreAuthorize("hasRole('ADMINISTRADOR')")
     @Transactional
     public DespesaResponseDTO inativar(@PathVariable UUID id) {

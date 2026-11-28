@@ -107,13 +107,13 @@ class DataDeHojeNoFusoDoCondominioTest {
     @Test
     void naoInativaEspacoComReservaParaHoje() throws Exception {
         inserirReserva(HOJE);
-        comoAdmin(post("/api/espacos/espacos-de-lazer/{id}/inativacao", espacoId)).andExpect(status().isConflict());
+        comoAdmin(post("/api/espacos-de-lazer/{id}/inativacao", espacoId)).andExpect(status().isConflict());
     }
 
     @Test
     void naoInativaUnidadeComReservaParaHoje() throws Exception {
         inserirReserva(HOJE);
-        comoAdmin(post("/api/espacos/unidades/{id}/inativacao", unidadeId)).andExpect(status().isConflict());
+        comoAdmin(post("/api/unidades/{id}/inativacao", unidadeId)).andExpect(status().isConflict());
     }
 
     @Test
@@ -153,7 +153,7 @@ class DataDeHojeNoFusoDoCondominioTest {
     }
 
     private ResultActions reservar(LocalDate data) throws Exception {
-        return mockMvc.perform(post("/api/espacos/{id}/reservas", espacoId)
+        return mockMvc.perform(post("/api/espacos-de-lazer/{id}/reservas", espacoId)
                 .with(autenticacao.como(moradorId, "MORADOR"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""

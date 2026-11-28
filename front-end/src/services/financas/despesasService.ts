@@ -35,9 +35,9 @@ export function atualizarDespesa(id: string, dados: DespesaRequest): Promise<Des
     });
 }
 
-/** POST /despesas/{id}/inativar — somente Administrador. */
+/** POST /despesas/{id}/inativacao — somente Administrador. */
 export function inativarDespesa(id: string): Promise<Despesa> {
-    return apiRequest(`/despesas/${encodeURIComponent(id)}/inativar`, {
+    return apiRequest(`/despesas/${encodeURIComponent(id)}/inativacao`, {
         method: 'POST',
         mensagens: {
             403: 'Apenas o Administrador pode inativar despesas.',

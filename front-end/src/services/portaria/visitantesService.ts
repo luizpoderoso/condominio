@@ -25,10 +25,10 @@ export function registrarVisitante(dados: RegistrarVisitanteRequest): Promise<Vi
     });
 }
 
-/** PATCH /visitantes/{id}/inativar — anonimiza nome e CPF; não há reativação. */
+/** POST /visitantes/{id}/inativacao — anonimiza nome e CPF; não há reativação. */
 export function inativarVisitante(id: string): Promise<Visitante> {
-    return apiRequest(`/visitantes/${encodeURIComponent(id)}/inativar`, {
-        method: 'PATCH',
+    return apiRequest(`/visitantes/${encodeURIComponent(id)}/inativacao`, {
+        method: 'POST',
         mensagens: {
             403: APENAS_PORTARIA,
             404: 'Visitante não encontrado.',

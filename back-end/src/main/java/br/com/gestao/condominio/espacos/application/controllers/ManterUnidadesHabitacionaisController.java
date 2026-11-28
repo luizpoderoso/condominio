@@ -35,7 +35,7 @@ import java.util.UUID;
  * (Visualizar Unidades Habitacionais).
  */
 @RestController
-@RequestMapping("/espacos/unidades")
+@RequestMapping("/unidades")
 @RequiredArgsConstructor
 public class ManterUnidadesHabitacionaisController {
 

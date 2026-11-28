@@ -42,7 +42,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({TestcontainersConfiguration.class, ContextPathMockMvcConfiguration.class, AutenticacaoDeTeste.class})
 class ManterEspacosDeLazerControllerTest {
 
-    private static final String BASE = "/api/espacos/espacos-de-lazer";
+    private static final String BASE = "/api/espacos-de-lazer";
     private static final LocalDate DATA = LocalDate.now().plusDays(1);
 
     @Autowired

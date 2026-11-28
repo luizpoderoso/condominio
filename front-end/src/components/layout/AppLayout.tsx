@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { Building2, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
+import { Building2, LayoutDashboard, Menu, X } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { agruparFuncionalidades, CAMINHO_MINHA_CONTA, funcionalidadesDoPerfil, type Funcionalidade } from "@/routes/funcionalidades";
 import { ROTULO_PERFIL, type Perfil } from "@/services/identidade/tipos";
 import { cn, iniciais } from "@/lib/utils";
+import { TelaEncerrarSessao } from "@/pages/identidade/TelaEncerrarSessao";
 
 const classeItem = "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium";
 const classeLink = ({ isActive }: { isActive: boolean }) =>
@@ -62,7 +63,7 @@ function ConteudoDoMenu({ nomeCompleto, perfil, funcionalidades, aoNavegar }: Co
 
 /** Estrutura das telas autenticadas: menu lateral, cabeçalho com o usuário e o conteúdo da rota. */
 export function AppLayout() {
-  const { sessao, perfilAtivo, sair } = useAuth();
+  const { sessao, perfilAtivo } = useAuth();
   const [menuAberto, setMenuAberto] = useState(false);
   const funcionalidades = funcionalidadesDoPerfil(perfilAtivo);
   if (!sessao || !perfilAtivo) return null; // as rotas já garantem sessão e perfil
@@ -101,9 +102,7 @@ export function AppLayout() {
           <Link to={CAMINHO_MINHA_CONTA} className="ml-auto hidden text-sm text-muted-foreground hover:text-foreground hover:underline sm:inline">
             {sessao.usuario.nomeCompleto} · {ROTULO_PERFIL[perfilAtivo]}
           </Link>
-          <Button variant="ghost" size="sm" onClick={sair} className="ml-auto sm:ml-0">
-            <LogOut />Sair
-          </Button>
+          <TelaEncerrarSessao className="ml-auto sm:ml-0" />
         </header>
         <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8"><Outlet /></main>
       </div>
