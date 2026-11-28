@@ -44,7 +44,7 @@ const descreverTurno = (t: Turno) => `${formatarHorario(t.horarioInicio)} – ${
  * Todos os perfis consultam os espaços (ativos e inativos), seus turnos e a disponibilidade por data;
  * só Síndico e Administrador cadastram, editam, inativam e reativam.
  */
-export default function EspacosDeLazerPage() {
+export default function TelaManterEspacosDeLazer() {
   const { perfilAtivo } = useAuth();
   const podeGerenciar = perfilAtivo === "SINDICO" || perfilAtivo === "ADMINISTRADOR";
 

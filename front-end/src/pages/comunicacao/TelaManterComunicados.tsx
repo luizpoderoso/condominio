@@ -31,7 +31,7 @@ function StatusBadge({ status }: { status: StatusComunicado }) {
  * Todos os perfis leem os comunicados; só Síndico e Administrador publicam, inativam
  * e enxergam os inativos.
  */
-export default function ManterComunicadosPage() {
+export default function TelaManterComunicados() {
   const { perfilAtivo } = useAuth();
   const podeGerenciar = perfilAtivo === "SINDICO" || perfilAtivo === "ADMINISTRADOR";
 

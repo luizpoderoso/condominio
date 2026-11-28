@@ -28,7 +28,7 @@ type Alteracao = { unidade: UnidadeHabitacionalDetalhe; operacao: "ativar" | "in
  * Porteiro, Síndico e Administrador consultam a listagem e os detalhes; só Síndico e
  * Administrador cadastram, inativam e reativam unidades.
  */
-export default function UnidadesHabitacionaisPage() {
+export default function TelaManterUnidadesHabitacionais() {
   const { perfilAtivo } = useAuth();
   const podeGerenciar = perfilAtivo === "SINDICO" || perfilAtivo === "ADMINISTRADOR";
 

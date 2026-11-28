@@ -35,8 +35,8 @@ src/
 │   ├── api.ts                 cliente HTTP: token, headers, tratamento de erros
 │   └── <modulo>/              tipos (espelho dos DTOs) e funções que chamam a API
 ├── pages/
-│   ├── InicioPage.tsx         painel com as funcionalidades do perfil ativo
-│   └── <modulo>/              uma página por caso de uso
+│   ├── TelaInicio.tsx         painel com as funcionalidades do perfil ativo
+│   └── <modulo>/              uma Tela<NomeDoCasoDeUso>.tsx por caso de uso (página com rota ou embutida em outra tela)
 ├── components/
 │   ├── ui/                    componentes visuais reutilizáveis (Button, Card, Alert, Dialog...)
 │   └── layout/AppLayout.tsx   menu lateral + cabeçalho das telas autenticadas
@@ -60,13 +60,13 @@ Use o módulo de Espaços (UC04 e UC05) como exemplo.
    }
    ```
    Não é preciso enviar token nem perfil: o `apiRequest` faz isso.
-3. **Página** — em `pages/<modulo>/`, use `useAuth()` se precisar do perfil ou do usuário, e `mensagemDeErro(e)` para mostrar erros.
+3. **Tela** — em `pages/<modulo>/Tela<NomeDoCasoDeUso>.tsx`, use `useAuth()` se precisar do perfil ou do usuário, e `mensagemDeErro(e)` para mostrar erros.
 4. **Registro** — adicione a funcionalidade em `routes/funcionalidades.ts`, com os perfis da Tabela 19. Ela passa a aparecer no menu e no painel inicial dos perfis certos.
 5. **Rota** — em `App.tsx`, dentro do `AppLayout`:
    ```tsx
-   <Route path={minhaTela.caminho} element={<PermitidoPara perfis={minhaTela.perfis}><MinhaTelaPage /></PermitidoPara>} />
+   <Route path={minhaTela.caminho} element={<PermitidoPara perfis={minhaTela.perfis}><TelaMinhaFuncionalidade /></PermitidoPara>} />
    ```
-6. **Testes** — use `iniciarSessaoDeTeste`, `simularApi` e `renderizarApp` de `src/test/utils.tsx` (veja `pages/espacos/paginas.test.tsx`).
+6. **Testes** — use `iniciarSessaoDeTeste`, `simularApi` e `renderizarApp` de `src/test/utils.tsx` (veja `pages/espacos/TelaGerenciarReservas.test.tsx`).
 
 ## Autenticação (UC01)
 

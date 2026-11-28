@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Ban, CircleCheck, Copy, KeyRound, Pencil, Plus, Search, TriangleAlert, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Ban, CircleCheck, KeyRound, Pencil, Plus, Search, TriangleAlert } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Input, NativeSelect } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { CampoDeFiltro, Filtros } from "@/components/ui/filtros";
 import { Paginacao } from "@/components/ui/paginacao";
 import { mascararCpf } from "@/lib/cpf";
@@ -15,11 +14,12 @@ import { formatarDataNumerica } from "@/lib/datas";
 import { useRequisicaoAtual } from "@/lib/useRequisicaoAtual";
 import { iniciais } from "@/lib/utils";
 import { mensagemDeErro as mensagem } from "@/services/api";
-import { adicionarPapel, PAPEIS_GERENCIAVEIS, removerPapel } from "@/services/identidade/papeisService";
-import { atualizarUsuario, buscarUsuario, cadastrarUsuario, inativarUsuario, listarUsuarios, redefinirSenhaDoUsuario } from "@/services/identidade/usuariosService";
-import { ROTULO_PERFIL, type AtualizarUsuarioRequest, type CadastrarUsuarioRequest, type PapelUsuario, type Perfil, type StatusUsuario, type Usuario } from "@/services/identidade/tipos";
+import { atualizarUsuario, buscarUsuario, cadastrarUsuario, inativarUsuario, listarUsuarios } from "@/services/identidade/usuariosService";
+import { ROTULO_PERFIL, type AtualizarUsuarioRequest, type CadastrarUsuarioRequest, type Perfil, type StatusUsuario, type Usuario } from "@/services/identidade/tipos";
 import type { Pagina } from "@/services/comunicacao/tipos";
 import { FormularioUsuario } from "./FormularioUsuario";
+import { TelaGerenciarPapelDoUsuario } from "./TelaGerenciarPapelDoUsuario";
+import { TelaRedefinirSenhaDoUsuario } from "./TelaRedefinirSenhaDoUsuario";
 
 const TAMANHO_PAGINA = 10;
 
@@ -46,15 +46,13 @@ function AvisoSucesso({ aviso }: { aviso: Aviso }) {
 }
 
 /**
- * Manter Usuários (cadastro, listagem, detalhes, edição, inativação e redefinição de senha) e Gerenciar Papel do Usuário.
+ * Manter Usuários (cadastro, listagem, detalhes, edição e inativação).
  * Porteiro, Síndico e Administrador cadastram e consultam usuários; só o Administrador edita, inativa e redefine a senha.
- * O usuário logado não edita, inativa nem redefine a própria senha por aqui (isso é feito em Minha conta),
+ * O usuário logado não edita nem inativa a própria conta por aqui (isso é feito em Minha conta),
  * e usuários inativos não podem ser editados.
  * A nova senha aparece uma única vez, para o Administrador repassá-la ao usuário.
- * Nos detalhes, cada perfil adiciona e remove só os papéis da sua alçada (PAPEIS_GERENCIAVEIS);
- * papéis de usuários inativos não podem ser alterados.
  */
-export default function ManterUsuariosPage() {
+export default function TelaManterUsuarios() {
   const { sessao, perfilAtivo } = useAuth();
   const ehAdministrador = perfilAtivo === "ADMINISTRADOR";
   const idLogado = sessao?.usuario.id;
@@ -77,9 +75,6 @@ export default function ManterUsuariosPage() {
   const [sucessoDetalhe, setSucessoDetalhe] = useState<Aviso | null>(null);
   const novaRequisicaoDeDetalhe = useRequisicaoAtual();
 
-  const [novoPapel, setNovoPapel] = useState<Perfil | "">("");
-  const [removendoPapel, setRemovendoPapel] = useState<PapelUsuario | null>(null);
-  const [erroPapel, setErroPapel] = useState("");
   const [enviandoPapel, setEnviandoPapel] = useState(false);
 
   const [inativando, setInativando] = useState<Usuario | null>(null);
@@ -87,10 +82,6 @@ export default function ManterUsuariosPage() {
   const [enviando, setEnviando] = useState(false);
 
   const [redefinindo, setRedefinindo] = useState<Usuario | null>(null);
-  const [novaSenha, setNovaSenha] = useState(""); // só existe na memória enquanto o diálogo está aberto
-  const [senhaCopiada, setSenhaCopiada] = useState(false);
-  const [erroRedefinicao, setErroRedefinicao] = useState("");
-  const [enviandoRedefinicao, setEnviandoRedefinicao] = useState(false);
 
   useEffect(() => {
     let atual = true; // descarta respostas de consultas antigas enquanto o usuário digita
@@ -138,9 +129,6 @@ export default function ManterUsuariosPage() {
     setDetalhe(null);
     setErroDetalhe("");
     setSucessoDetalhe(null);
-    setNovoPapel("");
-    setRemovendoPapel(null);
-    setErroPapel("");
     setDetalhando(true);
     try {
       const usuario = await buscarUsuario(id);
@@ -156,39 +144,6 @@ export default function ManterUsuariosPage() {
     setDetalhando(false);
   }
 
-  const papeisGerenciaveis = perfilAtivo ? PAPEIS_GERENCIAVEIS[perfilAtivo] : [];
-  const podeGerenciarPapel = (u: Usuario, papel: Perfil) => u.status === "ATIVO" && papeisGerenciaveis.includes(papel);
-
-  /** Executa uma alteração de papel e recarrega os detalhes (as rotas de papel não devolvem o usuário). */
-  async function alterarPapel(operacao: () => Promise<void>) {
-    if (!detalhe) return;
-    setErroPapel("");
-    setSucessoDetalhe(null);
-    setEnviandoPapel(true);
-    try {
-      await operacao();
-      setDetalhe(await buscarUsuario(detalhe.id));
-      setNovoPapel("");
-      setRemovendoPapel(null);
-    } catch (e) {
-      setErroPapel(mensagem(e));
-    } finally {
-      setEnviandoPapel(false);
-    }
-  }
-
-  function confirmarAdicaoPapel(evento: FormEvent) {
-    evento.preventDefault();
-    if (!detalhe || !novoPapel) return;
-    const papel = novoPapel;
-    void alterarPapel(() => adicionarPapel(detalhe.id, papel));
-  }
-
-  function confirmarRemocaoPapel() {
-    if (!removendoPapel) return;
-    const { id } = removendoPapel;
-    void alterarPapel(() => removerPapel(id));
-  }
 
   /** Só o Administrador edita e inativa; nunca a própria conta por aqui, nem quem já está inativo. */
   const podeAdministrarUsuario = (u: Usuario) => ehAdministrador && u.status === "ATIVO" && u.id !== idLogado;
@@ -198,8 +153,6 @@ export default function ManterUsuariosPage() {
 
   function abrirEdicao(usuario: Usuario, origem: Edicao["origem"]) {
     setDetalhando(false); // o formulário substitui os detalhes enquanto estiver aberto
-    setRemovendoPapel(null); // não deixa uma confirmação de remoção pendente para quando voltar
-    setErroPapel("");
     setEditando({ usuario, origem });
   }
 
@@ -257,50 +210,8 @@ export default function ManterUsuariosPage() {
 
   function abrirRedefinicao(usuario: Usuario) {
     setDetalhando(false);
-    setErroRedefinicao("");
-    setNovaSenha("");
-    setSenhaCopiada(false);
     setRedefinindo(usuario);
   }
-
-  /** Descarta a senha: depois de fechar o diálogo ela não pode mais ser vista. */
-  function fecharRedefinicao() {
-    if (enviandoRedefinicao) return;
-    setRedefinindo(null);
-    setNovaSenha("");
-    setSenhaCopiada(false);
-    setErroRedefinicao("");
-  }
-
-  async function confirmarRedefinicao() {
-    if (!redefinindo) return;
-    setEnviandoRedefinicao(true);
-    setErroRedefinicao("");
-    try {
-      const resposta = await redefinirSenhaDoUsuario(redefinindo.id);
-      setNovaSenha(resposta.novaSenha);
-      setLembreteSenha(false);
-    } catch (e) {
-      setErroRedefinicao(mensagem(e));
-    } finally {
-      setEnviandoRedefinicao(false);
-    }
-  }
-
-  async function copiarSenha() {
-    try {
-      await navigator.clipboard.writeText(novaSenha);
-      setErroRedefinicao("");
-      setSenhaCopiada(true);
-    } catch {
-      setErroRedefinicao("Não foi possível copiar. Anote a senha antes de concluir.");
-    }
-  }
-
-  /** Papéis da alçada do perfil que o usuário detalhado (ativo) ainda não possui. */
-  const papeisDisponiveis = detalhe?.status === "ATIVO"
-    ? papeisGerenciaveis.filter((papel) => !detalhe.papeis?.some((papelDoUsuario) => papelDoUsuario.papel === papel))
-    : [];
 
   const usuarios = pagina?.content;
 
@@ -474,62 +385,8 @@ export default function ManterUsuariosPage() {
                   <AlertDescription>Este usuário ainda não conseguirá entrar no sistema até que algum papel seja atribuído.</AlertDescription>
                 </Alert>
               )}
-              <div className="space-y-3">
-                <h3 className="text-xs font-medium text-muted-foreground">Papéis</h3>
-                {detalhe.papeis && detalhe.papeis.length > 0 ? (
-                  <ul className="flex flex-wrap gap-2" aria-label="Papéis do usuário">
-                    {detalhe.papeis.map((papelDoUsuario) => {
-                      const rotulo = ROTULO_PERFIL[papelDoUsuario.papel] ?? papelDoUsuario.papel;
-                      return (
-                        <li key={papelDoUsuario.id}>
-                          <Badge variant="muted" className={podeGerenciarPapel(detalhe, papelDoUsuario.papel) ? "pr-1" : undefined}>
-                            {rotulo}
-                            {podeGerenciarPapel(detalhe, papelDoUsuario.papel) && (
-                              <button type="button" className="cursor-pointer rounded p-0.5 hover:bg-background hover:text-destructive disabled:cursor-not-allowed disabled:opacity-50"
-                                aria-label={`Remover papel ${rotulo}`} disabled={enviandoPapel}
-                                onClick={() => { setErroPapel(""); setRemovendoPapel(papelDoUsuario); }}>
-                                <X />
-                              </button>
-                            )}
-                          </Badge>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                ) : (
-                  <p className="text-sm text-muted-foreground">Nenhum papel atribuído.</p>
-                )}
-
-                {removendoPapel && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/50 p-3 text-sm">
-                    <span>Remover o papel <strong>{ROTULO_PERFIL[removendoPapel.papel]}</strong> de {detalhe.nomeCompleto}?</span>
-                    <div className="flex gap-2">
-                      <Button variant="outline" size="sm" onClick={() => setRemovendoPapel(null)} disabled={enviandoPapel}>Não</Button>
-                      <Button variant="destructive" size="sm" onClick={confirmarRemocaoPapel} disabled={enviandoPapel}>
-                        {enviandoPapel ? "Removendo…" : "Sim, remover"}
-                      </Button>
-                    </div>
-                  </div>
-                )}
-
-                {papeisDisponiveis.length > 0 && (
-                  <form onSubmit={confirmarAdicaoPapel} className="flex flex-wrap items-end gap-2">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="novo-papel" className="text-xs text-muted-foreground">Adicionar papel</Label>
-                      <NativeSelect id="novo-papel" className="w-44" value={novoPapel}
-                        onChange={(e) => setNovoPapel(e.target.value as Perfil | "")}>
-                        <option value="">Selecione…</option>
-                        {papeisDisponiveis.map((papel) => <option key={papel} value={papel}>{ROTULO_PERFIL[papel]}</option>)}
-                      </NativeSelect>
-                    </div>
-                    <Button type="submit" variant="outline" disabled={!novoPapel || enviandoPapel}>
-                      <Plus />{enviandoPapel && !removendoPapel ? "Adicionando…" : "Adicionar"}
-                    </Button>
-                  </form>
-                )}
-
-                {erroPapel && <p role="alert" className="text-sm text-destructive">{erroPapel}</p>}
-              </div>
+              <TelaGerenciarPapelDoUsuario usuario={detalhe} aoAtualizar={setDetalhe}
+                aoMudarEnvio={(emAndamento) => { setEnviandoPapel(emAndamento); if (emAndamento) setSucessoDetalhe(null); }} />
             </div>
           )}
 
@@ -565,46 +422,7 @@ export default function ManterUsuariosPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={Boolean(redefinindo)} onOpenChange={(aberto) => { if (!aberto) fecharRedefinicao(); }}>
-        {/* Com a senha na tela, clique fora e Esc não fecham: ela só aparece uma vez */}
-        <DialogContent
-          onInteractOutside={(e) => { if (novaSenha) e.preventDefault(); }}
-          onEscapeKeyDown={(e) => { if (novaSenha) e.preventDefault(); }}>
-          <div className="grid size-11 place-items-center rounded-lg bg-warning text-warning-foreground"><KeyRound size={22} /></div>
-          {novaSenha ? (
-            <>
-              <DialogTitle>Senha redefinida</DialogTitle>
-              <DialogDescription>
-                Repasse a nova senha a {redefinindo?.nomeCompleto}. Ela não será exibida novamente, e as sessões ativas dessa conta foram encerradas.
-              </DialogDescription>
-              <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted p-3">
-                <code aria-label="Nova senha" className="select-all break-all font-mono text-lg tracking-wide">{novaSenha}</code>
-                <Button variant="outline" size="sm" onClick={copiarSenha}>
-                  {senhaCopiada ? <CircleCheck /> : <Copy />}{senhaCopiada ? "Copiada" : "Copiar"}
-                </Button>
-              </div>
-              {erroRedefinicao && <p role="alert" className="text-sm text-destructive">{erroRedefinicao}</p>}
-              <DialogFooter className="gap-2">
-                <Button onClick={fecharRedefinicao}>Concluir</Button>
-              </DialogFooter>
-            </>
-          ) : (
-            <>
-              <DialogTitle>Redefinir senha?</DialogTitle>
-              <DialogDescription>
-                {redefinindo && <>{redefinindo.nomeCompleto} perderá a senha atual, e as sessões ativas dessa conta serão encerradas. Uma nova senha aleatória será exibida uma única vez para você repassá-la.</>}
-              </DialogDescription>
-              {erroRedefinicao && <p role="alert" className="text-sm text-destructive">{erroRedefinicao}</p>}
-              <DialogFooter className="gap-2">
-                <Button variant="outline" onClick={fecharRedefinicao} disabled={enviandoRedefinicao}>Voltar</Button>
-                <Button onClick={confirmarRedefinicao} disabled={enviandoRedefinicao}>
-                  <KeyRound />{enviandoRedefinicao ? "Redefinindo…" : "Confirmar redefinição"}
-                </Button>
-              </DialogFooter>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+      <TelaRedefinirSenhaDoUsuario usuario={redefinindo} aoFechar={() => setRedefinindo(null)} aoRedefinir={() => setLembreteSenha(false)} />
     </div>
   );
 }
