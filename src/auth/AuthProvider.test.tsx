@@ -38,11 +38,11 @@ describe('AuthProvider: renovação e expiração da sessão', () => {
         const tokenNovo = tokenQueExpiraEm(60 * 60_000, { nomeCompleto: 'Maria Souza Lima' });
         simularApi({
             'POST /api/auth/atualizar': { status: 200, corpo: { token: tokenNovo, refreshToken: 'refresh-novo', papel: 'MORADOR' } },
-            'GET /api/espacos': { status: 200, corpo: [] },
+            'GET /api/espacos-de-lazer/ativos': { status: 200, corpo: [] },
         });
         renderizar();
 
-        await act(async () => { await apiRequest('/espacos'); });
+        await act(async () => { await apiRequest('/espacos-de-lazer/ativos'); });
 
         screen.getByText('logado');
         screen.getByText('Maria Souza Lima');
@@ -53,7 +53,7 @@ describe('AuthProvider: renovação e expiração da sessão', () => {
         simularApi({ 'POST /api/auth/atualizar': { status: 401 } });
         renderizar();
 
-        await act(async () => { await apiRequest('/espacos').catch(() => undefined); });
+        await act(async () => { await apiRequest('/espacos-de-lazer/ativos').catch(() => undefined); });
 
         screen.getByText('deslogado');
         screen.getByText('Sua sessão expirou. Entre novamente.');

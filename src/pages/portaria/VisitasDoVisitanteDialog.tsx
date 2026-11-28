@@ -1,21 +1,19 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { CalendarDays, CircleCheck, Home, Plus, TriangleAlert } from "lucide-react";
+import { useEffect, useState } from "react";
+import { CalendarDays, CircleCheck, Home, TriangleAlert } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { BuscaDeUnidade, manterDialogoComListaAberta } from "@/components/espacos/BuscaDeUnidade";
+import { manterDialogoComListaAberta } from "@/components/espacos/BuscaDeUnidade";
 import { rotuloUnidade } from "@/lib/unidades";
 import { Paginacao } from "@/components/ui/paginacao";
 import { mascararCpf } from "@/lib/cpf";
 import { formatarDataHora } from "@/lib/datas";
 import { mensagemDeErro as mensagem } from "@/services/api";
 import type { Pagina } from "@/services/comunicacao/tipos";
-import type { UnidadeHabitacionalDetalhe } from "@/services/espacos/tipos";
-import { listarOpcoesDeUnidades } from "@/services/espacos/unidadesService";
 import type { Visitante } from "@/services/portaria/tipos";
 import type { Visita } from "@/services/portaria/visitasTipos";
-import { listarVisitasDoVisitante, registrarVisita } from "@/services/portaria/visitasService";
+import { listarVisitasDoVisitante } from "@/services/portaria/visitasService";
+import { TelaRegistrarVisita } from "./TelaRegistrarVisita";
 
 const TAMANHO_PAGINA = 5;
 
@@ -47,13 +45,6 @@ function Conteudo({ visitante, onFechar }: { visitante: Visitante; onFechar: () 
   const [erroLista, setErroLista] = useState("");
   const [sucesso, setSucesso] = useState("");
 
-  const [adicionando, setAdicionando] = useState(false);
-  const [unidades, setUnidades] = useState<UnidadeHabitacionalDetalhe[] | null>(null); // null: ainda carregando
-  const [erroUnidades, setErroUnidades] = useState("");
-  const [unidadeId, setUnidadeId] = useState("");
-  const [erroRegistro, setErroRegistro] = useState("");
-  const [enviando, setEnviando] = useState(false);
-
   useEffect(() => {
     let atual = true; // descarta respostas de consultas antigas
     listarVisitasDoVisitante(visitante.id, { page: numeroPagina, size: TAMANHO_PAGINA })
@@ -61,35 +52,6 @@ function Conteudo({ visitante, onFechar }: { visitante: Visitante; onFechar: () 
       .catch((e) => { if (atual) { setPagina(null); setErroLista(mensagem(e)); } });
     return () => { atual = false; };
   }, [visitante.id, numeroPagina, recarga]);
-
-  function abrirFormulario() {
-    setSucesso("");
-    setUnidadeId("");
-    setErroRegistro("");
-    setErroUnidades("");
-    setUnidades(null);
-    setAdicionando(true);
-    listarOpcoesDeUnidades({ status: "ATIVO" })
-      .then(setUnidades)
-      .catch((e) => setErroUnidades(mensagem(e)));
-  }
-
-  async function registrar(evento: FormEvent) {
-    evento.preventDefault();
-    setErroRegistro("");
-    setEnviando(true);
-    try {
-      const visita = await registrarVisita({ idUnidadeDestino: unidadeId, idVisitante: visitante.id });
-      setAdicionando(false);
-      setSucesso(`Visita registrada na unidade ${rotuloUnidade({ nome: visita.nomeUnidade, bloco: visita.blocoUnidade })}.`);
-      setNumeroPagina(0); // a mais recente aparece na primeira página
-      setRecarga((contador) => contador + 1);
-    } catch (e) {
-      setErroRegistro(mensagem(e));
-    } finally {
-      setEnviando(false);
-    }
-  }
 
   const visitas = pagina?.content ?? [];
 
@@ -99,31 +61,11 @@ function Conteudo({ visitante, onFechar }: { visitante: Visitante; onFechar: () 
       <DialogDescription>{mascararCpf(visitante.cpf)}</DialogDescription>
 
       <div className="min-w-0 space-y-4">
-        {!adicionando && (
-          <div className="flex justify-end">
-            <Button size="sm" onClick={abrirFormulario}><Plus />Adicionar visita</Button>
-          </div>
-        )}
-
-        {adicionando && (
-          <form onSubmit={registrar} className="space-y-3 rounded-lg border border-border p-4">
-            {erroUnidades && <p role="alert" className="text-sm text-destructive">Não foi possível carregar as unidades: {erroUnidades}</p>}
-            {!unidades && !erroUnidades && <p className="text-sm text-muted-foreground">Carregando…</p>}
-            {unidades?.length === 0 && <p role="alert" className="text-sm text-destructive">Não há unidades habitacionais ativas cadastradas.</p>}
-            {unidades && unidades.length > 0 && (
-              <div className="space-y-2">
-                <Label htmlFor="unidade-visita">Unidade visitada</Label>
-                <BuscaDeUnidade id="unidade-visita" unidades={unidades} valor={unidadeId} aoSelecionar={setUnidadeId} />
-                <p className="text-xs text-muted-foreground">A data e a hora da visita são registradas automaticamente.</p>
-              </div>
-            )}
-            {erroRegistro && <p role="alert" className="text-sm text-destructive">{erroRegistro}</p>}
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setAdicionando(false)}>Cancelar</Button>
-              <Button type="submit" size="sm" disabled={!unidadeId || enviando}>{enviando ? "Registrando…" : "Registrar visita"}</Button>
-            </div>
-          </form>
-        )}
+        <TelaRegistrarVisita idVisitante={visitante.id} aoAbrir={() => setSucesso("")} aoRegistrar={(mensagemDeSucesso) => {
+          setSucesso(mensagemDeSucesso);
+          setNumeroPagina(0); // a mais recente aparece na primeira página
+          setRecarga((contador) => contador + 1);
+        }} />
 
         {sucesso && <Alert><CircleCheck className="size-4" /><AlertDescription>{sucesso}</AlertDescription></Alert>}
         {erroLista && <Alert variant="destructive"><TriangleAlert className="size-4" /><AlertDescription>{erroLista}</AlertDescription></Alert>}

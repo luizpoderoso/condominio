@@ -11,12 +11,12 @@ afterEach(() => {
 describe('apiRequest', () => {
     it('envia o token, o perfil e o id do usuário da sessão', async () => {
         iniciarSessaoDeTeste('MORADOR');
-        const fetchMock = simularApi({ 'GET /api/espacos': { status: 200, corpo: [] } });
+        const fetchMock = simularApi({ 'GET /api/espacos-de-lazer/ativos': { status: 200, corpo: [] } });
 
-        await apiRequest('/espacos');
+        await apiRequest('/espacos-de-lazer/ativos');
 
         const [url, init] = fetchMock.mock.calls[0];
-        expect(url).toBe('/api/espacos');
+        expect(url).toBe('/api/espacos-de-lazer/ativos');
         expect(init?.headers).toMatchObject({
             Authorization: 'Bearer token-de-teste',
         });
@@ -39,9 +39,9 @@ describe('apiRequest', () => {
 
     it('com o token ainda válido, envia a requisição normalmente', async () => {
         iniciarSessaoDeTeste('MORADOR', tokenQueExpiraEm(60 * 60_000));
-        const fetchMock = simularApi({ 'GET /api/espacos': { status: 200, corpo: [] } });
+        const fetchMock = simularApi({ 'GET /api/espacos-de-lazer/ativos': { status: 200, corpo: [] } });
 
-        await expect(apiRequest('/espacos')).resolves.toEqual([]);
+        await expect(apiRequest('/espacos-de-lazer/ativos')).resolves.toEqual([]);
         expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
@@ -58,7 +58,7 @@ describe('apiRequest', () => {
 
     it('trata falha de rede como status 0', async () => {
         vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
-        await expect(apiRequest('/espacos')).rejects.toMatchObject({ status: 0, message: expect.stringMatching(/conectar ao servidor/) });
+        await expect(apiRequest('/espacos-de-lazer/ativos')).rejects.toMatchObject({ status: 0, message: expect.stringMatching(/conectar ao servidor/) });
     });
 });
 
@@ -68,17 +68,17 @@ describe('apiRequest: renovação da sessão', () => {
 
     it('com o token expirado, renova a sessão antes de enviar a requisição', async () => {
         iniciarSessaoDeTeste('MORADOR', tokenQueExpiraEm(-60_000));
-        const fetchMock = simularApi({ 'POST /api/auth/atualizar': renovada, 'GET /api/espacos': { status: 200, corpo: [] } });
+        const fetchMock = simularApi({ 'POST /api/auth/atualizar': renovada, 'GET /api/espacos-de-lazer/ativos': { status: 200, corpo: [] } });
         const ouvinte = vi.fn();
         const cancelar = aoRenovarSessao(ouvinte);
 
-        await expect(apiRequest('/espacos')).resolves.toEqual([]);
+        await expect(apiRequest('/espacos-de-lazer/ativos')).resolves.toEqual([]);
 
         const [[urlRefresh, initRefresh], [urlRequisicao, initRequisicao]] = fetchMock.mock.calls;
         expect(urlRefresh).toBe('/api/auth/atualizar');
         expect(JSON.parse(String(initRefresh?.body))).toEqual({ refreshToken: 'refresh-token-de-teste' });
         expect(initRefresh?.headers).not.toHaveProperty('Authorization');
-        expect(urlRequisicao).toBe('/api/espacos');
+        expect(urlRequisicao).toBe('/api/espacos-de-lazer/ativos');
         expect(initRequisicao?.headers).toMatchObject({ Authorization: `Bearer ${tokenNovo}` });
 
         expect(lerSessao()).toMatchObject({ token: tokenNovo, refreshToken: 'refresh-novo', usuario: { nomeCompleto: 'Maria Souza Lima' } });
@@ -92,7 +92,7 @@ describe('apiRequest: renovação da sessão', () => {
         const ouvinte = vi.fn();
         const cancelar = aoExpirarSessao(ouvinte);
 
-        await expect(apiRequest('/espacos')).rejects.toMatchObject({ status: 401, message: 'Sua sessão expirou. Entre novamente.' });
+        await expect(apiRequest('/espacos-de-lazer/ativos')).rejects.toMatchObject({ status: 401, message: 'Sua sessão expirou. Entre novamente.' });
 
         expect(fetchMock).toHaveBeenCalledTimes(1);
         expect(lerSessao()).toBeNull();
@@ -104,11 +104,11 @@ describe('apiRequest: renovação da sessão', () => {
         iniciarSessaoDeTeste('MORADOR', tokenQueExpiraEm(-60_000));
         const fetchMock = simularApi({
             'POST /api/auth/atualizar': renovada,
-            'GET /api/espacos': { status: 200, corpo: [] },
-            'GET /api/espacos/reservas': { status: 200, corpo: [] },
+            'GET /api/espacos-de-lazer/ativos': { status: 200, corpo: [] },
+            'GET /api/reservas': { status: 200, corpo: [] },
         });
 
-        await Promise.all([apiRequest('/espacos'), apiRequest('/espacos/reservas')]);
+        await Promise.all([apiRequest('/espacos-de-lazer/ativos'), apiRequest('/reservas')]);
 
         expect(fetchMock.mock.calls.filter(([url]) => url === '/api/auth/atualizar')).toHaveLength(1);
         expect(fetchMock).toHaveBeenCalledTimes(3);
@@ -121,19 +121,19 @@ describe('apiRequest: renovação da sessão', () => {
             url === '/api/auth/atualizar' ? new Response(JSON.stringify(renovada.corpo), { status: 200 }) : respostas.shift()!);
         vi.stubGlobal('fetch', fetchMock);
 
-        await expect(apiRequest('/espacos/reservas')).resolves.toEqual([]);
+        await expect(apiRequest('/reservas')).resolves.toEqual([]);
 
-        expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/espacos/reservas', '/api/auth/atualizar', '/api/espacos/reservas']);
+        expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/reservas', '/api/auth/atualizar', '/api/reservas']);
         expect(lerSessao()?.token).toBe(tokenNovo);
     });
 
     it('encerra a sessão quando a API continua respondendo 401 depois da renovação', async () => {
         iniciarSessaoDeTeste('PORTEIRO');
-        const fetchMock = simularApi({ 'POST /api/auth/atualizar': renovada, 'GET /api/espacos/reservas': { status: 401 } });
+        const fetchMock = simularApi({ 'POST /api/auth/atualizar': renovada, 'GET /api/reservas': { status: 401 } });
         const ouvinte = vi.fn();
         const cancelar = aoExpirarSessao(ouvinte);
 
-        await expect(apiRequest('/espacos/reservas')).rejects.toMatchObject({ status: 401 });
+        await expect(apiRequest('/reservas')).rejects.toMatchObject({ status: 401 });
 
         expect(fetchMock).toHaveBeenCalledTimes(3);
         expect(lerSessao()).toBeNull();
@@ -147,7 +147,7 @@ describe('apiRequest: renovação da sessão', () => {
         const ouvinte = vi.fn();
         const cancelar = aoExpirarSessao(ouvinte);
 
-        await expect(apiRequest('/espacos')).rejects.toMatchObject({ status: 0 });
+        await expect(apiRequest('/espacos-de-lazer/ativos')).rejects.toMatchObject({ status: 0 });
 
         expect(lerSessao()).not.toBeNull();
         expect(ouvinte).not.toHaveBeenCalled();
@@ -165,7 +165,7 @@ describe('apiRequest: renovação da sessão', () => {
         });
         vi.stubGlobal('fetch', fetchMock);
 
-        await expect(apiRequest('/espacos/reservas')).resolves.toEqual([]);
+        await expect(apiRequest('/reservas')).resolves.toEqual([]);
 
         expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain('/api/auth/atualizar');
         expect(fetchMock.mock.calls[1][1]?.headers).toMatchObject({ Authorization: `Bearer ${tokenNovo}` });

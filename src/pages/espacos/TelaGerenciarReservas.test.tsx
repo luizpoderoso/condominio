@@ -1,0 +1,122 @@
+import { act, fireEvent, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Reserva } from '@/services/espacos/tipos';
+import { adiarProximaResposta, iniciarSessaoDeTeste, paginaDeTeste, renderizarApp, simularApi } from '@/test/utils';
+
+const reserva = (id: string, unidade: string, status: Reserva['status'] = 'ATIVA'): Reserva => ({
+    idReserva: id, idEspaco: 'salao', espacoNome: 'Salão de Festas', dataReserva: '2026-11-13',
+    horarioInicio: '19:00:00', horarioTermino: '23:00:00',
+    idUnidade: `unidade-${unidade}`, unidadeNome: unidade, unidadeBloco: 'A', status,
+});
+
+let rotas: Parameters<typeof simularApi>[0];
+let fetchMock: ReturnType<typeof simularApi>;
+
+/** Executa a interação e espera as respostas assíncronas da API. */
+const agir = (interacao: () => void) => act(async () => interacao());
+
+beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 10, 11, 10, 0)); // 11/11/2026 às 10:00
+    rotas = {
+        'GET /api/unidades/vinculadas': {
+            status: 200,
+            corpo: [{ id: 'unidade-101', nome: '101', bloco: 'A' }, { id: 'unidade-204', nome: '204', bloco: 'B' }],
+        },
+        'GET /api/reservas': { status: 200, corpo: paginaDeTeste([reserva('r2', '101', 'CANCELADA'), reserva('r1', '101')]) },
+        'GET /api/unidades/opcoes': {
+            status: 200,
+            corpo: [
+                { id: 'unidade-101', nome: '101', bloco: 'A', statusAtividade: 'ATIVO', statusInadimplencia: 'ADIMPLENTE' },
+                { id: 'unidade-305', nome: '305', bloco: 'C', statusAtividade: 'INATIVO', statusInadimplencia: 'ADIMPLENTE' },
+            ],
+        },
+        'POST /api/reservas/r1/cancelamento': { status: 200, corpo: reserva('r1', '101', 'CANCELADA') },
+    };
+    fetchMock = simularApi(rotas);
+});
+
+afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    localStorage.clear();
+});
+
+describe('Gerenciar reservas', () => {
+    it('lista as reservas da API e cancela uma delas', async () => {
+        iniciarSessaoDeTeste('MORADOR');
+        renderizarApp('/reservas');
+        const lista = await screen.findByRole('list', { name: 'Lista de reservas' });
+        await within(lista).findAllByText('Salão de Festas');
+        expect(within(lista).getAllByRole('listitem')).toHaveLength(2);
+
+        // Depois do cancelamento, a API devolve as duas reservas canceladas
+        rotas['GET /api/reservas'] = { status: 200, corpo: paginaDeTeste([reserva('r2', '101', 'CANCELADA'), reserva('r1', '101', 'CANCELADA')]) };
+        await agir(() => fireEvent.click(within(lista).getByRole('button', { name: /Cancelar/ })));
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: /Confirmar cancelamento/ })));
+
+        expect(await screen.findByText(/Reserva cancelada/)).toBeTruthy();
+        expect(within(lista).getAllByText('Cancelada')).toHaveLength(2);
+    });
+
+    it('morador filtra pelas suas unidades; os demais perfis, por todas as unidades do condomínio', async () => {
+        iniciarSessaoDeTeste('MORADOR');
+        const { unmount } = renderizarApp('/reservas');
+        const filtroDoMorador = await screen.findByLabelText('Unidade');
+        await within(filtroDoMorador).findByText('204 – Bloco B');
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/unidades/opcoes'))).toBe(false);
+        unmount();
+
+        iniciarSessaoDeTeste('PORTEIRO');
+        renderizarApp('/reservas');
+        const filtroDoPorteiro = await screen.findByLabelText('Unidade');
+        expect(await within(filtroDoPorteiro).findByText('305 – Bloco C')).toBeTruthy();
+    });
+
+    it('mostra o erro da API dentro do diálogo de cancelamento', async () => {
+        rotas['POST /api/reservas/r1/cancelamento'] = { status: 422, corpo: { detail: 'O prazo para cancelamento expirou.' } };
+        iniciarSessaoDeTeste('SINDICO');
+        renderizarApp('/reservas');
+        const lista = await screen.findByRole('list', { name: 'Lista de reservas' });
+        await within(lista).findAllByText('Salão de Festas');
+
+        await agir(() => fireEvent.click(within(lista).getByRole('button', { name: /Cancelar/ })));
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: /Confirmar cancelamento/ })));
+
+        expect((await screen.findByRole('alert')).textContent).toBe('O prazo para cancelamento expirou.');
+    });
+});
+
+describe('Gerenciar reservas — respostas fora de ordem', () => {
+    beforeEach(async () => {
+        iniciarSessaoDeTeste('MORADOR');
+        renderizarApp('/reservas');
+        const lista = await screen.findByRole('list', { name: 'Lista de reservas' });
+        await within(lista).findAllByText('Salão de Festas');
+    });
+
+    it.each([200, 500])('ignora a resposta %i de um filtro antigo', async (status) => {
+        const responderAntiga = adiarProximaResposta(fetchMock);
+        await agir(() => fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-11-12' } }));
+        rotas['GET /api/reservas'] = { status: 200, corpo: paginaDeTeste([{ ...reserva('r8', '101'), espacoNome: 'Resultado atual' }]) };
+        await agir(() => fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-11-13' } }));
+        await screen.findByText('Resultado atual');
+
+        await responderAntiga({ status, corpo: paginaDeTeste([reserva('r9', '204')]) });
+
+        expect(screen.getByText('Resultado atual')).toBeTruthy();
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('depois de cancelar, recarrega com o filtro que está valendo no momento', async () => {
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: /Cancelar/ })));
+        const responderCancelamento = adiarProximaResposta(fetchMock);
+        await agir(() => fireEvent.click(screen.getByRole('button', { name: /Confirmar cancelamento/ })));
+        await agir(() => fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-11-13' } }));
+
+        await responderCancelamento({ status: 200, corpo: reserva('r1', '101', 'CANCELADA') });
+
+        const ultima = fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.startsWith('/api/reservas?')).at(-1);
+        expect(ultima).toContain('dataInicio=2026-11-13');
+    });
+});
