@@ -6,6 +6,7 @@ import br.com.gestao.condominio.core.interfaces.EspacosIntegrationService;
 import br.com.gestao.condominio.espacos.domain.entities.UnidadeHabitacional;
 import br.com.gestao.condominio.identidade.application.dtos.AdicionarVinculoHabitacionalDTO;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
+import br.com.gestao.condominio.identidade.domain.entities.VinculoHabitacional;
 import br.com.gestao.condominio.identidade.infrastructure.repositories.UsuarioRepository;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -44,7 +45,14 @@ public class GerenciarVinculosAUnidadeController {
         Usuario usuario = usuarioRepository.findByVinculosId(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não foi encontrado."));
 
-        usuario.removerVinculo(id);
+        UUID idUnidade = usuario.getVinculos().stream()
+                .filter(vinculo -> vinculo.getId().equals(id))
+                .findFirst()
+                .map(VinculoHabitacional::getIdUnidade)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("O vínculo não foi encontrado."));
+        UnidadeHabitacional unidade = espacosIntegrationService.buscarUnidadePorId(idUnidade);
+
+        usuario.removerVinculo(id, unidade.estaInadimplente());
         usuarioRepository.save(usuario);
     }
 }

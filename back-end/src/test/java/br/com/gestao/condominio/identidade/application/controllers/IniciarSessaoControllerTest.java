@@ -80,7 +80,7 @@ class IniciarSessaoControllerTest {
 
     @Test
     void loginDeUsuarioInativoResponde401() {
-        usuario.inativar(false);
+        usuario.inativar();
 
         assertThatThrownBy(() -> controller.iniciarSessao(new IniciarSessaoRequestDTO(EMAIL, SENHA)))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
@@ -128,7 +128,7 @@ class IniciarSessaoControllerTest {
     @Test
     void selecionarPapelDeUsuarioInativadoAposEtapa1Responde401() {
         String preAuth = jwtTokenProvider.gerarPreAuthToken(usuario);
-        usuario.inativar(false);
+        usuario.inativar();
         when(usuarioRepository.findById(usuario.getId())).thenReturn(Optional.of(usuario));
 
         assertThatThrownBy(() -> controller.selecionarPapel(new SelecionarPapelRequestDTO(preAuth, Papel.MORADOR)))

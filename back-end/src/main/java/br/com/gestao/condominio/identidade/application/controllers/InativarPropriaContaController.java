@@ -2,7 +2,6 @@ package br.com.gestao.condominio.identidade.application.controllers;
 
 import br.com.gestao.condominio.core.exceptions.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exceptions.RegraDeNegocioException;
-import br.com.gestao.condominio.core.interfaces.FinancasIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
 import br.com.gestao.condominio.identidade.domain.enums.Papel;
@@ -19,16 +18,14 @@ import java.time.Instant;
 @RestController
 @RequestMapping("/auth")
 public class InativarPropriaContaController {
-    private final FinancasIntegrationService financasIntegrationService;
     private final SessaoRepository sessaoRepository;
     private final UsuarioRepository usuarioRepository;
     private final UsuarioContext usuarioContext;
 
-    public InativarPropriaContaController(SessaoRepository sessaoRepository, UsuarioRepository usuarioRepository, UsuarioContext usuarioContext, FinancasIntegrationService financasIntegrationService) {
+    public InativarPropriaContaController(SessaoRepository sessaoRepository, UsuarioRepository usuarioRepository, UsuarioContext usuarioContext) {
         this.sessaoRepository = sessaoRepository;
         this.usuarioRepository = usuarioRepository;
         this.usuarioContext = usuarioContext;
-        this.financasIntegrationService = financasIntegrationService;
     }
 
     @PostMapping("/inativar")
@@ -45,7 +42,7 @@ public class InativarPropriaContaController {
                 throw new RegraDeNegocioException("O Administrador não pode inativar a própria conta se não houver outro administrador ativo no sistema.");
         }
 
-        usuario.inativar(financasIntegrationService.usuarioPossuiPendenciasFinanceiras(usuario));
+        usuario.inativar();
 
         sessaoRepository.revogarSessoesAtivasDoUsuario(usuario.getId(), Instant.now());
 

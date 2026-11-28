@@ -75,15 +75,12 @@ public class Usuario {
     @OneToMany(fetch = FetchType.LAZY, mappedBy = "usuario", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<VinculoHabitacional> vinculos = new ArrayList<>();
 
-    public void inativar(boolean possuiPendenciasFinanceiras) {
+    public void inativar() {
         if (status == StatusUsuario.INATIVO)
             throw new ConflitoException("O usuário já está inativo.");
 
         if (!vinculos.isEmpty())
             throw new RegraDeNegocioException("Não é possível inativar um usuário que possui vínculo a uma unidade habitacional.");
-
-        if (possuiPendenciasFinanceiras)
-            throw new RegraDeNegocioException("O usuário não pode ser inativado se possuir pendências financeiras.");
 
         nomeCompleto = "Usuário Anonimizado";
         email = "anonimo@cond.com.br";
@@ -190,12 +187,15 @@ public class Usuario {
         vinculos.add(vinculo);
     }
 
-    public void removerVinculo(UUID idVinculo) {
+    public void removerVinculo(UUID idVinculo, boolean unidadePossuiPendenciasFinanceiras) {
         if (status == StatusUsuario.INATIVO)
             throw new RegraDeNegocioException("Não é possível gerenciar vínculos habitacionais de um usuário inativo.");
 
         if (vinculos.stream().noneMatch(vinculo -> vinculo.getId().equals(idVinculo)))
             throw new RecursoNaoEncontradoException("O vínculo não foi encontrado.");
+
+        if (unidadePossuiPendenciasFinanceiras)
+            throw new RegraDeNegocioException("Não é possível remover o vínculo de uma unidade habitacional inadimplente.");
 
         vinculos.removeIf(vinculo -> vinculo.getId().equals(idVinculo));
     }

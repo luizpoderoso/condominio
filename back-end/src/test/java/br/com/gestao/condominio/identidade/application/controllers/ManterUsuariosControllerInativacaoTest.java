@@ -3,7 +3,6 @@ package br.com.gestao.condominio.identidade.application.controllers;
 import br.com.gestao.condominio.core.exceptions.ConflitoException;
 import br.com.gestao.condominio.core.exceptions.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exceptions.RegraDeNegocioException;
-import br.com.gestao.condominio.core.interfaces.FinancasIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioAutenticado;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.identidade.domain.entities.Usuario;
@@ -45,8 +44,6 @@ class ManterUsuariosControllerInativacaoTest {
     @Mock UsuarioContext usuarioContext;
     @Mock UsuarioRepository usuarioRepository;
     @Mock SessaoRepository sessaoRepository;
-    @Mock
-    FinancasIntegrationService financasIntegrationService;
     @Mock PasswordEncoder encoder;
 
     ManterUsuariosController controller;
@@ -55,7 +52,7 @@ class ManterUsuariosControllerInativacaoTest {
     @BeforeEach
     void preparar() {
         controller = new ManterUsuariosController(usuarioContext, usuarioRepository, sessaoRepository,
-                financasIntegrationService, encoder, RELOGIO);
+                encoder, RELOGIO);
 
         usuarioAlvo = new Usuario("Maria da Silva", "maria@email.com", "12345678909",
                 LocalDate.of(1990, 5, 20), "hash", LocalDate.now(RELOGIO));
@@ -78,7 +75,6 @@ class ManterUsuariosControllerInativacaoTest {
     @DisplayName("Deve inativar o usuário, revogar as sessões e salvar")
     void deveInativarUsuarioComSucesso() {
         usuarioAlvoExiste();
-        when(financasIntegrationService.usuarioPossuiPendenciasFinanceiras(usuarioAlvo)).thenReturn(false);
 
         controller.inativarUsuario(ID_ALVO);
 
@@ -93,7 +89,6 @@ class ManterUsuariosControllerInativacaoTest {
     @DisplayName("Deve anonimizar os dados pessoais do usuário inativado")
     void deveAnonimizarDadosDoUsuario() {
         usuarioAlvoExiste();
-        when(financasIntegrationService.usuarioPossuiPendenciasFinanceiras(usuarioAlvo)).thenReturn(false);
 
         controller.inativarUsuario(ID_ALVO);
 
@@ -107,7 +102,6 @@ class ManterUsuariosControllerInativacaoTest {
     @DisplayName("Deve revogar as sessões com um instante próximo do momento da inativação")
     void deveRevogarSessoesNoMomentoDaInativacao() {
         usuarioAlvoExiste();
-        when(financasIntegrationService.usuarioPossuiPendenciasFinanceiras(usuarioAlvo)).thenReturn(false);
 
         Instant antes = Instant.now();
         controller.inativarUsuario(ID_ALVO);
@@ -125,7 +119,7 @@ class ManterUsuariosControllerInativacaoTest {
         assertThatThrownBy(() -> controller.inativarUsuario(ID_ALVO))
                 .isInstanceOf(RecursoNaoEncontradoException.class);
 
-        verifyNoInteractions(usuarioContext, financasIntegrationService);
+        verifyNoInteractions(usuarioContext);
         assertNadaFoiAlterado();
     }
 
@@ -140,44 +134,18 @@ class ManterUsuariosControllerInativacaoTest {
                 .isInstanceOf(RegraDeNegocioException.class);
 
         assertThat(usuarioAlvo.getStatus()).isEqualTo(StatusUsuario.ATIVO);
-        verifyNoInteractions(financasIntegrationService);
         assertNadaFoiAlterado();
     }
 
     @Test
     @DisplayName("Deve lançar ConflitoException quando o usuário já estiver inativo")
     void deveLancarExcecaoQuandoUsuarioJaInativo() {
-        usuarioAlvo.inativar(false);
+        usuarioAlvo.inativar();
         usuarioAlvoExiste();
 
         assertThatThrownBy(() -> controller.inativarUsuario(ID_ALVO))
                 .isInstanceOf(ConflitoException.class);
 
-        assertNadaFoiAlterado();
-    }
-
-    @Test
-    @DisplayName("Usuário já inativo com pendências deve receber ConflitoException, não RegraDeNegocioException")
-    void usuarioInativoComPendenciasRecebeConflito() {
-        usuarioAlvo.inativar(false);
-        usuarioAlvoExiste();
-        lenient().when(financasIntegrationService.usuarioPossuiPendenciasFinanceiras(usuarioAlvo)).thenReturn(true);
-
-        assertThatThrownBy(() -> controller.inativarUsuario(ID_ALVO))
-                .isInstanceOf(ConflitoException.class);
-    }
-
-    @Test
-    @DisplayName("Deve lançar RegraDeNegocioException quando o usuário possuir pendências financeiras")
-    void deveLancarExcecaoQuandoUsuarioPossuirPendencias() {
-        usuarioAlvoExiste();
-        when(financasIntegrationService.usuarioPossuiPendenciasFinanceiras(usuarioAlvo)).thenReturn(true);
-
-        assertThatThrownBy(() -> controller.inativarUsuario(ID_ALVO))
-                .isInstanceOf(RegraDeNegocioException.class);
-
-        assertThat(usuarioAlvo.getStatus()).isEqualTo(StatusUsuario.ATIVO);
-        assertThat(usuarioAlvo.getNomeCompleto()).isEqualTo("Maria da Silva");
         assertNadaFoiAlterado();
     }
 
@@ -187,7 +155,6 @@ class ManterUsuariosControllerInativacaoTest {
         usuarioAlvo.adicionarPapel(Papel.MORADOR);
         usuarioAlvo.adicionarVinculo(UUID.randomUUID());
         usuarioAlvoExiste();
-        when(financasIntegrationService.usuarioPossuiPendenciasFinanceiras(usuarioAlvo)).thenReturn(true);
 
         assertThatThrownBy(() -> controller.inativarUsuario(ID_ALVO))
                 .isInstanceOf(RegraDeNegocioException.class)

@@ -3,7 +3,6 @@ package br.com.gestao.condominio.identidade.application.controllers;
 import br.com.gestao.condominio.core.exceptions.ConflitoException;
 import br.com.gestao.condominio.core.exceptions.RecursoNaoEncontradoException;
 import br.com.gestao.condominio.core.exceptions.RegraDeNegocioException;
-import br.com.gestao.condominio.core.interfaces.FinancasIntegrationService;
 import br.com.gestao.condominio.core.security.UsuarioContext;
 import br.com.gestao.condominio.identidade.application.dtos.AtualizarUsuarioRequestDTO;
 import br.com.gestao.condominio.identidade.application.dtos.CadastrarUsuarioRequestDTO;
@@ -46,7 +45,6 @@ public class ManterUsuariosController {
     private final UsuarioContext usuarioContext;
     private final UsuarioRepository usuarioRepository;
     private final SessaoRepository sessaoRepository;
-    private final FinancasIntegrationService financasIntegrationService;
     private final PasswordEncoder encoder;
     private final Clock clock;
 
@@ -127,7 +125,7 @@ public class ManterUsuariosController {
         if (usuarioContext.obterUsuarioLogado().id().equals(usuario.getId()))
             throw new RegraDeNegocioException("O usuário não pode inativar a própria conta por essa rota.");
 
-        usuario.inativar(financasIntegrationService.usuarioPossuiPendenciasFinanceiras(usuario));
+        usuario.inativar();
 
         sessaoRepository.revogarSessoesAtivasDoUsuario(usuario.getId(), Instant.now());
 
