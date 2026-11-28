@@ -78,7 +78,7 @@ class UsuarioTest {
 
     private Usuario inativo() {
         Usuario usuario = ativo();
-        usuario.inativar(false); // sem pendências nem vínculos
+        usuario.inativar();
         return usuario;
     }
 
