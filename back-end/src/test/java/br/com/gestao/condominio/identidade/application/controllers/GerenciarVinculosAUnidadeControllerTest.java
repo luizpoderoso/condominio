@@ -305,7 +305,7 @@ class GerenciarVinculosAUnidadeControllerTest {
 
         remover(idVinculo.toString(), "SINDICO")
                 .andExpect(status().isUnprocessableContent())
-                .andExpect(jsonPath("$.detail", containsString("pendências financeiras")));
+                .andExpect(jsonPath("$.detail", containsString("unidade habitacional inadimplente")));
 
         assertThat(vinculoExiste(idVinculo)).isTrue();
     }

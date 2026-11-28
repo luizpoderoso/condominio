@@ -195,7 +195,7 @@ public class Usuario {
             throw new RecursoNaoEncontradoException("O vínculo não foi encontrado.");
 
         if (unidadePossuiPendenciasFinanceiras)
-            throw new RegraDeNegocioException("Não é possível remover o vínculo de uma unidade habitacional com pendências financeiras.");
+            throw new RegraDeNegocioException("Não é possível remover o vínculo de uma unidade habitacional inadimplente.");
 
         vinculos.removeIf(vinculo -> vinculo.getId().equals(idVinculo));
     }
